@@ -1230,6 +1230,30 @@
    ],
    "profile": "minor__household"
   },
+  "H04": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "0",
+    "1",
+    "2",
+    "3+",
+    "na"
+   ],
+   "profile": "minor__household"
+  },
+  "H05": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "0",
+    "1",
+    "2",
+    "3+",
+    "na"
+   ],
+   "profile": "minor__household"
+  },
   "H002": {
    "kind": "choice",
    "multi": false,
@@ -3935,6 +3959,27 @@
    ],
    "profile": "minor__research"
   },
+  "R13": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "guardian-email",
+    "guardian-sms",
+    "portal",
+    "other-approved"
+   ],
+   "profile": "minor__research"
+  },
+  "R14": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "yes",
+    "no",
+    "depends"
+   ],
+   "profile": "minor__research"
+  },
   "AC001": {
    "kind": "choice",
    "multi": true,
@@ -3997,6 +4042,98 @@
   "A21": {
    "kind": "textarea",
    "multi": false,
+   "profile": "minor__research"
+  },
+  "I01": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "yes",
+    "no"
+   ],
+   "profile": "minor__research"
+  },
+  "I02": {
+   "kind": "choice",
+   "multi": true,
+   "values": [
+    "gift-card",
+    "voucher",
+    "guardian-transfer",
+    "upi",
+    "paypal",
+    "any"
+   ],
+   "profile": "minor__research"
+  },
+  "I03": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "guardian",
+    "teen",
+    "depends"
+   ],
+   "profile": "minor__research"
+  },
+  "I04": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "local",
+    "usd",
+    "any"
+   ],
+   "profile": "minor__research"
+  },
+  "I05": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "yes",
+    "no",
+    "na"
+   ],
+   "profile": "minor__research"
+  },
+  "I06": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "yes",
+    "no"
+   ],
+   "profile": "minor__research"
+  },
+  "I07": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "yes",
+    "no"
+   ],
+   "profile": "minor__research"
+  },
+  "I08": {
+   "kind": "choice",
+   "multi": false,
+   "values": [
+    "yes",
+    "no",
+    "na"
+   ],
+   "profile": "minor__research"
+  },
+  "I09": {
+   "kind": "choice",
+   "multi": true,
+   "values": [
+    "amount",
+    "type",
+    "timing",
+    "eligibility",
+    "all"
+   ],
    "profile": "minor__research"
   }
  }
