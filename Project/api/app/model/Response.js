@@ -50,7 +50,9 @@ export default mongooseModel(
             {
                 unique:1
             }
-        ]
+        ],
+        // changed-since feed for MADP (routes/api/Changes.js, issue #128)
+        [{ origin: 1, updatedAt: 1, _id: 1 }]
     ],
     {
         methods: {

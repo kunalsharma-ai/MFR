@@ -19,6 +19,7 @@ import rewardsRouter from "./api/Rewards.js";
 import teenRouter from "./api/Teen.js";
 import engagementRouter from "./api/Engagement.js";
 import engagementPublicRouter from "./api/EngagementPublic.js";
+import changesRouter from "./api/Changes.js";
 
 import { isAuthenticated } from "../utils/index.js";
 import { requireAdmin } from "../utils/access.js";
@@ -75,6 +76,8 @@ router
     .use("/api/v1/alerts", isAuthenticated, alertsRouter)
     .use("/api/v1/help", isAuthenticated, helpRouter)
     .use("/api/v1/content", contentRouter)
+    // MADP changed-since feeds (issue #128): members, answers, deletions, rewards, responses. Admin / app token only.
+    .use("/api/v1/changes", changesRouter)
 
 
 // router
