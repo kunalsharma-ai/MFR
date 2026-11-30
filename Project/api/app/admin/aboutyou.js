@@ -11,7 +11,7 @@ const live = { isActive: true, isDeleted: false };
 export async function get(origin) {
     const [setting, profiles] = await Promise.all([
         A.savedSetting(origin),
-        Profile.find({ origin, ...live }).select("slug name category +sortOrder").sort({ category: 1, sortOrder: 1, slug: 1 }).lean(),
+        Profile.find({ origin, ...live }).select("slug name category +sortOrder").sort({ category: 1, sortOrder: 1, _id: 1 }).lean(),
     ]);
     const byCat = new Map();
     for (const p of profiles) {

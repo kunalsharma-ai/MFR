@@ -2,7 +2,7 @@
 // Survey discovery (v3, Nov 2026 rebuild of /member/surveys). Same data and workflow as before, new screen:
 //   - the list is POST /api/v1/me/survey { status: "active" } (invited + dropout), the member's real invitations;
 //     completed and closed ones come from the same call without a status filter (the request useProfileGate shares)
-//   - topic profiles are NOT listed here (issue #109): they are on the Profiles page
+//   - every profile except the four primary ones is a survey card here (Kunal, 30 Nov 2026), until it is complete
 //   - surveys stay locked until the four basic profiles are complete (GateDialog says what to finish)
 //   - Start opens the existing survey flow: /survey?name=<slug>; a topic profile opens /member/profiles?profile=<slug>
 //   - a survey whose topic profile is already complete is not listed again (useCompletedProfiles)
@@ -111,9 +111,14 @@ export function useSurveyDesk(source) {
   const surveys = visible.filter((s) => !isProfileSurvey(s) && PERMITTED.includes(s.participationStatus)).map((s) => ({
     ...s, kind: "survey", state: locked ? "locked" : s.participationStatus === "dropout" ? "resume" : "available",
   }));
-  // Issue #109: profiles are listed only on the Profiles page and surveys only here, so no topic profile rows
-  const profileRows = [];
-  const openRows = surveys;
+  // Kunal, 30 Nov 2026: the four primary profiles stay on the Profiles page; every other profile is a survey card here,
+  // locked until the primary profiles are done. Once one is complete it leaves this list and shows under "Completed
+  // profiles" on the Profiles page. Its answers are still saved as profile answers (it opens the profile form).
+  const profileRows = gate.pending.map((p) => ({
+    _id: p._id, slug: p.slug, name: p.name, points: p.points, loi: p.loi, questions: p.questions,
+    kind: "profile", participationStatus: "invited", state: locked ? "locked" : Number(p.status) > 0 ? "resume" : "available",
+  }));
+  const openRows = [...surveys, ...profileRows];
   const history = (all.data || []).filter((s) => !isProfileSurvey(s) && ["complete", "terminate", "overquota"].includes(s.participationStatus))
     .map((s) => ({ ...s, kind: "survey", state: s.participationStatus === "complete" ? "done" : "closed", at: s.updatedAt || s.createdAt }))
     .slice(0, 6);
@@ -143,7 +148,9 @@ export function useSurveyDesk(source) {
 
 export const surveyFilters = (profileRows) => [
   { k: "all", test: () => true },
-  { k: "quick", test: (r) => Number(r.loi) > 0 && Number(r.loi) <= QUICK },
+  // Short: a profile card worth the short-survey points (under 15 questions), or a survey of 10 minutes or less.
+  // High rewards: more than 50 points (a profile card of 15+ questions pays 70).
+  { k: "quick", test: (r) => (r.kind === "profile" ? Number(r.points) <= HIGH : Number(r.loi) > 0 && Number(r.loi) <= QUICK) },
   { k: "top", test: (r) => Number(r.points) > HIGH },
   ...(profileRows.length ? [{ k: "profiles", test: (r) => r.kind === "profile" }] : []),
 ];

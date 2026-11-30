@@ -92,7 +92,7 @@ const questionsOf = (p) => (p.pages || []).flatMap((pg) => (Array.isArray(pg) ? 
 
 /** The category's live profiles, in the order the member sees them. */
 async function profilesOf(origin, category) {
-    return Profile.find({ origin, category: low(category), ...live }).select("slug name pages +sortOrder").sort({ sortOrder: 1, slug: 1 }).lean();
+    return Profile.find({ origin, category: low(category), ...live }).select("slug name pages isPrimary +sortOrder").sort({ sortOrder: 1, _id: 1 }).lean();
 }
 
 async function completion(req) {
@@ -111,8 +111,11 @@ export async function aboutYouState(req) {
     const origin = req.origin;
     const category = req.user?.category;
     const [setting, profiles, status] = await Promise.all([savedSetting(origin), profilesOf(origin, category), completion(req)]);
-    const { groups, source } = groupsOf(setting, category);
-    const about = pickAboutYou(profiles, groups, source);
+    // Profiles flagged isPrimary (super admin console) are the About You list for their category; the console list or
+    // the default groups only apply to a category with no primary profile.
+    const flagged = profiles.filter((p) => p.isPrimary === true);
+    const { groups, source } = flagged.length ? { groups: [], source: "primary" } : groupsOf(setting, category);
+    const about = flagged.length ? flagged : pickAboutYou(profiles, groups, source);
     const aboutSlugs = new Set(about.map((p) => low(p.slug)));
     const pct = (slug) => Math.max(0, Math.min(100, Number(status?.[slug]) || 0));
     const required = about.map((p) => ({ slug: p.slug, name: p.name || p.slug, completion: pct(p.slug) }));

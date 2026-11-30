@@ -1,6 +1,16 @@
 import { CrudController } from "../utils/index.js";
 import { Profile as profileModel } from "../model/index.js";
 
+// An answer that was cleared (saved as [] / null / "") is no answer: it neither counts as filled nor makes the questions
+// under it applicable (Kunal, 30 Nov 2026: chained questions go when their parent question is hidden or emptied).
+const ANSWERED = [
+  { $ne: ["$answer", null] },
+  { $ne: ["$answer", ""] },
+  { $ne: ["$answer", []] },
+  { $ne: ["$answer", [""]] },
+  { $ne: ["$answer", [null]] },
+];
+
 class ProfileController extends CrudController {
   
   async status() {
@@ -51,7 +61,8 @@ class ProfileController extends CrudController {
                   $and: [
                     { $eq: ["$question", "$$qName"] },
                     { $eq: ["$user", userID] },
-                    { $eq: ["$origin", origin] }
+                    { $eq: ["$origin", origin] },
+                    ...ANSWERED
                   ]
                 }
               }
@@ -82,7 +93,7 @@ class ProfileController extends CrudController {
         $lookup: {
           from: "Answer",
           pipeline: [
-            { $match: { user: userID, origin } },
+            { $match: { user: userID, origin, $expr: { $and: ANSWERED } } },
             { $project: { _id: 0, question: 1 } }
           ],
           as: "allUserAnswers"

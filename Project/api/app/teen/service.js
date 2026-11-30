@@ -462,6 +462,8 @@ export async function guardianOnboarding(req) {
         if (!ONBOARDING_KEYS.has(k)) continue;
         answers[k] = Array.isArray(v) ? v.map((x) => R.clean(x, 200)).slice(0, 20) : typeof v === "boolean" ? v : R.clean(v, 200);
     }
+    const shown = R.dropHidden(answers, PARENT_SURVEY_RULES); // no answer kept for a question the form did not show
+    for (const k of Object.keys(answers)) if (!(k in shown)) delete answers[k];
     guardian.onboarding = { ...(guardian.onboarding?.toObject?.() || guardian.onboarding || {}), answers, draftAt: new Date() };
 
     if (!req.body.submit) {

@@ -197,6 +197,23 @@ export function validateOnboarding(a = {}, survey = { questions: [] }, { now = n
     return e;
 }
 
+// Chained questions (Kunal, 30 Nov 2026): an answer to a question that is not shown (its `when` is false for the other
+// answers) is dropped, and again for questions that depended on a dropped one, until nothing changes.
+export function dropHidden(a = {}, survey = { questions: [] }) {
+    const out = { ...a };
+    for (let round = 0; round < 10; round += 1) {
+        let changed = false;
+        for (const q of survey.questions) {
+            if (!q.when || !(q.n in out)) continue;
+            let shown = true;
+            try { shown = Boolean(q.when(out)); } catch { shown = true; }
+            if (!shown) { delete out[q.n]; changed = true; }
+        }
+        if (!changed) break;
+    }
+    return out;
+}
+
 // ---- guardian consent (MINOR-2026.10 Part B selections) -------------------------------------------------------------
 export function validateGuardianConsent(c = {}, form = { version: "", selections: [] }) {
     const e = {};

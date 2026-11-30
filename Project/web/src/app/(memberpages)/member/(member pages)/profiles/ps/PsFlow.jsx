@@ -308,26 +308,43 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   });
   const items = list.map((n, i) => {
     const dq = defQs[i]; const oq = optQs[i]; const def = dq?.data;
-    let status = "hidden"; let opts = null; let pattern = null;
+    let status = "hidden"; let opts = null; let pattern = null; let chain = false; // chain: hidden because of the question above it
     if (n === "alternate-phone-whatsapp" || (n === "alternate-phone" && !phoneHas)) status = "hidden";
     else if (dq?.isLoading) status = "pending";
     else if (dq?.isError || !def?.name) status = "hidden";
     else {
       const parent = def.parent; const pv = parent ? watchOf(parent) : null;
       if (OPTION_TYPES.includes(def.type)) {
-        if (parent && !pv) status = "hidden";
+        if (parent && !filled(pv)) { status = "hidden"; chain = true; }
         else if (oq?.isLoading) status = "pending";
-        else { opts = normalizeOptions(oq?.data, def, form, countryFb); status = !opts || (opts.length === 0 && def.type !== "checkbox") ? "hidden" : "visible"; }
+        else { opts = normalizeOptions(oq?.data, def, form, countryFb); status = !opts || (opts.length === 0 && def.type !== "checkbox") ? "hidden" : "visible"; chain = status === "hidden" && Boolean(parent); }
       } else if (isTyped(def.type)) {
         // asked whether or not the database has a validation pattern for it (as the classic survey form does)
-        if (parent && !pv) status = "hidden";
+        if (parent && !filled(pv)) { status = "hidden"; chain = true; }
         else if (oq?.isLoading) status = "pending";
         else { pattern = oq?.data?.pattern ? safeRe(oq.data.pattern) : null; status = "visible"; }
       } else if (def.type === "phone" || def.type === "date") status = "visible";
     }
-    return { name: n, def, opts, pattern, status, locked: isLockedDef(def) };
+    return { name: n, def, opts, pattern, status, chain, locked: isLockedDef(def) };
   });
   const waiting = items.some((x) => x.status === "pending");
+  // Chained questions (Kunal, 30 Nov 2026): a question hidden because of the question above it (that one is hidden, empty, or
+  // its answer offers nothing here) loses any old answer, so the questions under it hide too and nothing stale is saved. This
+  // runs only once the page's saved answers and its outside parents have loaded, so a slow read never clears an answer.
+  const hiddenRef = React.useRef(new Set());
+  const settled = mode === "q" && !waiting && !meQ.isFetching && !parentsQ.isFetching && !defQs.some((q) => q.isLoading);
+  const chainKey = items.map((x) => `${x.name}:${x.chain ? 1 : 0}`).join(",");
+  React.useEffect(() => {
+    if (!settled) return;
+    items.forEach((x) => {
+      if (x.status === "visible") { hiddenRef.current.delete(x.name); return; }
+      if (!x.chain || x.locked) return;
+      hiddenRef.current.add(x.name);
+      if (filled(form.getValues(x.name))) { form.setValue(x.name, null); form.setValue(`${x.name}_specify`, null); }
+    });
+  }, [settled, chainKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // what a save sends for the hidden chained questions: empty, so the server clears them and the questions under them
+  const withHiddenCleared = (data) => { const out = { ...data }; hiddenRef.current.forEach((n) => { out[n] = null; }); return out; };
   // Update on the review screen asks only the edited question and the questions that depend on it (children, grandchildren...)
   const descendantsOf = (name) => {
     const out = new Set();
@@ -365,7 +382,27 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
     },
     onError: (e) => { console.log(e); ui("error"); useToast(e); },
   });
-  const submit = () => form.handleSubmit((data) => save.mutate(data))();
+  const submit = () => form.handleSubmit((data) => save.mutate(withHiddenCleared(data)))();
+  // Save and close (Kunal, 30 Nov 2026): a profile can be left half done. What is answered so far is saved; the points are
+  // paid only when the profile is complete (the server pays at 100 %), and the member carries on later where they stopped.
+  const draft = useMutation({
+    mutationFn: (data) => api.patch(endpage, { ...data, respID: survey.respID }),
+    onSuccess: (r) => {
+      if (r?.status === "error") { ui("error"); setErr(r.message || t("q.saveFailed")); return; }
+      qc.invalidateQueries({ queryKey: ["profiles"] });
+      qc.invalidateQueries({ queryKey: ["answers-all", survey.slug] });
+      Promise.resolve(onSaved?.()).catch((e) => console.log(e)).finally(() => onHub());
+    },
+    onError: (e) => { console.log(e); ui("error"); setErr(t("q.saveFailed")); },
+  });
+  const saveAndClose = () => {
+    const values = form.getValues();
+    const data = {};
+    Object.entries(values).forEach(([k, v]) => { if (k !== "respID" && filled(v)) data[k] = v; });
+    const out = withHiddenCleared(data);
+    if (!Object.keys(out).length) { onHub(); return; }
+    draft.mutate(out);
+  };
   // Update on the review screen: only the edited answer and the answers under it are saved (PATCH takes any number of answers);
   // an answer that was cleared because its parent changed is saved empty, so no old child answer stays behind
   const saveEdited = () => {
@@ -495,6 +532,12 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
       <div className="flow-in">
         <aside className="panel" aria-label={survey.name}>
           <button type="button" className="btn-link panel-back" onClick={onHub}><IArrow back /> {t(asSurvey ? "q.surveys" : "q.profiles")}</button>
+          {mode === "q" && !editOne ? (
+            <button type="button" className="btn btn-ghost panel-save" onClick={saveAndClose} disabled={draft.isPending || save.isPending}>
+              {draft.isPending ? "…" : t("q.saveClose")}
+            </button>
+          ) : null}
+          {mode === "q" && !editOne && !done ? <p className="panel-save-note">{t("q.saveCloseNote")}</p> : null}
           <h1 className="panel-name">{survey.name}</h1>
           <MemberCard theme={th} variant="panel" name={survey.name} done={mode === "review"}>
             <span className="mc-bar"><i style={{ transform: `scaleX(${(mode === "review" ? 100 : pct) / 100})` }} /></span>

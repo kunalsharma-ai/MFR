@@ -33,7 +33,7 @@ const STRIP = ["_id", "__v", "origin", "createdAt", "updatedAt", "created", "upd
 const clean = (r) => { const o = { ...r }; for (const k of STRIP) delete o[k]; return o; };
 export async function exportBank(origin) {
     const [Profiles, Questions, Options] = await Promise.all([
-        Profile.find({ origin, ...live }).select("+sortOrder +isActive").sort({ category: 1, sortOrder: 1, slug: 1 }).lean(),
+        Profile.find({ origin, ...live }).select("+sortOrder +isActive").sort({ category: 1, sortOrder: 1, _id: 1 }).lean(),
         Question.find({ origin, ...live }).select("+sortOrder +isActive").sort({ name: 1 }).lean(),
         Option.find({ origin, ...live }).select("+sortOrder +isActive").sort({ question: 1, sortOrder: 1, value: 1 }).lean(),
     ]);
@@ -51,7 +51,7 @@ export function countBank({ Questions }) {
 // ---- import ------------------------------------------------------------------------------------------------------
 const Q_FIELDS = ["label", "type", "parent", "description", "adminLabel", "isMoney", "isRequired", "isEditable", "hasOthers", "hasNone", "hasSkip", "size", "sortOrder", "topic", "answeredBy", "translations"];
 const O_FIELDS = ["parentValue", "isSelected", "isExclusive", "describeLabel", "sortOrder", "countries", "translations"];
-const P_FIELDS = ["name", "icon", "pages", "sortOrder", "points", "estimatedMinutes"];
+const P_FIELDS = ["name", "icon", "pages", "sortOrder", "points", "estimatedMinutes", "isPrimary"];
 const pick = (o, fields) => Object.fromEntries(fields.filter((f) => o[f] !== undefined).map((f) => [f, o[f]]));
 // Key order inside objects doesn't count (an Excel round trip from MADP keeps every field and type, but not the order).
 const stable = (v) => Array.isArray(v) ? v.map(stable) : v && typeof v === "object" && !(v instanceof Date)
@@ -272,9 +272,9 @@ export async function setOptions(origin, name, options = []) {
 export async function listProfiles(origin, q = {}) {
     const f = { origin, ...live };
     if (q.category) f.category = low(q.category);
-    const rows = await Profile.find(f).select("+sortOrder +isActive").sort({ category: 1, sortOrder: 1, slug: 1 }).lean();
+    const rows = await Profile.find(f).select("+sortOrder +isActive").sort({ category: 1, sortOrder: 1, _id: 1 }).lean();
     return rows.map((p) => ({
-        id: String(p._id), slug: p.slug, name: p.name, category: p.category, icon: p.icon || null, sortOrder: p.sortOrder ?? 0,
+        id: String(p._id), slug: p.slug, name: p.name, category: p.category, icon: p.icon || null, sortOrder: p.sortOrder ?? 0, isPrimary: p.isPrimary === true,
         isActive: p.isActive !== false, points: p.points ?? null, estimatedMinutes: p.estimatedMinutes ?? null,
         questions: (p.pages || []).flatMap((pg) => (Array.isArray(pg) ? pg.slice(1) : [])).length,
     }));
@@ -287,6 +287,7 @@ export async function updateProfile(origin, id, body = {}) {
     if (!p) throw new AdminError("not_found", "Profile not found", 404);
     const set = {};
     if (body.isActive !== undefined) { if (typeof body.isActive !== "boolean") throw new AdminError("invalid_value", "isActive is true or false"); set.isActive = body.isActive; }
+    if (body.isPrimary !== undefined) { if (typeof body.isPrimary !== "boolean") throw new AdminError("invalid_value", "isPrimary is true or false"); set.isPrimary = body.isPrimary; }
     if (body.sortOrder !== undefined) { if (!Number.isInteger(body.sortOrder) || body.sortOrder < 0 || body.sortOrder > 10000) throw new AdminError("invalid_value", "sortOrder is a whole number"); set.sortOrder = body.sortOrder; }
     if (body.points !== undefined) { if (body.points !== null && (!Number.isInteger(body.points) || body.points < 0 || body.points > 10000)) throw new AdminError("invalid_value", "points is 0 to 10,000"); set.points = body.points; }
     if (body.estimatedMinutes !== undefined) { if (body.estimatedMinutes !== null && (!Number.isInteger(body.estimatedMinutes) || body.estimatedMinutes < 1 || body.estimatedMinutes > 120)) throw new AdminError("invalid_value", "estimatedMinutes is 1 to 120"); set.estimatedMinutes = body.estimatedMinutes; }
@@ -313,7 +314,7 @@ export async function updateProfile(origin, id, body = {}) {
  * questions) and finished (answered all of them), and the drop-off question: the question where the most starters stop.
  */
 export async function completionReport(origin, { category } = {}) {
-    const profiles = await Profile.find({ origin, ...live, ...(category ? { category: low(category) } : {}) }).select("+sortOrder +isActive").sort({ category: 1, sortOrder: 1 }).lean();
+    const profiles = await Profile.find({ origin, ...live, ...(category ? { category: low(category) } : {}) }).select("+sortOrder +isActive").sort({ category: 1, sortOrder: 1, _id: 1 }).lean();
     const out = [];
     for (const p of profiles) {
         const asked = (p.pages || []).flatMap((pg) => (Array.isArray(pg) ? pg.slice(1) : []));

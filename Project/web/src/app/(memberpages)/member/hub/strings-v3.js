@@ -59,7 +59,7 @@ export const v3 = {
   "pf.achTitle": "Topic profiles completed",
   "pf.achSub": "{n} topic profiles finished. Each one opens more matching surveys.",
   "pf.achNone": "Topic profiles you complete from the Surveys section appear here.",
-  "pf.moreTopics": "{n} more topic profiles to complete",
+  "pf.moreTopics": "{n} more profiles to complete in Surveys",
   "pf.toMachine": "Open your prize machine",
 
   // profile identities (title + description per category)
@@ -134,8 +134,8 @@ export const v3 = {
   "sx.listTitle": "Your surveys",
   "sx.filterLabel": "Show",
   "sx.f.all": "All",
-  "sx.f.quick": "10 min or less",
-  "sx.f.top": "Top reward",
+  "sx.f.quick": "Short surveys",
+  "sx.f.top": "High rewards",
   "sx.f.profiles": "Topic profiles",
   "sx.noneInFilter": "Nothing here with this filter.",
   "sx.showAll": "Show all",

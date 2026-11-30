@@ -69,9 +69,13 @@ export default function page() {
   const isProfile = isCore(slug) || Boolean(gate.profileSlugs?.has(slug));
   const gateReady = !gate.loading && !parent.loading;
   const blocked = Boolean(slug) && gateReady && !isProfile && (!gate.coreDone || !parent.done);
+  // Profiles and surveys are kept apart (Kunal, 30 Nov 2026): a profile is never filled in the survey runner. An old link
+  // to a profile opens it on the Profiles page, where its answers are saved as profile answers.
+  const asProfile = Boolean(slug) && gateReady && isProfile;
   React.useEffect(() => {
-    if (blocked) router.replace("/member/surveys?locked=1");
-  }, [blocked]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (asProfile) router.replace(`/member/profiles?profile=${encodeURIComponent(slug)}`);
+    else if (blocked) router.replace("/member/surveys?locked=1");
+  }, [blocked, asProfile]); // eslint-disable-line react-hooks/exhaustive-deps
   const {
     data: survey,
     isLoading: surveyLoading,
@@ -84,7 +88,7 @@ export default function page() {
       if (resp.status === "error") throw new Error(resp.message);
       return resp.data;
     },
-    enabled: Boolean(query?.name && user?.category) && gateReady && !blocked,
+    enabled: Boolean(query?.name && user?.category) && gateReady && !blocked && !asProfile,
     retry: false,
   });
   const isLoading = surveyLoading || (!survey && !surveyError);

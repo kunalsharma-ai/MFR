@@ -33,7 +33,7 @@ import useClickSounds from "./ps/useClickSounds";
 import { ui } from "./ps/sound";
 import { setRewardData } from "./ps/rules";
 import { setProfileNames } from "./ps/i18n";
-import { visibleProfiles, normalizeInterests, basicsDone, isCore } from "./ps/profileRules";
+import { visibleProfiles, normalizeInterests, basicsDone, isCore, learnPrimary } from "./ps/profileRules";
 import ProfileStudio from "../../hub/profile.jsx";
 import { useParentStatus } from "../../hub/v9/parentStore.js";
 
@@ -358,7 +358,7 @@ function ProfileTabs({ profiles, query, onChange }) {
    --------------------------------------------------------------------------------------------------------- */
 // kept for visibleProfiles(): the hub lists only the four basics, whatever the interests are
 const MIN_STATUS = 1;
-const fetchProfileList = (category) => api.post("/api/v1/profile", { category }).then((r) => r.data);
+const fetchProfileList = (category) => api.post("/api/v1/profile", { category }).then((r) => learnPrimary(r.data));
 
 function SkinProfiles() {
   const [user, query, router, pathname, qc] = [useMember(), useQueryParameters(), useRouter(), usePathname(), useQueryClient()];
@@ -467,6 +467,8 @@ function SkinProfiles() {
   // more). After a topic profile, "next" is the next topic profile still to do, and "back" returns to this page.
   const isExtra = Boolean(current) && !isCore(current.slug);
   const nextExtra = isExtra ? gate.pending.find((p) => p.slug !== current.slug) : null;
+  // a profile still to do is a survey card (opened from Surveys); a finished one is listed here under Completed profiles
+  const fromSurveys = isExtra && !gate.extras.find((e) => e.slug === current.slug)?.done;
   return (
     <>
     {/* Member hub v3 (Nov 2026): the profile studio (hero + profile cards) replaces the v4.1 world cards; the question flow
@@ -474,7 +476,7 @@ function SkinProfiles() {
     {current ? null : (
       <ProfileStudio
         profiles={shown}
-        more={gate.extras}
+        more={gate.extras.filter((e) => e.done)} // Kunal, 30 Nov 2026: the other profiles are survey cards; finished ones come back here
         gate={gate}
         extrasDone={doneExtras}
         onOpen={open}
@@ -491,7 +493,8 @@ function SkinProfiles() {
           survey={current}
           user={user}
           endpage="/api/v1/me/profile"
-          onHub={hub}
+          asSurvey={fromSurveys} // the other profiles are survey cards on the Surveys page (Kunal, 30 Nov 2026): back goes there
+          onHub={fromSurveys ? () => router.push("/member/surveys") : hub}
           onSaved={afterSave}
           hasNext={isExtra ? Boolean(nextExtra) : Boolean(next)}
           onNextProfile={() => { const target = isExtra ? nextExtra : next; if (target) open(target); }}

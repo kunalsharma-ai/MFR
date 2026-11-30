@@ -21,7 +21,6 @@ import { useHub } from "./store";
 import { play } from "./sound";
 import { profileTopic, profileArt } from "./topics";
 import ParentCards from "./v9/parents.jsx";
-import GateBanner from "./v9/gate.jsx";
 import { useParentStatus } from "./v9/parentStore";
 
 function useCelebrate(id, pct) {
@@ -146,7 +145,8 @@ export default function ProfileStudio({ profiles = [], more = [], gate = null, e
     };
   };
   // round 9: the topic profiles, open ones first; all of them stay black and white with a padlock until the basics are done
-  const extra = more.map((p, k) => toCard(p, cards.length + k)).sort((a, b) => Number(a.done) - Number(b.done));
+  // the other profiles in the order set in the admin (sortOrder), finished ones stay in their place (Kunal, 30 Nov 2026)
+  const extra = more.map((p, k) => toCard(p, cards.length + k));
   const [shownMore, setShownMore] = React.useState(8);
   const parent = useParentStatus();
   if (pq.isError) return <div className="pf"><ErrorState text={t("d2.profileError")} onRetry={pq.refetch} /></div>;
@@ -173,14 +173,13 @@ export default function ProfileStudio({ profiles = [], more = [], gate = null, e
       {ready && extra.length ? (
         <section className="pf-sec pf-g-more" aria-labelledby="pf-g-more">
           <header className="h7-head">
-            <img className="h7-head-art" src={`/hub/3d/${gate && !gate.coreDone ? "lock" : "unlock"}.webp`} alt="" width="40" height="40" loading="lazy" />
+            <img className="h7-head-art" src="/hub/3d/trophy.webp" alt="" width="40" height="40" loading="lazy" />
             <div>
-              <h2 id="pf-g-more" className="h7-title">{t("v9.more")}</h2>
-              <p className="h7-sub">{gate && !gate.coreDone ? t("v9.moreLockedSub") : t("v9.moreSub")}</p>
+              <h2 id="pf-g-more" className="h7-title">{t("v9.moreDone")}</h2>
+              <p className="h7-sub">{t("v9.moreDoneSub")}</p>
             </div>
-            <span className="h7-count">{`${extra.filter((x) => x.done).length}/${extra.length}`}</span>
+            <span className="h7-count">{extra.length}</span>
           </header>
-          <GateBanner gate={gate} kind="profiles" parent={type === "teen" ? parent : null} />
           <ul className="pf-grid tc-grid">{extra.slice(0, shownMore).map((x, i) => <ProfileCard key={x.slug} card={x} i={i} />)}</ul>
           {extra.length > shownMore ? (
             <div className="tc-more"><span>{t("v7.showing", { n: shownMore, m: extra.length })}</span><button type="button" className="h-btn h-btn-ghost" onClick={() => { setShownMore((n) => n + 8); play("tap"); }}>{t("v7.showMore")} <Icon name="arrow" size={14} /></button></div>
@@ -210,7 +209,7 @@ export default function ProfileStudio({ profiles = [], more = [], gate = null, e
               </ul>
             ) : null}
             <div className="pf-ach-foot">
-              {morePending ? <a className="h-btn h-btn-soft" href="#pf-g-more"><Icon name="profile" size={16} /> {t("pf.moreTopics", { n: morePending })}</a> : null}
+              {morePending ? <Link className="h-btn h-btn-soft" href="/member/surveys"><Icon name="surveys" size={16} /> {t("pf.moreTopics", { n: morePending })}</Link> : null}
               <Link className="h-btn h-btn-ghost" href="#prize-machine"><Icon name="gift" size={16} /> {t("pf.toMachine")}</Link>
             </div>
           </section>

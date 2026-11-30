@@ -74,6 +74,17 @@ function Que({ question, form, disabled, onQuestionStateChange }) {
     },
     enabled: !Boolean(question.parent) || Boolean(parentValue),
   });
+  // Chained questions (Kunal, 30 Nov 2026): a question whose parent question is hidden or empty, or whose parent's answer
+  // offers it no options, is hidden and its old answer is cleared. That empties it for the questions under it too, so the
+  // whole chain goes, and the save sends it empty (the server then clears the answers under it).
+  const isBlank = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
+  const parentEmpty = Boolean(question.parent) && isBlank(parentValue);
+  const noOptions = Boolean(question.parent) && !isLoading && hasOption(question.type) && question.type !== "checkbox" && Array.isArray(options) && options.length === 0;
+  const chainHidden = parentEmpty || noOptions;
+  React.useEffect(() => {
+    if (chainHidden && !isBlank(form.getValues(question.name))) form.setValue(question.name, null);
+  }, [chainHidden]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (chainHidden) return <></>;
   if (isLoading) return <></>;
   // todo: automobile22 is not rendering properly
   switch (question.type) {

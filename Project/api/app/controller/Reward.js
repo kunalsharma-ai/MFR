@@ -3,7 +3,8 @@ import { CrudController, Mutate } from "../utils/index.js";
 import { Reward as rewardModel, Response as responseModel, Profile as profileModel } from "../model/index.js";
 import profileController from "./Profile.js";
 
-export const DEFAULT_PROFILE_POINTS = 50; // same default the member area uses when a profile has no points of its own
+import { profilePoints } from "../member/profilePoints.js";
+export { DEFAULT_PROFILE_POINTS } from "../member/profilePoints.js"; // same default the member area uses
 const PROFILE_TAG = /\[profile:([^\]]+)\]/;
 const slugOf = (s) => String(s ?? "").trim().toLowerCase();
 
@@ -94,8 +95,8 @@ class RewardController extends CrudController {
             if (!(Number(status?.[slug]) >= 100)) throw new Error("This profile is not complete yet.");
         }
         // points set on the profile in the super admin console, else the default
-        const own = response ? null : await profileModel.findOne({ slug, origin: this.request.origin, isDeleted: { $ne: true }, points: { $ne: null } }).lean();
-        const points = response ? 0 : (Number.isInteger(own?.points) ? own.points : DEFAULT_PROFILE_POINTS);
+        const own = response ? null : await profileModel.findOne({ slug, origin: this.request.origin, isDeleted: { $ne: true } }).select("slug points pages isPrimary").lean();
+        const points = response ? 0 : profilePoints(own || { slug });
         const name = String(body.name || "").trim() || slug;
         try {
             return Mutate(await rewardModel.create({
