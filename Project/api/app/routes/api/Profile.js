@@ -3,6 +3,7 @@ import { Profile as profileController } from "../../controller/index.js";
 import { Mutate, expressRoute, expressView, isAuthenticated, fsLogger, getMailer, sendMail, Token } from "../../utils/index.js"
 import { requireAdmin } from "../../utils/access.js";
 import { profilePoints } from "../../member/profilePoints.js";
+import { aboutYouState } from "../../member/aboutYou.js";
 
 const router = express.Router();
 router
@@ -27,6 +28,14 @@ router
                 let profile = data[index];
                 profile["status"] = status[profile.slug] ?? -1;
                 profile["points"] = profilePoints(profile); // what completing it pays (member/profilePoints.js)
+            }
+            // The member screen lists the profiles flagged isPrimary on Profiles and the rest as survey cards. Where no
+            // profile is flagged yet (set-primary.mjs not run on this database), send the About You profiles the server
+            // locks with as the primary ones, so the screen and the lock always agree (Teens included).
+            if (data.length && !data.some(p => p.isPrimary === true) && req.user?.category
+                && String(req.body?.category || req.user.category).toLowerCase() === String(req.user.category).toLowerCase()) {
+                const state = await aboutYouState(req);
+                for (const p of data) p.isPrimary = state.isAboutYou(p.slug);
             }
             // throw new Error("it works")
             return { message, data };

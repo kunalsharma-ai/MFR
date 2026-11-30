@@ -1,7 +1,8 @@
 
-// Primary profiles (Kunal, 30 Nov 2026): the ones flagged isPrimary in the super admin console. Until a profile list
-// with flags has been read (or when no profile of the category is flagged) these four slugs are the primary ones.
-export const CORE_SLUGS = ['basic', 'educational', 'professional', 'financial'];
+// Primary profiles (Kunal, 30 Nov 2026): the ones flagged isPrimary in the super admin console. The API flags the
+// About You profiles itself when nothing is flagged in the database yet. Until a profile list with flags has been read
+// these slugs are the primary ones (each panel names them a little differently; Teens: teen-basic, teen-education).
+export const CORE_SLUGS = ['basic', 'teen-basic', 'educational', 'education', 'teen-education', 'professional', 'financial', 'finance', 'banking-financial-services'];
 let PRIMARY = null;
 /** Reads the isPrimary flags from a profile list (POST /api/v1/profile) and returns the list unchanged. */
 export function learnPrimary(list) {
