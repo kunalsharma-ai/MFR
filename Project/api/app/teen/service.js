@@ -794,13 +794,58 @@ export async function sweep({ now = new Date(), dryRun = false } = {}) {
 // invitation. Each decision needs a reason, is written to the registration's history as "support", and is audited in
 // MADP. Guardian and teen details stay masked here.
 const maskMail = (m = "") => { const [u, d] = String(m).split("@"); return d ? `${u.slice(0, 2)}•••@${d}` : "•••"; };
+const DAY_MS = 864e5;
+const escRe = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** A registration is "stuck" when it has waited this many days or more in a step that is not final. */
+export const STUCK_DAYS = 3;
+/** Guardian links that end within this many hours count as "expiring soon" in the to-do box. */
+export const EXPIRING_HOURS = 48;
+
+/**
+ * The registration pipeline for MADP (Kunal, 30 Nov 2026: make it a page to act on, not only to read). Counts for all
+ * eleven statuses, a to-do summary, and the open registrations (or one status) with optional filters:
+ *   expiring=24|48    guardian link ends within that many hours
+ *   stuckDays=N       no change for N days or more (open registrations only)
+ *   birthYear=YYYY
+ *   q                 reference, guardian e-mail or the teen's first name
+ *   full=1            the guardian's full e-mail (MADP sends it only for admins with pii.view)
+ * Each item carries its timeline (status changes, newest last) for the side panel.
+ */
 export async function adminPipeline(origin, q = {}) {
     const all = Object.values(STATUS);
     const counts = Object.fromEntries(all.map((s) => [s, 0]));
     for (const c of await TeenRegistration.aggregate([{ $match: { origin } }, { $group: { _id: "$status", n: { $sum: 1 } } }])) counts[c._id] = c.n;
+    const now = Date.now();
     const f = { origin };
     if (q.status && all.includes(String(q.status))) f.status = String(q.status);
     else f.status = { $nin: R.FINAL };
+    const hours = Number(q.expiring);
+    if (hours > 0) Object.assign(f, { status: { $in: R.GUARDIAN_STAGES }, expiresAt: { $gt: new Date(now), $lte: new Date(now + Math.min(hours, 24 * 30) * 36e5) } });
+    const stuck = Number(q.stuckDays);
+    if (stuck > 0) {
+        if (!q.status) f.status = { $nin: [...R.FINAL, STATUS.EXPIRED] };
+        f.updatedAt = { $lte: new Date(now - Math.min(stuck, 365) * DAY_MS) };
+    }
+    const born = Number(q.birthYear);
+    const teenFilter = {};
+    if (born >= 1990 && born <= 2100) teenFilter.dob = { $gte: new Date(Date.UTC(born, 0, 1)), $lt: new Date(Date.UTC(born + 1, 0, 1)) };
+    const text = String(q.q || "").trim().slice(0, 80);
+    if (text || teenFilter.dob) {
+        const or = [];
+        if (text) {
+            const re = new RegExp(escRe(text), "i");
+            or.push({ reference: re });
+            const gs = await TeenGuardian.find({ origin, email: re }).select("_id").limit(500).lean();
+            if (gs.length) or.push({ guardian: { $in: gs.map((g) => g._id) } });
+            const ts = await User.find({ origin, "name.first": re, ...teenFilter }).select("_id").limit(500).lean();
+            if (ts.length) or.push({ teen: { $in: ts.map((t) => t._id) } });
+        }
+        if (text) f.$or = or.length ? or : [{ _id: null }];
+        if (teenFilter.dob) {
+            const ts = await User.find({ origin, ...teenFilter }).select("_id").limit(5000).lean();
+            f.teen = { $in: ts.map((t) => t._id) };
+        }
+    }
     const regs = await TeenRegistration.find(f).sort({ updatedAt: -1 }).limit(200).lean();
     const [teens, guardians] = await Promise.all([
         User.find({ _id: { $in: regs.map((r) => r.teen) } }).select("name dob").lean(),
@@ -808,28 +853,44 @@ export async function adminPipeline(origin, q = {}) {
     ]);
     const tById = new Map(teens.map((t) => [String(t._id), t]));
     const gById = new Map(guardians.map((g) => [String(g._id), g]));
+    const full = q.full === true || q.full === "1" || q.full === 1 || q.full === "true";
+    const open = { origin, status: { $nin: [...R.FINAL, STATUS.EXPIRED] } };
+    const [manualReview, expiringSoon, stuckN] = await Promise.all([
+        TeenRegistration.countDocuments({ origin, status: STATUS.MANUAL_REVIEW }),
+        TeenRegistration.countDocuments({ origin, status: { $in: R.GUARDIAN_STAGES }, expiresAt: { $gt: new Date(now), $lte: new Date(now + EXPIRING_HOURS * 36e5) } }),
+        TeenRegistration.countDocuments({ ...open, updatedAt: { $lte: new Date(now - STUCK_DAYS * DAY_MS) } }),
+    ]);
     return {
         counts,
+        todo: { manualReview, expiringSoon, stuck: stuckN, expired: counts[STATUS.EXPIRED] || 0, stuckDays: STUCK_DAYS, expiringHours: EXPIRING_HOURS },
         items: regs.map((r) => {
             const t = tById.get(String(r.teen)) || {};
             const g = gById.get(String(r.guardian)) || {};
-            const last = (r.history || [])[r.history.length - 1] || {};
+            const history = r.history || [];
+            const last = history[history.length - 1] || {};
             return {
                 id: String(r._id), reference: r.reference, status: r.status, teenId: String(r.teen),
                 teen: [t.name?.first, t.name?.last ? `${String(t.name.last)[0]}.` : ""].filter(Boolean).join(" "),
                 birthYear: t.dob ? new Date(t.dob).getUTCFullYear() : null,
-                guardian: { relation: g.relation || null, email: maskMail(g.email) },
+                guardian: { relation: g.relation || null, email: full ? g.email || "" : maskMail(g.email) },
                 expiresAt: r.expiresAt || null, createdAt: r.createdAt, updatedAt: r.updatedAt,
+                daysWaiting: Math.max(0, Math.floor((now - new Date(r.updatedAt || r.createdAt).getTime()) / DAY_MS)),
                 lastNote: last.note || null, lastBy: last.by || null,
+                timeline: history.slice(-15).map((h) => ({ status: h.status, at: h.at, by: h.by || null, note: h.note || null })),
                 actions: adminActions(r.status),
             };
         }),
     };
 }
+/**
+ * What support may do from a status. remind: a fresh guardian link by e-mail for a registration still waiting on the
+ * guardian (the old link stops working); it is sent only while the brand's "Console e-mails to one member" switch is on.
+ */
 export function adminActions(status) {
     const a = [];
     if (status === STATUS.MANUAL_REVIEW) a.push("approve");
     if (status === STATUS.EXPIRED) a.push("renew");
+    if (R.GUARDIAN_STAGES.includes(status)) a.push("remind");
     if (R.canMove(status, STATUS.CANCELLED)) a.push("cancel");
     return a;
 }
@@ -849,6 +910,11 @@ export async function adminDecide(origin, id, action, reason, actor) {
         move(reg, STATUS.CANCELLED, "support", note);
         await T.revokeAll(reg._id);
         teenSet.isActive = false;
+    } else if (action === "remind") {
+        const { isOn } = await import("../engagement/switches.js");
+        if (!(await isOn(origin, "email_admin_actions"))) fail("email_off", { status: 409 });
+        reg.history.push({ status: reg.status, at: new Date(), by: "support", note: `reminder: ${note}` });
+        await reinvite(reg, origin, "support");
     } else if (action === "renew") {
         reg.history.push({ status: reg.status, at: new Date(), by: "support", note: `renewal: ${note}` });
         await reinvite(reg, origin, "support");
