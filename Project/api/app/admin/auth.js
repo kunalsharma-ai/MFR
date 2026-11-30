@@ -7,13 +7,21 @@
 //   x-madp-actor       the MADP admin id (for this backend's own log; MADP keeps the audit trail)
 //   x-madp-nonce       32 to 64 hex characters, new for every request
 //   x-madp-signature   hex HMAC-SHA256 of `${timestamp}\n${nonce}\n${method}\n${path+query}\n${origin}\n${actor}\n${sha256(body)}`
-// With no MADP_ADMIN_API_SECRETS set the whole API answers 404, so it is off until it is configured.
+// With no MADP_ADMIN_API_SECRETS set, signed requests answer 404.
+//
+// Token sign-in (Nov 2026, Kunal: "token se sara kaam ho raha hai"): instead of signing, MADP may send the panel's
+// admin token as `Authorization: Bearer <token>`, the same token it syncs with: an integrated-app token from
+// /api/v1/user/apps or an admin's token. It works without any shared secret. The brand is the token's own brand: the
+// token must belong to the brand named in x-madp-origin (or, without that header, to the Host), so a token of one
+// brand can't act on another. x-madp-actor (the MADP admin id) is optional here and only used for this backend's log.
+// Set MADP_ADMIN_API_TOKEN_AUTH=false to accept signed requests only.
 //
 // Each signed request is accepted once: its nonce is remembered for twice the timestamp window, and the same signed
 // request sent again answers 409 "replayed". Someone who copies a signed request off the wire can't run it again.
 // MADP signs every call afresh with a new nonce, so its own retries still work.
 import crypto from "node:crypto";
 import mongoose from "mongoose";
+import { requireAdmin } from "../utils/access.js";
 
 const WINDOW_SECONDS = 300;
 
@@ -46,8 +54,28 @@ export function sign(secret, parts) {
 
 const deny = (res, status, message) => res.status(status).json({ status: "error", code: "admin_auth", message });
 
+export const tokenAuthOn = () => String(process.env.MADP_ADMIN_API_TOKEN_AUTH ?? "true").toLowerCase() !== "false";
+const hasBearer = (req) => /^bearer\s+\S+/i.test(String(req.headers.authorization || ""));
+
+/** Token sign-in: an admin or integrated-app token of the brand named in x-madp-origin (or the Host). */
+function viaToken(req, res, next) {
+    const origin = String(req.headers["x-madp-origin"] || req.headers.host || "").toLowerCase();
+    const allowed = allowedOrigins();
+    if (!origin || (allowed.length && !allowed.includes(origin))) return deny(res, 403, "Unknown or missing brand origin");
+    // isAuthenticated compares the token's brand with req.origin, so this binds the call to the token's own brand
+    req.origin = origin;
+    return requireAdmin(req, res, () => {
+        const actor = String(req.headers["x-madp-actor"] || "");
+        req.adminOrigin = origin;
+        req.adminActor = /^[0-9a-f-]{36}$/i.test(actor) ? actor : `token:${req.user?._id}`;
+        req.adminViaToken = true;
+        return next();
+    });
+}
+
 export async function requireMadp(req, res, next) {
     const keys = secrets();
+    if (!req.headers["x-madp-signature"] && hasBearer(req) && tokenAuthOn()) return viaToken(req, res, next);
     if (!keys.length) return res.status(404).json({ status: "error", message: "Not found" });
     const timestamp = String(req.headers["x-madp-timestamp"] || "");
     const origin = String(req.headers["x-madp-origin"] || "").toLowerCase();
