@@ -4,8 +4,8 @@
 //                                    art and two topic objects, a price tag on a string for the reward
 //   Professional  "Executive glass"  a deep navy card with a gold rule, a glass tile for the 3D art and a KPI strip
 //                                    (reward, quality) like a dashboard widget
-//   Teen          "Holo collectible" a trading card with a moving holographic frame, the art as a die-cut sticker,
-//                                    a starburst XP badge and a nameplate; it tilts in 3D on hover
+//   Teen          "Neon quest"       round 12 (30 Nov 2026): v12/TeenCard.jsx, its own 3D stage, palette, icon and line
+//                                    for every Teen profile and survey topic (v12/teenIds.js)
 // Every card gets its own pattern (one of six per segment, picked from the card's name) and its own topic colours and
 // objects, so cards next to each other never repeat. Each card shows the reward system (real points or XP from the
 // row) and the quality system (how the card builds the quality score, no invented numbers).
@@ -16,6 +16,7 @@ import Icon from "./icons.jsx";
 import { t } from "./strings";
 import { useMember } from "@/Context";
 import { memberTypeOf } from "./data";
+import TeenCard12 from "./v12/TeenCard.jsx";
 
 const E = (n) => `/hub/3d/${n}.webp`;
 const tx = (key, fallback) => { const s = t(key); return s === key ? fallback : s; };
@@ -77,7 +78,9 @@ export default function Tile(props) {
   const rewardLabel = seg === "teen" ? tx("v10.r.teen", "XP") : tx("v10.r.label", "Reward");
   const ptsTxt = pts != null ? `${done ? "" : "+"}${pts}` : null;
   const view = { c1, c2, art, name, topic, num, ribbon, meta, pts: ptsTxt, unit, state, stateLabel, cta, disabled, lockText, sats, quality, done, locked, showBar, p, rewardLabel };
-  const Body = seg === "professional" ? ProCard : seg === "teen" ? TeenCard : ConsumerCard;
+  // Round 12 (Kunal, 30 Nov 2026): Teen cards are the "neon quest" card in v12/TeenCard.jsx
+  if (seg === "teen") return <TeenCard12 {...view} k={topicKey} kind={isProfile ? "profile" : "survey"} motif={motif} featured={featured} i={i} onClick={onClick} ariaLabel={ariaLabel} />;
+  const Body = seg === "professional" ? ProCard : ConsumerCard;
   return (
     <li className={`c10 c10-${seg} m${motif} is-${state} ${featured ? "is-featured" : ""}`} style={{ "--c1": c1, "--c2": c2, "--i": Math.min(i, 12) }}>
       <button type="button" className="c10-btn" onClick={onClick} disabled={disabled} aria-label={ariaLabel || `${cta}: ${name}`}>
@@ -150,38 +153,6 @@ function ProCard(v) {
         {v.locked && v.lockText ? <span className="c10-locktx"><Icon name="lock" size={12} /> {v.lockText}</span> : null}
       </span>
       <Foot {...v} />
-    </>
-  );
-}
-
-/* ---------- Teen: holo collectible ---------- */
-function TeenCard(v) {
-  return (
-    <>
-      <i className="c10-holo" aria-hidden="true" />
-      <span className="c10-inner">
-        <span className="c10-art" aria-hidden="true">
-          <i className="c10-motif" />
-          <img className="c10-sat s0" src={E(v.sats[0])} alt="" width="34" height="34" loading="lazy" decoding="async" />
-          <img className="c10-sat s1" src={E(v.sats[1])} alt="" width="30" height="30" loading="lazy" decoding="async" />
-          <span className="c10-hero">{v.art ? <img src={v.art} alt="" width="86" height="86" loading="lazy" decoding="async" /> : null}</span>
-          {v.ribbon ? <span className="c10-flag new">{v.ribbon}</span> : v.num != null ? <span className="c10-flag">#{String(v.num).padStart(2, "0")}</span> : null}
-          {v.pts ? <span className={`c10-burst ${v.done ? "won" : ""}`}><i /><b>{v.pts}</b><em>{v.rewardLabel}</em></span> : null}
-          {v.done ? <span className="c10-stamp"><Icon name="check" size={14} /></span> : null}
-          {v.locked ? <Lock /> : null}
-        </span>
-        <span className="c10-plate">
-          {v.topic ? <span className="c10-topic">{v.topic}</span> : null}
-          <b className="c10-name">{v.name}</b>
-        </span>
-        <span className="c10-body">
-          <Meta meta={v.meta} />
-          <span className="c10-q"><img src={E("lightning")} alt="" width="18" height="18" loading="lazy" />{v.quality}</span>
-          {v.showBar ? <Bar p={v.p} /> : null}
-          {v.locked && v.lockText ? <span className="c10-locktx"><Icon name="lock" size={12} /> {v.lockText}</span> : null}
-        </span>
-        <Foot {...v} />
-      </span>
     </>
   );
 }

@@ -1,0 +1,125 @@
+/* Round 12 (Kunal, 30 Nov 2026): Teen profile and survey cards, "neon quest" (v12/TeenCard.jsx). Scoped to .t12.
+   Colours come from the card: --c1 main, --c2 accent, --c3 glow (v12/teenIds.js). Patterns m0-m5 per card. */
+.hub ul.tc-grid.tc-grid:has(> .t12) { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
+.hub .t12 { perspective: 1000px; }
+.hub .t12 .t12-btn { padding: 2px; border-radius: 22px; background: transparent; color: #fff; transform-style: preserve-3d;
+  box-shadow: 0 1px 2px rgba(13, 8, 32, .2), 0 22px 36px -24px color-mix(in srgb, var(--c1) 90%, #000); }
+.hub .t12 .t12-btn:not(:disabled):hover { transform: rotateX(5deg) rotateY(-6deg) translateY(-6px);
+  box-shadow: 0 2px 4px rgba(13, 8, 32, .2), 0 34px 50px -22px color-mix(in srgb, var(--c1) 95%, #000), 0 0 0 1px color-mix(in srgb, var(--c3) 40%, transparent); }
+
+/* glowing frame in the card's own colours */
+.hub .t12 .t12-frame { position: absolute; inset: -60%; z-index: -1; background: conic-gradient(from 0deg, var(--c1), var(--c2), var(--c3), var(--c1)); animation: t12-spin 7s linear infinite; }
+.hub .t12 .t12-btn:not(:disabled):hover .t12-frame { animation-duration: 2.4s; }
+.hub .t12 .t12-card { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; border-radius: 20px; overflow: hidden;
+  background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--c1) 55%, #0d0820), #0d0820 70%); }
+
+/* ---------- the 3D stage ---------- */
+.hub .t12 .t12-stage { position: relative; display: block; height: 160px; margin: 8px 8px 0; border-radius: 16px; overflow: hidden; isolation: isolate;
+  background: radial-gradient(70% 70% at 50% 72%, color-mix(in srgb, var(--c2) 55%, transparent), transparent 70%), linear-gradient(165deg, var(--c1), color-mix(in srgb, var(--c1) 40%, #0d0820) 92%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), inset 0 -30px 40px -20px rgba(13, 8, 32, .55); }
+.hub .t12 .t12-motif { position: absolute; inset: 0; z-index: 0; opacity: .5; pointer-events: none; }
+.hub .t12.m0 .t12-motif { inset: -70%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, .28) 0 6deg, transparent 6deg 18deg); animation: t12-spin 26s linear infinite; }
+.hub .t12.m1 .t12-motif { background-image: radial-gradient(#fff 1px, transparent 1.6px), radial-gradient(rgba(255, 255, 255, .6) 1px, transparent 1.4px); background-size: 34px 30px, 21px 23px; background-position: 0 0, 9px 12px; animation: t12-stars 18s linear infinite; }
+.hub .t12.m2 .t12-motif { background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .16) 0 8px, transparent 8px 20px); animation: t12-stripe 5s linear infinite; }
+.hub .t12.m3 .t12-motif { inset: -30%; background: repeating-radial-gradient(circle at 50% 60%, rgba(255, 255, 255, .2) 0 2px, transparent 2px 18px); animation: t12-ripple 4s ease-in-out infinite alternate; }
+.hub .t12.m4 .t12-motif { background-image: radial-gradient(rgba(255, 255, 255, .5) 28%, transparent 31%); background-size: 11px 11px; -webkit-mask-image: radial-gradient(90% 80% at 100% 0%, #000, transparent 70%); mask-image: radial-gradient(90% 80% at 100% 0%, #000, transparent 70%); }
+.hub .t12.m5 .t12-motif { background: linear-gradient(135deg, rgba(255, 255, 255, .22) 25%, transparent 25%) -12px 0 / 24px 24px, linear-gradient(225deg, rgba(255, 255, 255, .22) 25%, transparent 25%) -12px 0 / 24px 24px;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%); animation: t12-slide 9s linear infinite; }
+.hub .t12 .t12-orb { position: absolute; z-index: 0; width: 120px; height: 120px; border-radius: 50%; filter: blur(26px); opacity: .7; pointer-events: none; }
+.hub .t12 .t12-orb.a { left: -40px; top: -50px; background: var(--c2); animation: t12-drift 7s ease-in-out infinite alternate; }
+.hub .t12 .t12-orb.b { right: -50px; bottom: -40px; background: var(--c3); opacity: .45; animation: t12-drift 9s ease-in-out infinite alternate-reverse; }
+/* neon floor grid in perspective, moving towards the viewer */
+.hub .t12 .t12-floor { position: absolute; z-index: 1; left: -30%; right: -30%; bottom: -30px; height: 96px; transform: perspective(220px) rotateX(64deg); transform-origin: 50% 100%;
+  background-image: linear-gradient(color-mix(in srgb, var(--c3) 70%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--c3) 70%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px; -webkit-mask-image: linear-gradient(0deg, #000 10%, transparent 85%); mask-image: linear-gradient(0deg, #000 10%, transparent 85%); opacity: .55; animation: t12-grid 1.8s linear infinite; }
+/* glowing pedestal under the art */
+.hub .t12 .t12-ped { position: absolute; z-index: 2; left: 50%; bottom: 18px; width: 104px; height: 26px; margin-left: -52px; border-radius: 50%;
+  background: radial-gradient(60% 60% at 50% 40%, #fff, var(--c3) 45%, var(--c2) 100%);
+  box-shadow: 0 7px 0 -1px color-mix(in srgb, var(--c1) 55%, #0d0820), 0 9px 0 -1px color-mix(in srgb, var(--c2) 60%, #0d0820), 0 0 26px 4px color-mix(in srgb, var(--c2) 70%, transparent); animation: t12-glow 2.6s ease-in-out infinite; }
+.hub .t12 .t12-hero { position: absolute; z-index: 3; left: 50%; bottom: 30px; width: 84px; height: 84px; margin-left: -42px; animation: t12-float 3.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.35s); }
+.hub .t12 .t12-hero img { width: 84px; height: 84px; filter: drop-shadow(0 10px 10px rgba(13, 8, 32, .5)) drop-shadow(0 0 12px color-mix(in srgb, var(--c3) 60%, transparent)); transition: transform .5s cubic-bezier(.2, 1.6, .4, 1); }
+.hub .t12 .t12-btn:not(:disabled):hover .t12-hero img { transform: scale(1.14) rotate(-8deg); }
+/* two topic objects orbiting the art: x and y move a quarter turn apart, so the path is an ellipse; they pass behind it */
+.hub .t12 .t12-oy { position: absolute; left: 50%; top: 86px; width: 0; height: 0; animation: t12-oy 2.8s ease-in-out infinite alternate; }
+.hub .t12 .t12-oy .t12-sat { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; max-width: none; filter: drop-shadow(0 4px 6px rgba(13, 8, 32, .45)); animation: t12-ox 2.8s ease-in-out infinite alternate; }
+.hub .t12 .t12-oy.o0 { animation-delay: -1.4s; }
+.hub .t12 .t12-oy.o0 .t12-sat { animation-delay: 0s; }
+.hub .t12 .t12-oy.o1 { animation-delay: -4.2s; }
+.hub .t12 .t12-oy.o1 .t12-sat { left: -13px; top: -13px; width: 26px; height: 26px; animation-delay: -2.8s; }
+.hub .t12 .t12-spark { position: absolute; z-index: 4; width: 12px; height: 12px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 4px var(--c3)); animation: t12-twinkle 2.4s ease-in-out infinite; pointer-events: none; }
+.hub .t12 .t12-spark.p1 { left: 22%; top: 46%; }
+.hub .t12 .t12-spark.p2 { right: 20%; top: 40%; width: 9px; height: 9px; animation-delay: -.8s; }
+.hub .t12 .t12-spark.p3 { left: 64%; bottom: 14px; width: 8px; height: 8px; animation-delay: -1.6s; }
+.hub .t12 .t12-chip { position: absolute; z-index: 5; left: 10px; top: 10px; max-width: calc(100% - 104px); display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px 4px 6px; border-radius: 99px;
+  font-size: .7rem; font-weight: 800; letter-spacing: .02em; color: #fff; background: rgba(13, 8, 32, .38); border: 1px solid rgba(255, 255, 255, .3); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.hub .t12 .t12-chip > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub .t12 .t12-chip svg { flex: none; --ic-fill: color-mix(in srgb, var(--c3) 60%, transparent); }
+.hub .t12 .t12-xp { position: absolute; z-index: 5; right: 10px; top: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px 4px 6px; border-radius: 12px;
+  color: #0d0820; background: linear-gradient(135deg, #fff, color-mix(in srgb, var(--c3) 70%, #fff)); box-shadow: 0 6px 14px -6px rgba(13, 8, 32, .6), 0 0 0 2px color-mix(in srgb, var(--c2) 70%, transparent); animation: t12-pop 2.4s ease-in-out infinite; }
+.hub .t12 .t12-xp b { font-size: .84rem; font-weight: 900; line-height: 1; }
+.hub .t12 .t12-xp em { font-style: normal; font-size: .62rem; font-weight: 900; letter-spacing: .06em; color: color-mix(in srgb, var(--c1) 85%, #0d0820); }
+.hub .t12 .t12-gem { flex: none; width: 12px; height: 12px; margin: 0 2px; border-radius: 3px; transform: rotate(45deg); background: linear-gradient(135deg, #fff, var(--c2) 55%, var(--c1)); box-shadow: 0 0 8px var(--c2); animation: t12-gem 3s ease-in-out infinite; }
+.hub .t12 .t12-xp.won { background: linear-gradient(135deg, #dcfce7, #bbf7d0); box-shadow: 0 6px 14px -6px rgba(13, 8, 32, .6), 0 0 0 2px #22c55e; }
+.hub .t12 .t12-stamp { left: 10px; bottom: 10px; z-index: 6; }
+
+/* ---------- body ---------- */
+.hub .t12 .t12-body { display: grid; gap: 8px; flex: 1 1 auto; align-content: start; min-width: 0; padding: 12px 14px 8px; }
+.hub .t12 .t12-kick { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hub .t12 .t12-ic { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; color: #fff; --ic-fill: rgba(255, 255, 255, .3);
+  background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 4px 10px -4px var(--c2), inset 0 0 0 1px rgba(255, 255, 255, .3); }
+.hub .t12 .t12-kt { min-width: 0; flex: 1 1 auto; font-size: .68rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--c3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub .t12 .t12-new { flex: none; padding: 2px 8px; border-radius: 99px; font-size: .66rem; font-weight: 900; letter-spacing: .04em; color: #0d0820; background: #a3e635; box-shadow: 0 0 12px rgba(163, 230, 53, .6); animation: t12-pop 2s ease-in-out infinite; }
+.hub .t12 .t12-name { font-size: 1.02rem; font-weight: 800; color: #fff; }
+.hub .t12 .t12-line { display: flex; align-items: flex-start; gap: 6px; font-size: .8rem; font-weight: 500; line-height: 1.4; color: rgba(255, 255, 255, .82); }
+.hub .t12 .t12-line > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hub .t12 .t12-line svg { flex: none; margin-top: 2px; color: var(--c3); --ic-fill: color-mix(in srgb, var(--c3) 40%, transparent); }
+.hub .t12 .t12-meta > span { color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); }
+.hub .t12 .t12-q { display: inline-flex; align-items: center; gap: 6px; justify-self: start; max-width: 100%; padding: 4px 10px 4px 5px; border-radius: 10px; font-size: .74rem; font-weight: 700; color: #fff;
+  background: color-mix(in srgb, var(--c2) 22%, transparent); border: 1px solid color-mix(in srgb, var(--c2) 45%, transparent); }
+.hub .t12 .t12-q img { width: 16px; height: 16px; animation: t12-zap 2s ease-in-out infinite; }
+.hub .t12 .t12-bar i { background: rgba(255, 255, 255, .14); }
+.hub .t12 .t12-bar i::before { background: linear-gradient(90deg, var(--c2), var(--c3)); box-shadow: 0 0 10px var(--c2); }
+.hub .t12 .t12-bar b, .hub .t12 .t12-locktx { color: #fff; }
+.hub .t12 .t12-foot { border-top: 1px dashed rgba(255, 255, 255, .16); padding-left: 14px; }
+.hub .t12 .c10-state { color: var(--c3); }
+.hub .t12 .c10-go { color: color-mix(in srgb, var(--c1) 80%, #0d0820); background: #fff; border-radius: 12px; box-shadow: 0 6px 16px -8px var(--c2), 0 0 0 2px color-mix(in srgb, var(--c2) 55%, transparent); }
+.hub .t12 .t12-btn:not(:disabled):hover .c10-go { box-shadow: 0 8px 20px -6px var(--c2), 0 0 0 3px color-mix(in srgb, var(--c2) 70%, transparent); }
+.hub .t12.is-done .c10-go { color: #fff; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+
+/* locked: black and white, the chained padlock on the stage */
+.hub .t12.is-locked .t12-frame { animation: none; background: #5c5e6b; }
+.hub .t12.is-locked .t12-card { background: linear-gradient(170deg, #2b2c35, #17171d 78%); }
+.hub .t12.is-locked .t12-stage { filter: grayscale(1) contrast(.95) brightness(.9); }
+.hub .t12.is-locked :is(.t12-ic, .t12-q) { filter: grayscale(1); }
+.hub .t12.is-locked :is(.t12-kt, .c10-state) { color: #b9bbc7; }
+.hub .t12.is-locked .c10-go { color: #fff; background: #3a3c48; box-shadow: none; }
+
+@media (max-width: 560px) {
+  .hub .t12 .t12-stage { height: 150px; }
+  .hub .t12 .t12-oy { top: 80px; }
+}
+
+@keyframes t12-spin { to { transform: rotate(360deg); } }
+@keyframes t12-stars { to { background-position: 34px 60px, 30px 58px; } }
+@keyframes t12-stripe { to { background-position: 56px 0; } }
+@keyframes t12-slide { to { background-position: 36px 0, 36px 0; } }
+@keyframes t12-ripple { from { transform: scale(1); } to { transform: scale(1.2); } }
+@keyframes t12-drift { to { transform: translate(30px, 20px) scale(1.15); } }
+@keyframes t12-grid { to { background-position: 0 22px; } }
+@keyframes t12-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.25); } }
+@keyframes t12-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-9px) rotate(3deg); } }
+@keyframes t12-ox { from { transform: translateX(-74px); } to { transform: translateX(74px); } }
+@keyframes t12-oy { from { transform: translateY(-20px) scale(.72); z-index: 1; } to { transform: translateY(16px) scale(1.12); z-index: 4; } }
+@keyframes t12-twinkle { 0%, 100% { transform: scale(.4) rotate(0); opacity: .3; } 50% { transform: scale(1) rotate(90deg); opacity: 1; } }
+@keyframes t12-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes t12-gem { 0%, 100% { transform: rotate(45deg) scale(1); } 50% { transform: rotate(225deg) scale(1.15); } }
+@keyframes t12-zap { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.25) rotate(-12deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hub .t12, .hub .t12 *, .hub .t12 *::before, .hub .t12 *::after { animation: none !important; transition: none !important; }
+}
+
+/* the three parent form cards on the Teen profile (v9/parents.jsx) */
+.hub .pz12-cards { align-items: stretch; }
+.hub .pz12-cards > .t12 { animation-delay: calc(.2s + var(--i, 0) * 80ms); }
+.hub .pz12 .t12-xp b { font-size: .8rem; }
