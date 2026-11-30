@@ -106,7 +106,7 @@ export async function duplicates(origin, { by = "email", limit = 50 } = {}) {
     const max = Math.min(Math.max(Number(limit) || 50, 1), 200);
     const groups = new Map();
     const cursor = User.collection.find(
-        { origin, isDeleted: { $ne: true }, memberStatus: { $nin: ["closed"] }, category: { $not: /minor/ } },
+        { origin, isDeleted: { $ne: true }, memberStatus: { $nin: ["closed", "deleted"] }, category: { $not: /minor/ } },
         { projection: { mail: 1, phone: 1, name: 1, dob: 1, signupFingerprint: 1 } },
     );
     for await (const u of cursor) {
