@@ -4,7 +4,8 @@
 //   date range (today, yesterday, this/last week, this/last month, this/last year, custom), search by survey name,
 //   sort on every column, a status filter, column locking (pinned to the left), rows per page 10/20/50/100, paging.
 // Data: the same request as before, POST /api/v1/response with status $nin ["invited"] and the dateRange
-// [YYYY-MM-DD, YYYY-MM-DD]. An internal dropout still links to /survey?name=<slug> so the member can resume.
+// [YYYY-MM-DD, YYYY-MM-DD]. Completed profile surveys come back as rows with source "profile" (tagged, no LOI).
+// An internal dropout still links to /survey?name=<slug> so the member can resume.
 import React from "react";
 import Link from "next/link";
 import { api } from "@/util";
@@ -38,7 +39,7 @@ const DONE = ["complete", "terminate", "overquota"];
 const STATUS = ["complete", "terminate", "overquota", "dropout"];
 const ART = { complete: "check", terminate: "cross", overquota: "hourglass", dropout: "clock" };
 
-function loiMs(r) { return DONE.includes(r.status) && r.timeline?.start && r.updatedAt ? Math.max(0, new Date(r.updatedAt) - new Date(r.timeline.start)) : null; }
+function loiMs(r) { if (r.source === "profile") return null; return DONE.includes(r.status) && r.timeline?.start && r.updatedAt ? Math.max(0, new Date(r.updatedAt) - new Date(r.timeline.start)) : null; }
 function fmtLoi(ms) { if (ms == null) return "–"; const m = Math.floor(ms / 60000); const s = Math.round((ms % 60000) / 1000); return m ? t("hs.minSec", { m, s: String(s).padStart(2, "0") }) : t("hs.sec", { s }); }
 
 const COLS = [
@@ -132,7 +133,7 @@ export default function SurveyHistory7({ type = "consumer" }) {
 
   const cell = (c, r) => {
     switch (c.id) {
-      case "name": return <span className="shx-name"><i className={`shx-dot s-${r.status}`} aria-hidden="true" /><b title={r.survey?.name}>{r.survey?.name || "–"}</b></span>;
+      case "name": return <span className="shx-name"><i className={`shx-dot s-${r.status}`} aria-hidden="true" /><b title={r.survey?.name}>{r.survey?.name || "–"}</b>{r.source === "profile" ? <small className="shx-tag">{t("hs.profileTag")}</small> : null}</span>;
       case "start": return DONE.includes(r.status) && r.timeline?.start ? <span className="shx-muted">{fmtStart(r.timeline.start)}</span> : <span className="shx-muted">–</span>;
       case "loi": return <span className="shx-muted shx-num">{fmtLoi(loiMs(r))}</span>;
       case "status":

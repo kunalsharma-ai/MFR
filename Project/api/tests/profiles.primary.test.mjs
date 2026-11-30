@@ -140,3 +140,17 @@ test("points: primary profiles 50; other profiles 70 from 15 questions, else 50;
     const list = (await call("POST", "/api/v1/profile", { category: "b2c" }, m.token)).json.data;
     assert.equal(list.find((p) => p.slug === "shopping").points, 50);
 });
+
+test("survey history: completed profile surveys are listed, the primary profiles are not", async () => {
+    const m = await member();
+    await call("PATCH", "/api/v1/me/profile", { "q-basic": "x", "q-educational": "x" }, m.token);
+    await call("PATCH", "/api/v1/me/profile", { "q-alpha": "x" }, m.token);
+    await call("GET", "/api/v1/me/points", null, m.token); // settles: pays every completed profile
+    const today = new Date().toISOString().slice(0, 10);
+    const r = await call("POST", "/api/v1/response", { status: { $nin: ["invited"] }, dateRange: [today, today] }, m.token);
+    assert.equal(r.json.status, "success", JSON.stringify(r.json));
+    const rows = r.json.data.filter((x) => x.source === "profile");
+    assert.deepEqual(rows.map((x) => x.survey.slug), ["alpha"]);
+    assert.equal(rows[0].status, "complete");
+    assert.equal(rows[0].points, 50);
+});
