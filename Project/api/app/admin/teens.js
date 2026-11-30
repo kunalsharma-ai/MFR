@@ -148,12 +148,12 @@ export async function closeAdult(origin, id, reason, actor) {
 
 /** Registration pipeline: counts for all eleven statuses and the open registrations (or one status). */
 export const pipeline = (origin, q) => Teen.adminPipeline(origin, q);
-/** approve (manual review), cancel, or renew (expired invitation), each with a reason. */
+/** approve (manual review), cancel, renew (expired invitation) or remind (fresh guardian link by e-mail), each with a reason. */
 export async function decideRegistration(origin, id, action, reason, actor) {
     try {
         return await Teen.adminDecide(origin, id, action, reason, actor);
     } catch (e) {
-        if (e instanceof Teen.TeenError) throw new AdminError(e.code, e.code === "bad_state" ? `Not possible from ${e.extra?.status || "this status"}` : e.code === "reason_required" ? "Give a reason" : e.code, e.status);
+        if (e instanceof Teen.TeenError) throw new AdminError(e.code, e.code === "bad_state" ? `Not possible from ${e.extra?.status || "this status"}` : e.code === "reason_required" ? "Give a reason" : e.code === "email_off" ? "E-mails from the console are off for this brand (Switches: Console e-mails to one member). Nothing was sent." : e.code, e.status);
         throw e;
     }
 }

@@ -202,6 +202,7 @@ router.get("/engagement/streaks", handle((req) => engagement.streakStats(req.adm
 router.get("/teens/registrations", handle((req) => teens.pipeline(req.adminOrigin, req.query)));
 router.post("/teens/registrations/:id/approve", handle((req) => teens.decideRegistration(req.adminOrigin, req.params.id, "approve", req.body?.reason, req.adminActor)));
 router.post("/teens/registrations/:id/cancel", handle((req) => teens.decideRegistration(req.adminOrigin, req.params.id, "cancel", req.body?.reason, req.adminActor)));
+router.post("/teens/registrations/:id/remind", handle((req) => teens.decideRegistration(req.adminOrigin, req.params.id, "remind", req.body?.reason, req.adminActor)));
 router.post("/teens/registrations/:id/renew", handle((req) => teens.decideRegistration(req.adminOrigin, req.params.id, "renew", req.body?.reason, req.adminActor)));
 router.get("/teens", handle((req) => teens.list(req.adminOrigin, req.query)));
 router.get("/teens/:id", handle((req) => teens.get(req.adminOrigin, req.params.id)));

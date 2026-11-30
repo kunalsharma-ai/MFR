@@ -81,8 +81,53 @@ test("pipeline: counts every one of the eleven statuses for this brand only, lis
     assert.equal(riya.guardian.email, "pa•••@example.invalid");
     assert.deepEqual(riya.actions, ["approve", "cancel"]);
     assert.deepEqual(items.find((i) => i.reference === expired.reference).actions, ["renew", "cancel"]);
+    assert.deepEqual(items.find((i) => i.reference === pending.reference).actions, ["remind", "cancel"]);
     const onlyActive = await admin("GET", `${V1}/teens/registrations?status=active`);
     assert.deepEqual(onlyActive.json.data.items.map((i) => i.reference), [done.reference]);
+    // to-do box, timeline, full guardian e-mail on request
+    assert.equal(r.json.data.todo.manualReview, 1);
+    assert.equal(r.json.data.todo.expired, 1);
+    assert.equal(riya.timeline.length, 1);
+    assert.equal(riya.daysWaiting, 0);
+    const full = await admin("GET", `${V1}/teens/registrations?full=1&q=riya`);
+    assert.deepEqual(full.json.data.items.map((i) => i.guardian.email), ["parent.riya@example.invalid"]);
+});
+
+test("pipeline filters: search by reference or guardian e-mail, link expiring soon, stuck for days, birth year", async () => {
+    const byRef = await admin("GET", `${V1}/teens/registrations?q=${pending.reference}`);
+    assert.deepEqual(byRef.json.data.items.map((i) => i.reference), [pending.reference]);
+    const byMail = await admin("GET", `${V1}/teens/registrations?q=parent.esha`);
+    assert.deepEqual(byMail.json.data.items.map((i) => i.reference), [expired.reference]);
+    assert.equal((await admin("GET", `${V1}/teens/registrations?q=nobody-at-all`)).json.data.items.length, 0);
+    await Models.TeenRegistration.collection.updateOne({ _id: pending._id }, { $set: { expiresAt: new Date(Date.now() + 20 * 36e5), updatedAt: new Date(Date.now() - 5 * 864e5) } });
+    const soon = await admin("GET", `${V1}/teens/registrations?expiring=24`);
+    assert.deepEqual(soon.json.data.items.map((i) => i.reference), [pending.reference]);
+    assert.equal(soon.json.data.todo.expiringSoon, 1);
+    const stuck = await admin("GET", `${V1}/teens/registrations?stuckDays=3`);
+    assert.deepEqual(stuck.json.data.items.map((i) => i.reference), [pending.reference]);
+    assert.equal(stuck.json.data.items[0].daysWaiting, 5);
+    assert.equal(stuck.json.data.todo.stuck, 1);
+    const year = yearsAgo(15).getUTCFullYear();
+    assert.equal((await admin("GET", `${V1}/teens/registrations?birthYear=${year}`)).json.data.items.length, 3);
+    assert.equal((await admin("GET", `${V1}/teens/registrations?birthYear=${year - 3}`)).json.data.items.length, 0);
+});
+
+test("remind the guardian: only while waiting on the guardian, only with the console e-mail switch on", async () => {
+    assert.equal((await admin("POST", `${V1}/teens/registrations/${review._id}/remind`, { reason: "Nudge the parent" })).status, 409, "manual review is not waiting on the guardian");
+    const off = await admin("POST", `${V1}/teens/registrations/${pending._id}/remind`, { reason: "Nudge the parent" });
+    assert.equal(off.status, 409);
+    assert.equal(off.json.code, "email_off");
+    assert.ok(!fs.readdirSync(OUTBOX).some((f) => f.includes(pending.reference)), "nothing sent while the switch is off");
+    await admin("PUT", `${V1}/switches/email_admin_actions`, { on: true, reason: "Testing the reminder" });
+    forget();
+    const r = await admin("POST", `${V1}/teens/registrations/${pending._id}/remind`, { reason: "Nudge the parent" });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.data.status, "pending_guardian_approval");
+    assert.ok(fs.readdirSync(OUTBOX).some((f) => f.includes(pending.reference) && f.includes("guardian-invite")));
+    const reg = await Models.TeenRegistration.findById(pending._id).lean();
+    assert.match(reg.history.at(-1).note, /^reminder: Nudge the parent/);
+    await admin("PUT", `${V1}/switches/email_admin_actions`, { on: false, reason: "Back off after the test" });
+    forget();
 });
 
 test("approve a manual review: needs a reason, moves to pending consent, logged as support with the MADP actor", async () => {
