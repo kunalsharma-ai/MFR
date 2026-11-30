@@ -2,6 +2,7 @@ import express from "express";
 import { Profile as profileController } from "../../controller/index.js";
 import { Mutate, expressRoute, expressView, isAuthenticated, fsLogger, getMailer, sendMail, Token } from "../../utils/index.js"
 import { requireAdmin } from "../../utils/access.js";
+import { profilePoints } from "../../member/profilePoints.js";
 
 const router = express.Router();
 router
@@ -21,10 +22,11 @@ router
             // Read all entries matching filter
             let message = "";
             let status = await profileController.status();
-            let data = Mutate(await profileController.list(req.body,null,{sortOrder:1},"+sortOrder"))
+            let data = Mutate(await profileController.list(req.body,null,{sortOrder:1,_id:1},"+sortOrder"))
             for (let index = 0; index < data.length; index++) {
                 let profile = data[index];
                 profile["status"] = status[profile.slug] ?? -1;
+                profile["points"] = profilePoints(profile); // what completing it pays (member/profilePoints.js)
             }
             // throw new Error("it works")
             return { message, data };

@@ -31,6 +31,7 @@ import "./hub-v5.css";
 import "./hub-v6.css";
 import "./hub-v7.css";
 import Celebrate from "./v8/celebrate.jsx";
+import AllPrimaryDone from "./v11/allDone.jsx";
 import "./v8/v8.css";
 import "./v9/v9.css";
 import "./v9/cards.css";
@@ -665,6 +666,7 @@ export default function HubShell({ children }) {
     >
       <Header hub={hub} prefs={prefs} section={section} navOpen={navOpen} onMenu={() => setNavOpen(true)} />
       <Celebrate hub={hub} />
+      <AllPrimaryDone hub={hub} />
       <SideNav pathname={pathname} open={navOpen} onClose={() => setNavOpen(false)} hub={hub} alerts={nAlerts} rail={rail} onRail={toggleRail} />
       <div className="hub-body">
         <main id="hub-main" className="hub-main" tabIndex={-1}>

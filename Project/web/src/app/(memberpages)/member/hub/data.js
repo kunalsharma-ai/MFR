@@ -11,7 +11,7 @@ import { useQuery as useRQ } from "@tanstack/react-query";
 import { useMember } from "@/Context";
 import { api } from "@/util";
 import { useRewardsTick, fetchRewardBalance } from "@/hooks/useRewardsRefresh";
-import { CORE_SLUGS } from "../(member pages)/profiles/ps/profileRules.js";
+import { isCore, learnPrimary } from "../(member pages)/profiles/ps/profileRules.js";
 import { locale } from "./prefs";
 
 // Every query here waits for the member (enabled: Boolean(member?._id)). On a fresh page load the member arrives a
@@ -135,13 +135,14 @@ export function useProfiles() {
     queryFn: async () => {
       const r = await api.post("/api/v1/profile", { category: member.category });
       if (!ok(r)) fail(r);
-      const list = (Array.isArray(r.data) ? r.data : []).map((p) => ({
+      const list = learnPrimary(Array.isArray(r.data) ? r.data : []).map((p) => ({
         slug: String(p.slug || ""),
         name: p.name || p.title || p.slug || "",
         status: Math.max(0, Math.min(100, Number(p.status) || 0)),
         points: Number(p.points) || 0,
+        isPrimary: p.isPrimary === true,
       }));
-      const core = CORE_SLUGS.map((s) => list.find((p) => p.slug === s)).filter(Boolean);
+      const core = list.filter((p) => isCore(p.slug)); // the primary profiles, in the admin's sort order
       const coreDone = core.filter((p) => p.status >= 100).length;
       const all = list.length ? Math.round(list.reduce((n, p) => n + p.status, 0) / list.length) : 0;
       const coreAvg = core.length ? Math.round(core.reduce((n, p) => n + p.status, 0) / core.length) : 0;

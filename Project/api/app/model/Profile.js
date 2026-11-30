@@ -23,6 +23,9 @@ export default mongooseModel(
         // Super admin console: points paid when the profile is completed (null = the default, 50) and the time it takes
         points: { type: Number, default: null, min: 0 },
         estimatedMinutes: { type: Number, default: null, min: 1 },
+        // Primary profiles (Kunal, 30 Nov 2026: Basic, Educational, Professional, Financial) are done first; once every
+        // primary profile of the member's category is complete, ALL the other profiles open together (member/aboutYou.js).
+        isPrimary: { type: Boolean, default: false },
         category: {
             type: String,
             required: true,

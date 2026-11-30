@@ -17,7 +17,8 @@ import profileController from "../controller/Profile.js";
 import { withRequest } from "../utils/requestContext.js";
 import { registerReconciler } from "../engagement/ledger.js";
 
-export const DEFAULT_PROFILE_POINTS = 50;
+export { DEFAULT_PROFILE_POINTS } from "./profilePoints.js";
+import { profilePoints } from "./profilePoints.js";
 const QUALITY_MAX = 200;
 const QUALITY_DEFAULT = 100;
 const slugOf = (s) => String(s ?? "").trim().toLowerCase();
@@ -37,7 +38,7 @@ async function payProfiles(uid, origin, done, actor) {
     const [have, responses, profiles] = await Promise.all([
         Reward.find({ user: uid, origin, key: { $in: keys } }).select("key").lean(),
         Response.find({ user: uid, origin, status: "complete", "survey.slug": { $in: done } }).select("survey.slug").lean(),
-        Profile.find({ slug: { $in: done }, origin, isDeleted: { $ne: true } }).select("slug name points").lean(),
+        Profile.find({ slug: { $in: done }, origin, isDeleted: { $ne: true } }).select("slug name points pages isPrimary").lean(),
     ]);
     const paid = new Set(have.map((r) => r.key));
     const asSurvey = new Set(responses.map((r) => slugOf(r?.survey?.slug)));
@@ -46,7 +47,7 @@ async function payProfiles(uid, origin, done, actor) {
         const key = `profile:${slug}`;
         if (paid.has(key) || asSurvey.has(slug)) continue;
         const p = profiles.find((x) => slugOf(x.slug) === slug);
-        const points = Number.isInteger(p?.points) ? p.points : DEFAULT_PROFILE_POINTS;
+        const points = profilePoints(p || { slug });
         const name = String(p?.name || slug).trim();
         const filter = { user: uid, key, origin };
         try {

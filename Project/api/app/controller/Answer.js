@@ -30,11 +30,41 @@ class Answer extends CrudController {
                 }
             }
         })
-        console.log({ temp })
-        return await answerModel.bulkWrite(temp, { ordered: true });
+        const written = await answerModel.bulkWrite(temp, { ordered: true });
+        await this.clearChained(data);
+        return written;
         // await answerModel.update
         throw new Error("Unable to save data")
         return true;
+    }
+    /**
+     * Chained questions (Kunal, 30 Nov 2026): when a question is emptied (its answer cleared, or the form hid it), every
+     * question under it (children, grandchildren...) loses its answer too, on every form that saves through here. An
+     * answer to one of those questions sent in the same save is kept.
+     */
+    async clearChained(data) {
+        const origin = this.request.origin;
+        const user = this.request.user._id;
+        const isEmpty = (a) => a === null || a === undefined || a === "" || (Array.isArray(a) && a.every((x) => x === null || x === undefined || x === ""));
+        const keep = new Set(data.filter(({ answer }) => !isEmpty(answer)).map(({ question }) => String(question).toLowerCase()));
+        let frontier = [...new Set(data.filter(({ answer }) => isEmpty(answer)).map(({ question }) => String(question).toLowerCase()))];
+        if (!frontier.length) return 0;
+        const seen = new Set(frontier);
+        const under = new Set();
+        for (let depth = 0; frontier.length && depth < 10; depth += 1) {
+            const kids = await questionModel.find({ origin, parent: { $in: frontier }, isDeleted: { $ne: true } }).select("name").lean();
+            frontier = [];
+            for (const k of kids) {
+                const n = String(k.name).toLowerCase();
+                if (seen.has(n)) continue;
+                seen.add(n);
+                frontier.push(n);
+                if (!keep.has(n)) under.add(n);
+            }
+        }
+        if (!under.size) return 0;
+        const r = await answerModel.updateMany({ user, origin, question: { $in: [...under] } }, { $set: { answer: [] } });
+        return r?.modifiedCount || 0;
     }
     async getAnswers(data) {
         let query = this.commonFilters;

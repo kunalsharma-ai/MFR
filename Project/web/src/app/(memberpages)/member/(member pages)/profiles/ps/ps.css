@@ -308,6 +308,9 @@
 .ps .flow-in { max-width: 1240px; margin: auto; padding: 32px 24px 72px; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 28px; align-items: start; }
 .ps .panel { position: sticky; top: 94px; padding: 16px; border-radius: 22px; background: var(--w-surface); border: 1px solid var(--line); box-shadow: var(--shadow-m); animation: ps-rise .45s var(--ease) both; }
 .ps .panel-back { color: var(--acc); margin: -2px 0 10px; }
+/* Save and close (Kunal, 30 Nov 2026): leave a profile half done; points come when it is complete */
+.ps .panel-save { width: 100%; justify-content: center; margin: 0 0 6px; }
+.ps .panel-save-note { margin: 0 0 12px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 .ps .panel-prog { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--w-a1) 8%, transparent); }
 .ps .panel-prog .ring { color: var(--w-a1); }
 .ps .panel-bar { flex: 1; display: flex; flex-direction: column; gap: 2px; }
@@ -583,6 +586,7 @@
   .ps .flow-in { grid-template-columns: 1fr; gap: 16px; padding-top: 16px; }
   .ps .panel { position: relative; top: 0; display: grid; grid-template-columns: 180px 1fr; gap: 6px 14px; align-items: center; }
   .ps .panel-back { grid-column: 1 / -1; margin: 0; }
+  .ps .panel-save, .ps .panel-save-note { grid-column: 1 / -1; margin: 0; }
   .ps .panel .mcard { grid-row: span 2; }
   .ps .panel-prog { margin: 0; }
   .ps .panel-secs { grid-column: 2; flex-direction: row; overflow-x: auto; scrollbar-width: none; margin: 0; }
