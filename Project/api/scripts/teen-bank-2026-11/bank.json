@@ -30,6 +30,8 @@
   "h01",
   "h02",
   "h03",
+  "h04",
+  "h05",
   "h002",
   "h003",
   "h005",
@@ -237,12 +239,23 @@
   "r03",
   "r06",
   "r12",
+  "r13",
+  "r14",
   "ac001",
   "ac002",
   "ac003",
   "ac004",
   "a20",
-  "a21"
+  "a21",
+  "i01",
+  "i02",
+  "i03",
+  "i04",
+  "i05",
+  "i06",
+  "i07",
+  "i08",
+  "i09"
  ],
  "profiles": [
   {
@@ -1951,6 +1964,92 @@
      "type": "select",
      "isRequired": false,
      "answeredBy": "parent",
+     "options": [
+      {
+       "label": "None",
+       "value": "0",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "1",
+       "value": "1",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "2",
+       "value": "2",
+       "sortOrder": 3,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "3 or more",
+       "value": "3+",
+       "sortOrder": 4,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Prefer not to say",
+       "value": "na",
+       "sortOrder": 5,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "h04",
+     "label": "How many other children aged 0–12 live in your home?",
+     "type": "select",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "None",
+       "value": "0",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "1",
+       "value": "1",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "2",
+       "value": "2",
+       "sortOrder": 3,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "3 or more",
+       "value": "3+",
+       "sortOrder": 4,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Prefer not to say",
+       "value": "na",
+       "sortOrder": 5,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "h05",
+     "label": "How many other teenagers aged 13–17 live in your home?",
+     "type": "select",
+     "isRequired": false,
      "options": [
       {
        "label": "None",
@@ -15240,6 +15339,71 @@
      ]
     },
     {
+     "name": "r13",
+     "label": "How would you like research invitations to reach you?",
+     "type": "select",
+     "isRequired": true,
+     "options": [
+      {
+       "label": "Email to my parent or guardian",
+       "value": "guardian-email",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Text message my guardian approved",
+       "value": "guardian-sms",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "The panel website or app",
+       "value": "portal",
+       "sortOrder": 3,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Another way my guardian approved",
+       "value": "other-approved",
+       "sortOrder": 4,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "r14",
+     "label": "Would you like your parent or guardian to look at invitations before you decide?",
+     "type": "select",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "Yes",
+       "value": "yes",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "No",
+       "value": "no",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Depends on the study",
+       "value": "depends",
+       "sortOrder": 3,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
      "name": "ac001",
      "label": "Which of these would make surveys easier for you?",
      "type": "multiselect",
@@ -15453,6 +15617,281 @@
      "type": "textarea",
      "isRequired": false,
      "options": []
+    },
+    {
+     "name": "i01",
+     "label": "Would you like to hear about rewards for studies you complete?",
+     "type": "select",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "Yes",
+       "value": "yes",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "No",
+       "value": "no",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "i02",
+     "label": "Which kinds of reward would you prefer?",
+     "type": "multiselect",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "Digital gift card",
+       "value": "gift-card",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Non-cash voucher",
+       "value": "voucher",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Payment to my parent or guardian (bank transfer)",
+       "value": "guardian-transfer",
+       "sortOrder": 3,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "UPI",
+       "value": "upi",
+       "sortOrder": 4,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "PayPal",
+       "value": "paypal",
+       "sortOrder": 5,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "No preference",
+       "value": "any",
+       "sortOrder": 6,
+       "isExclusive": true,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "i03",
+     "label": "Who should look after or receive your rewards?",
+     "type": "select",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "My parent or guardian",
+       "value": "guardian",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Me, where the law allows it",
+       "value": "teen",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Depends on the study",
+       "value": "depends",
+       "sortOrder": 3,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "i04",
+     "label": "Which currency would you prefer?",
+     "type": "select",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "My local currency, where supported",
+       "value": "local",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "The US dollar amount, where supported",
+       "value": "usd",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "No preference",
+       "value": "any",
+       "sortOrder": 3,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "i05",
+     "label": "Have you gone through the reward terms with your parent or guardian, where that is needed?",
+     "type": "select",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "Yes",
+       "value": "yes",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "No",
+       "value": "no",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Not applicable",
+       "value": "na",
+       "sortOrder": 3,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "i06",
+     "label": "Do you understand the published rules for completing a study and being eligible?",
+     "type": "select",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "Yes",
+       "value": "yes",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "No",
+       "value": "no",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "i07",
+     "label": "Would you like a reminder if a reward is late?",
+     "type": "select",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "Yes",
+       "value": "yes",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "No",
+       "value": "no",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "i08",
+     "label": "Have you received a reward through this panel before?",
+     "type": "select",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "Yes",
+       "value": "yes",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "No",
+       "value": "no",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Not applicable",
+       "value": "na",
+       "sortOrder": 3,
+       "isExclusive": false,
+       "parentValue": []
+      }
+     ]
+    },
+    {
+     "name": "i09",
+     "label": "Which reward information is most useful to you?",
+     "type": "multiselect",
+     "isRequired": false,
+     "options": [
+      {
+       "label": "How much it is",
+       "value": "amount",
+       "sortOrder": 1,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "What kind of reward it is",
+       "value": "type",
+       "sortOrder": 2,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "When it arrives",
+       "value": "timing",
+       "sortOrder": 3,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "Who can get it",
+       "value": "eligibility",
+       "sortOrder": 4,
+       "isExclusive": false,
+       "parentValue": []
+      },
+      {
+       "label": "All of these",
+       "value": "all",
+       "sortOrder": 5,
+       "isExclusive": true,
+       "parentValue": []
+      }
+     ]
     }
    ]
   }
