@@ -108,6 +108,7 @@ export const v7 = {
   "hs.s.overquota": "Quota full",
   "hs.s.dropout": "Left early",
   "hs.resume": "Resume",
+  "hs.profileTag": "Profile survey",
   "hs.c.name": "Survey name",
   "hs.c.start": "Start time",
   "hs.c.loi": "Length of interview",

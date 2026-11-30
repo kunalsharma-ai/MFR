@@ -2,6 +2,8 @@ import express from "express";
 import { Response as responseController, Reward as rewardController } from "../../controller/index.js";
 import { Mutate, expressRoute, expressView, isAuthenticated, fsLogger } from "../../utils/index.js"
 import { requireMember, requireAdmin } from "../../utils/access.js";
+import { Profile } from "../../model/index.js";
+import { isPrimaryProfile } from "../../member/profilePoints.js";
 Date.prototype.resetTime = function (type = "start") {
     if (type === "end") {
         this.setHours(23);
@@ -44,13 +46,20 @@ router
                 }
             }
             let data = Mutate(await responseController.list({ ...filters, user: req.user._id }, null, { createdAt: -1 }))
-            // Profiles answered on the Profiles page have no survey response: show each paid profile as a completed row,
-            // so the participation and rewards history list them too (a profile done as a survey already has its row).
+            // Profile surveys (every profile that is not primary, answered from a survey card on the Surveys page) have no
+            // survey response: each paid one is a completed row, so survey history lists it (Kunal, 30 Nov 2026).
+            // The primary profiles (Basic, Educational, Professional, Financial) belong to the Profiles section and are
+            // not surveys, so they are left out. A profile done in the old survey runner already has its own row.
             rewardController.request = req;
             const have = new Set(data.map((r) => String(r?.survey?.slug || "").toLowerCase()));
+            const primary = new Set((await Profile.find({ origin: req.origin, isDeleted: { $ne: true } }).select("slug isPrimary").lean())
+                .filter(isPrimaryProfile).map((p) => String(p.slug).toLowerCase()));
             const inRange = (d) => !filters.createdAt || (d >= filters.createdAt.$gte && d <= filters.createdAt.$lte);
             const profileRows = (await rewardController.mine())
-                .filter((r) => r.category === "profile" && !have.has(String(r.key).replace(/^profile:/, "")) && inRange(new Date(r.createdAt)))
+                .filter((r) => {
+                    const slug = String(r.key).replace(/^profile:/, "").toLowerCase();
+                    return r.category === "profile" && !have.has(slug) && !primary.has(slug) && inRange(new Date(r.createdAt));
+                })
                 .map((r) => ({
                     _id: r._id,
                     user: req.user._id,
@@ -59,7 +68,7 @@ router
                     status: "complete",
                     source: "profile",
                     points: Number(r.points) || 0,
-                    loi: 0,
+                    loi: null,
                     createdAt: r.createdAt,
                     updatedAt: r.createdAt
                 }));
