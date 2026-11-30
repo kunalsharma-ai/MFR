@@ -17,7 +17,8 @@
     "test:signup": "node --test --test-force-exit tests/signup.qa.test.mjs",
     "test:account": "node --test --test-force-exit tests/account.actions.test.mjs",
     "test:issues": "node --test --test-force-exit tests/issues.106-113.test.mjs",
-    "test:aboutyou": "node --test --test-force-exit tests/aboutyou.lock.test.mjs"
+    "test:aboutyou": "node --test --test-force-exit tests/aboutyou.lock.test.mjs",
+    "test:changes": "node --test --test-force-exit tests/changes.feed.test.mjs"
   },
   "keywords": [
     "express",

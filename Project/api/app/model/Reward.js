@@ -17,6 +17,8 @@ export default mongooseModel(
         [
             { user: 1, key: 1, origin: 1 },
             { unique: true }
-        ]
+        ],
+        // changed-since feed for MADP (routes/api/Changes.js, issue #128)
+        [{ origin: 1, updatedAt: 1, _id: 1 }]
     ]
 );

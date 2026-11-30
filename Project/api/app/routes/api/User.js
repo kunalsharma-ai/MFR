@@ -17,6 +17,7 @@ Date.prototype.isMinor = function (cn = "IN") {
 // Teen Panel registration moved to /api/v1/teen (routes/api/Teen.js); the old /teen and /parent-consent routes answer 410.
 // A Teen sign-up sent to PUT / with category "minor" and the teen/guardian body goes to the Teen handler (issue #113).
 import express from "express";
+import mongoose from "mongoose";
 import * as Emails from "../../engagement/transactional.js";
 import rateLimit from "express-rate-limit";
 import {
@@ -39,7 +40,7 @@ import { lockedFor, fail, clear, norm } from "../../utils/throttle.js";
 import { createCaptcha, requireCaptcha } from "../../utils/captcha.js";
 import { setOptIn } from "../../engagement/marketing.js";
 import responseController from "../../controller/Response.js";
-import { User as UserModel } from "../../model/index.js";
+import { User as UserModel, Tombstone } from "../../model/index.js";
 import { fingerprint } from "../../utils/fingerprint.js";
 import { redeem as redeemAdminTicket } from "../../admin/memberactions.js";
 import { start as startSession } from "../../utils/memberSession.js";
@@ -47,6 +48,9 @@ import { registerHandlers as teenRegister, isTeenSignup } from "./Teen.js";
 import appsRouter from "./Apps.js";
 
 const router = express.Router();
+
+// A removal readers of GET /api/v1/changes/deletions (MADP, issue #128) must see: the member's id only, never details.
+const tombstone = (kind, user, origin) => Tombstone.create({ kind, user: String(user), origin });
 
 const limit = (max, minutes) => rateLimit({
     windowMs: minutes * 60 * 1000, max, standardHeaders: true, legacyHeaders: false, validate: false,
@@ -251,7 +255,12 @@ router
     .post("/refresh", requireAdmin, expressRoute(
         async req => {
             const message = "Refreshed Respondent, All Records other than registration details removed.";
-            const data = await userController.refreshUser(req.body);
+            // only a member of this brand (the reset used to run on any member id it was given)
+            const id = String(req.body?.user || "");
+            const member = mongoose.isValidObjectId(id) ? await UserModel.exists({ _id: id, origin: req.origin }) : null;
+            if (!member) throw new Error("Member not found");
+            const data = await userController.refreshUser({ user: id });
+            await tombstone("answers", id, req.origin);
             return { message, data }
         },
         userController
@@ -392,6 +401,7 @@ router
         async req => {
             let message = "";
             let data = await userController.delete(req.params.id)
+            if (data?._id) await tombstone("member", data._id, data.origin || req.origin);
             return { message, data };
         },
         userController

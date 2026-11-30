@@ -59,3 +59,4 @@ export { default as MemberMerge } from "./MemberMerge.js";
 export { default as MemberSession } from "./MemberSession.js";
 export { default as AboutYouSetting } from "./AboutYouSetting.js";
 export { default as IntegratedApp } from "./IntegratedApp.js";
+export { default as Tombstone } from "./Tombstone.js";
