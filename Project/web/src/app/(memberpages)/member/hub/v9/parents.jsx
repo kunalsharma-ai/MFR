@@ -652,6 +652,11 @@ export default function ParentSection() {
   const ART = ["clipboard", "pencil", "smile", "game"];
   const CARD = { onb: ["family_mwg", "clipboard", "house2"], rew: ["gift", "trophy", "star2"], con: ["scroll", "lockkey", "verified"] };
   const allSent = sent(onbS) && sent(conS);
+  const LOOK = {
+    onb: { c1: "#ea580c", c2: "#f43f5e", c3: "#fdba74", ic: "id", m: 0 },
+    rew: { c1: "#7c3aed", c2: "#f59e0b", c3: "#fde68a", ic: "gift", m: 1 },
+    con: { c1: "#4f46e5", c2: "#22d3ee", c3: "#a5f3fc", ic: "shield", m: 3 },
+  };
   return (
     <section className="pz10" aria-labelledby="pc9-t" id="parent-section">
       <div className="pz10-board">
@@ -698,30 +703,46 @@ export default function ParentSection() {
         </ol>
       </div>
 
-      <ul className="pz10-cards">
+      {/* Round 12 (Kunal, 30 Nov 2026): the three form cards wear the Teen "neon quest" card (v12/teen-cards.css),
+          each with its own palette, icon and 3D stage. Content, states and actions are unchanged. */}
+      <ul className="pz10-cards pz12-cards">
         {cards.map((x, i) => {
           const [m, s1, s2] = CARD[x.k];
+          const L = LOOK[x.k];
+          const state = x.s === "info" ? "open" : sent(x.s) ? "done" : x.s === "draft" ? "going" : "new";
           return (
-            <li key={x.k} className={`pz10-card t-${x.tone}`} style={{ "--i": i }}>
-              <button type="button" onClick={() => { play("tap"); setOpen(x.k); }} aria-haspopup="dialog">
-                <i className="pz10-holo" aria-hidden="true" />
-                <span className="pz10-in">
-                  <span className="pz10-art" aria-hidden="true">
-                    <i className="pz10-motif" />
-                    <img className="s1" src={`/hub/3d/${s1}.webp`} alt="" width="36" height="36" />
-                    <img className="s2" src={`/hub/3d/${s2}.webp`} alt="" width="32" height="32" />
-                    <span className="pz10-hero"><img src={`/hub/3d/${m}.webp`} alt="" width="92" height="92" /></span>
-                    <span className="pz10-no">#{String(i + 1).padStart(2, "0")}</span>
-                    {x.pct != null ? <span className="pz10-pct"><b>{x.pct}%</b></span> : <span className="pz10-pct info"><b>i</b></span>}
+            <li key={x.k} className={`c10 t12 pz12 m${L.m} is-${state}`} style={{ "--c1": L.c1, "--c2": L.c2, "--c3": L.c3, "--i": i }}>
+              <button type="button" className="c10-btn t12-btn" onClick={() => { play("tap"); setOpen(x.k); }} aria-haspopup="dialog">
+                <i className="t12-frame" aria-hidden="true" />
+                <span className="t12-card">
+                  <span className="t12-stage" aria-hidden="true">
+                    <i className="t12-motif" />
+                    <i className="t12-orb a" /><i className="t12-orb b" />
+                    <i className="t12-floor" />
+                    <i className="t12-ped" />
+                    <span className="t12-hero"><img src={`/hub/3d/${m}.webp`} alt="" width="84" height="84" /></span>
+                    <span className="t12-oy o0"><img className="t12-sat" src={`/hub/3d/${s1}.webp`} alt="" width="30" height="30" /></span>
+                    <span className="t12-oy o1"><img className="t12-sat" src={`/hub/3d/${s2}.webp`} alt="" width="26" height="26" /></span>
+                    <i className="t12-spark p1" /><i className="t12-spark p2" /><i className="t12-spark p3" />
+                    <span className="t12-chip"><Icon name={L.ic} size={13} /><span>{x.wname}</span></span>
+                    <span className={`t12-xp ${x.pct === 100 ? "won" : ""}`}><i className="t12-gem" /><b>{x.pct != null ? `${x.pct}%` : "i"}</b></span>
+                    {x.pct === 100 ? <span className="c10-stamp t12-stamp"><Icon name="check" size={14} /></span> : null}
                   </span>
-                  <span className="pz10-plate"><small>{x.wname}</small><b>{x.title}</b></span>
-                  <small className="pz10-csub">{x.sub}</small>
-                  {x.pct != null ? <span className="pz10-bar"><i style={{ "--w": `${x.pct}%` }} /></span> : null}
-                  <span className="pz10-foot">
-                    <span className={`pz10-st s-${x.s}`}>{f(x.s === "info" ? "st_info" : STATE[x.s])}</span>
-                    <span className="pz10-btn">{x.s === "draft" ? f("continue") : sent(x.s) ? f("review") : f("open")} <Icon name="arrow" size={15} /></span>
+                  <span className="t12-body">
+                    <span className="t12-kick">
+                      <span className="t12-ic"><Icon name={L.ic} size={14} /></span>
+                      <span className="t12-kt">{f("parentPart")} · #{String(i + 1).padStart(2, "0")}</span>
+                    </span>
+                    <b className="c10-name t12-name">{x.title}</b>
+                    <span className="t12-line"><Icon name="spark" size={13} /><span>{x.sub}</span></span>
+                    {x.pct != null ? <span className="c10-bar t12-bar"><i style={{ "--w": `${x.pct}%` }} /><b>{x.pct}%</b></span> : null}
+                  </span>
+                  <span className="c10-foot t12-foot">
+                    <span className="c10-state">{f(x.s === "info" ? "st_info" : STATE[x.s])}</span>
+                    <span className="c10-go">{x.s === "draft" ? f("continue") : sent(x.s) ? f("review") : f("open")} <Icon name="arrow" size={13} /></span>
                   </span>
                 </span>
+                <i className="c10-shine" aria-hidden="true" />
               </button>
             </li>
           );
