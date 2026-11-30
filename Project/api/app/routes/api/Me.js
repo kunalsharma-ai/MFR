@@ -50,6 +50,16 @@ async function redeemedPoints(user, origin) {
     return r[0]?.n || 0;
 }
 const router = express.Router();
+// The member menu for a role (GET /me and GET /me/profile)
+const NAVBAR = [
+    { link: "/admin/dashboard", text: "Admin Zone", icon: "fa-solid fa-gear", roles: ["admin", "superadmin", "root", "administrator"] },
+    { link: "/member/dashboard", text: "Dashboard", icon: "icon-drawer", roles: ["admin", "superadmin", "root", "respondent", "administrator"] },
+    { link: "/member/myaccount", text: "My Account", icon: "icon-user", roles: ["admin", "superadmin", "root", "respondent", "administrator"] },
+    { link: "/member/settings", text: "Settings", icon: "icon-settings", roles: ["admin", "superadmin", "root", "respondent", "administrator"] },
+];
+function navbarFor(role) {
+    return NAVBAR.filter(l => l.roles.includes(role)).map(({ link, text, icon }) => ({ link, text, icon }));
+}
 router
     .route('/')
     .get(expressRoute(
@@ -58,38 +68,7 @@ router
             answerController.request = req;
             let message = "";
             let data = Mutate(await userController.read(req.user._id))
-            let navbar = [
-                {
-                    link: "/admin/dashboard",
-                    text: "Admin Zone",
-                    icon: "fa-solid fa-gear",
-                    roles: ["admin", "superadmin", "root"]
-                },
-                {
-                    link: "/member/dashboard",
-                    text: "Dashboard",
-                    icon: "icon-drawer",
-                    roles: ["admin", "superadmin", "root", "respondent"]
-                },
-                {
-                    link: "/member/myaccount",
-                    text: "My Account",
-                    icon: "icon-user",
-                    roles: ["admin", "superadmin", "root", "respondent"]
-                },
-                {
-                    link: "/member/settings",
-                    text: "Settings",
-                    icon: "icon-settings",
-                    roles: ["admin", "superadmin", "root", "respondent"]
-                }
-            ]
-                .map(link => link.roles.includes(data.role) ? ({
-                    link: link.link,
-                    text: link.text,
-                    icon: link.icon
-                }) : null)
-                .filter(link => Boolean(link));
+            const navbar = navbarFor(data.role);
             data = { ...Mutate(data), ...req.user, navbar }
             // Set only while an admin is signed in as this member, so the member site can show the banner.
             data.adminSession = req.adminSession ? { expiresAt: req.adminSession.expiresAt } : null;
@@ -445,6 +424,21 @@ router
     ))
 router
     .route("/profile")
+    // Issue #131: the member's account with every saved profile answer (question name -> answer) in one object.
+    // There was no GET here, so the request fell through to the fallback.
+    .get(expressRoute(
+        async req => {
+            if (!req.user || !req.user._id) throw new Error("Invalid request");
+            answerController.request = req;
+            const user = Mutate(await userController.read(req.user._id));
+            const answers = Mutate(await answerController.getAnswers({ user: req.user._id }));
+            const data = { ...answers, ...user, ...req.user, navbar: navbarFor(user.role) };
+            data.firstname = data.name?.first;
+            data.lastname = data.name?.last;
+            return { message: "", data };
+        },
+        userController
+    ))
     .patch(expressRoute(
         async req => {
             const user = req.user;
