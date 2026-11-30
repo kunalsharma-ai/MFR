@@ -123,6 +123,10 @@ test("tickets: full contact for pii.view, preview, deletion and duplicate tags, 
     assert.ok(!over.json.data.items.some((t) => t.no === "MFR-T-11"));
     const dups = await admin("GET", `${V1}/tickets?tag=duplicate`);
     assert.deepEqual(dups.json.data.items.map((t) => t.no), ["MFR-T-11"]);
+    const del = await admin("GET", `${V1}/tickets?tag=account_deletion`);
+    assert.deepEqual(del.json.data.items.map((t) => t.no).sort(), ["MFR-T-10", "MFR-T-11"]);
+    assert.equal(del.json.data.total, 2, "the deletion filter is in the query, so the total counts every page");
+    assert.equal(del.json.data.summary.accountDeletion, 2);
 });
 
 test("messages: draft, preview, send to an audience, teens only when named, read, withdraw", async () => {

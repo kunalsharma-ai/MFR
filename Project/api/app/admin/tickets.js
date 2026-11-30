@@ -54,6 +54,8 @@ export async function list(origin, { status, priority, assignedTo, q, noTeens, f
         const r = { $regex: esc(String(q).slice(0, 80)), $options: "i" };
         query.$or = [{ subject: r }, { ticketNo: r }, { "issueRaisedBy.email": r }, { "issueRaisedBy.name": r }];
     }
+    // Account-deletion requests are found in the query itself, so the filter covers every page, not only this one.
+    if (tag === "account_deletion") query.$and = [...(query.$and || []), { $or: [{ subject: DELETION }, { description: DELETION }] }];
     const p = Math.max(1, Number(page) || 1);
     let [rows, total] = await Promise.all([
         SupportTicket.find(query).sort({ createdAt: -1 }).skip((p - 1) * 50).limit(50).lean(),
@@ -78,15 +80,16 @@ export async function list(origin, { status, priority, assignedTo, q, noTeens, f
             items[i].duplicateOf = first;
         }
     }
-    if (tag) items = items.filter((i) => i.tags.includes(String(tag)));
+    if (tag === "duplicate") items = items.filter((i) => i.tags.includes(String(tag)));
     const match = { origin, isDeleted: { $ne: true } };
     const counts = Object.fromEntries((await SupportTicket.aggregate([{ $match: match }, { $group: { _id: { $ifNull: ["$status", "new"] }, n: { $sum: 1 } } }])).map((r) => [r._id, r.n]));
     const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0);
-    const [overdue, resolvedToday] = await Promise.all([
+    const [overdue, resolvedToday, accountDeletion] = await Promise.all([
         SupportTicket.countDocuments({ ...match, status: { $in: [null, "new", "open"] }, createdAt: { $lt: new Date(Date.now() - OVERDUE_HOURS * 36e5) } }),
         SupportTicket.countDocuments({ ...match, status: { $in: ["resolved", "closed"] }, updatedAt: { $gte: dayStart } }),
+        SupportTicket.countDocuments({ ...match, status: { $nin: ["resolved", "closed"] }, $or: [{ subject: DELETION }, { description: DELETION }] }),
     ]);
-    return { items, total, page: p, pageSize: 50, counts, summary: { overdue, resolvedToday, overdueHours: OVERDUE_HOURS } };
+    return { items, total, page: p, pageSize: 50, counts, summary: { overdue, resolvedToday, accountDeletion, overdueHours: OVERDUE_HOURS } };
 }
 
 async function find(origin, id) {
