@@ -42,7 +42,7 @@ router.get("/members/duplicates", handle((req) => merge.duplicates(req.adminOrig
 router.post("/members/merge", handle((req) => merge.merge(req.adminOrigin, req.body || {}, { dryRun: req.query.dryRun !== "0", actor: req.adminActor })));
 router.get("/members/merges", handle((req) => merge.listMerges(req.adminOrigin, req.query)));
 router.post("/members/merges/:id/undo", handle((req) => merge.undo(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
-router.get("/members/:id", handle((req) => members.detail(req.adminOrigin, req.params.id)));
+router.get("/members/:id", handle((req) => members.detail(req.adminOrigin, req.params.id, req.query)));
 router.get("/members/:id/ledger", handle((req) => members.ledger(req.adminOrigin, req.params.id)));
 router.put("/members/:id", handle((req) => members.update(req.adminOrigin, req.params.id, req.body || {})));
 router.post("/members/:id/status", handle((req) => members.setStatus(req.adminOrigin, req.params.id, req.body?.action, req.body?.reason)));
@@ -126,7 +126,7 @@ router.post("/experts/:id/decision", handle((req) => experts.decide(req.adminOri
 router.get("/referrals/fraud", handle((req) => quality.referralFraud(req.adminOrigin, req.query)));
 // Ticket desk, portal messages and help centre (step 3b). Nothing here sends e-mail.
 router.get("/tickets", handle((req) => tickets.list(req.adminOrigin, req.query)));
-router.get("/tickets/:id", handle((req) => tickets.get(req.adminOrigin, req.params.id)));
+router.get("/tickets/:id", handle((req) => tickets.get(req.adminOrigin, req.params.id, req.query)));
 router.post("/tickets/:id/reply", handle((req) => tickets.reply(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
 router.post("/tickets/:id/status", handle((req) => tickets.setStatus(req.adminOrigin, req.params.id, req.body?.status, req.adminActor)));
 router.put("/tickets/:id", handle((req) => tickets.update(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));

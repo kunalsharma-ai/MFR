@@ -255,6 +255,16 @@ test("six-month check: dry run changes nothing, real run archives, restore bring
     assert.equal((await db.collection("User").findOne({ _id: new mongoose.Types.ObjectId(ben) })).memberStatus, "active");
 });
 
+test("full=1 returns the full e-mail and phone (MADP sends it only for pii.view)", async () => {
+    const masked = await admin("GET", `/api/v1/admin/members?q=${asha}`);
+    assert.equal(masked.json.data.items[0].email, "a***@example.invalid");
+    const full = await admin("GET", `/api/v1/admin/members?q=${asha}&full=1`);
+    assert.equal(full.json.data.items[0].email, "asha@example.invalid");
+    assert.equal(full.json.data.items[0].phone, "+15550001234");
+    assert.equal((await admin("GET", `/api/v1/admin/members/${asha}?full=1`)).json.data.email, "asha@example.invalid");
+    assert.equal((await admin("GET", `/api/v1/admin/members/${asha}`)).json.data.email, "a***@example.invalid");
+});
+
 test.after(async () => {
     server.close();
     await mongoose.disconnect();

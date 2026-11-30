@@ -18,15 +18,18 @@ const isId = (v) => /^[a-f0-9]{24}$/i.test(String(v || ""));
 const escape = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const statusOf = (u) => u.memberStatus || "active";
 
-/** List row: no unmasked personal data. */
-export function row(u) {
+/**
+ * List row. E-mail and phone are masked unless `full` is set: MADP sets it only for admins who hold pii.view and logs
+ * every such read (Kunal, 30 Nov 2026: admins with that permission see the full e-mail and phone).
+ */
+export function row(u, full = false) {
     const a0 = u.address?.[0] || {};
     return {
         id: String(u._id),
         memberId: u.respondentID || null,
         name: [u.name?.first, u.name?.last ? `${String(u.name.last).slice(0, 1)}.` : ""].filter(Boolean).join(" "),
-        email: maskEmail(u.mail),
-        phone: maskPhone(u.phone),
+        email: full ? u.mail || "" : maskEmail(u.mail),
+        phone: full ? u.phone || "" : maskPhone(u.phone),
         category: u.category,
         segment: memberType(u),
         status: statusOf(u),
@@ -146,7 +149,8 @@ export async function search(origin, q = {}) {
     // `sort` tells MADP the whole list is sorted, so it doesn't sort only the page on screen.
     const keys = typeKeys(q.typeQuestions);
     const types = await typeAnswers(origin, items, keys);
-    const rows = items.map((u) => (keys.length ? { ...row(u), types: types.get(String(u._id)) || {} } : row(u)));
+    const full = q.full === "1" || q.full === 1 || q.full === true;
+    const rows = items.map((u) => (keys.length ? { ...row(u, full), types: types.get(String(u._id)) || {} } : row(u, full)));
     return { items: rows, total, page, pageSize: PAGE_SIZE, sort: by ? { by, dir: dir === 1 ? "asc" : "desc" } : null };
 }
 
@@ -158,7 +162,7 @@ async function load(origin, id) {
 }
 
 /** Member page, overview tab plus the counts for the other tabs. Points come from the ledger. */
-export async function detail(origin, id) {
+export async function detail(origin, id, { full } = {}) {
     const u = await load(origin, id);
     const user = { _id: u._id, category: u.category };
     const [list, surveys, answers, redemptions, tickets, teen, segmentChanges] = await Promise.all([
@@ -172,7 +176,7 @@ export async function detail(origin, id) {
     ]);
     const a0 = u.address?.[0] || {};
     return {
-        ...row(u),
+        ...row(u, full === "1" || full === true),
         fullName: [u.name?.first, u.name?.middle, u.name?.last].filter(Boolean).join(" "),
         gender: u.gender,
         timezone: u.timezone,
