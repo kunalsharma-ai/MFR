@@ -48,7 +48,7 @@ async function load(origin, id, { password = false } = {}) {
 
 function mustBeOpen(u, what) {
     if (isTeen(u)) throw new AdminError("teen_member", `Teen accounts can't be ${what} from here. Use the Teen module.`, 409);
-    if (["suspended", "banned", "closed"].includes(statusOf(u))) throw new AdminError("not_active", `This member is ${statusOf(u)}`, 409);
+    if (["suspended", "banned", "closed", "deleted"].includes(statusOf(u))) throw new AdminError("not_active", `This member is ${statusOf(u)}`, 409);
     if (!u.mail) throw new AdminError("no_email", "This member has no e-mail address", 409);
 }
 
@@ -97,7 +97,7 @@ export async function loginAs(origin, id, reason, actor) {
     if (isTeen(u)) throw new AdminError("teen_member", "Admins can't sign in as a teen member", 409);
     if (["administrator", "admin", "superadmin", "root"].includes(String(u.role || "").toLowerCase()))
         throw new AdminError("admin_member", "This account is a panel admin. Admins can't sign in as another admin.", 409);
-    if (["suspended", "banned", "closed"].includes(statusOf(u))) throw new AdminError("not_active", `This member is ${statusOf(u)}`, 409);
+    if (["suspended", "banned", "closed", "deleted"].includes(statusOf(u))) throw new AdminError("not_active", `This member is ${statusOf(u)}`, 409);
     const ticket = crypto.randomBytes(32).toString("base64url");
     const now = Date.now();
     const s = await AdminSession.create({
@@ -151,7 +151,7 @@ export async function redeem(origin, ticket) {
     ).lean();
     if (!s) return null;
     const u = await User.findOne({ _id: s.user, origin, isDeleted: { $ne: true } }).select("+role").lean();
-    if (!u || isTeen(u) || ["suspended", "banned", "closed"].includes(statusOf(u)) || ["administrator", "admin", "superadmin", "root"].includes(String(u.role || "").toLowerCase())) {
+    if (!u || isTeen(u) || ["suspended", "banned", "closed", "deleted"].includes(statusOf(u)) || ["administrator", "admin", "superadmin", "root"].includes(String(u.role || "").toLowerCase())) {
         await AdminSession.updateOne({ _id: s._id }, { $set: { endedAt: now, endedBy: "system" } });
         return null;
     }

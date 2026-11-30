@@ -46,6 +46,9 @@ router.get("/members/:id", handle((req) => members.detail(req.adminOrigin, req.p
 router.get("/members/:id/ledger", handle((req) => members.ledger(req.adminOrigin, req.params.id)));
 router.put("/members/:id", handle((req) => members.update(req.adminOrigin, req.params.id, req.body || {})));
 router.post("/members/:id/status", handle((req) => members.setStatus(req.adminOrigin, req.params.id, req.body?.action, req.body?.reason)));
+router.post("/members/:id/delete", handle((req) => members.remove(req.adminOrigin, req.params.id, req.body?.reason, req.adminActor)));
+router.post("/members/:id/purge", handle((req) => members.purge(req.adminOrigin, req.params.id, req.body?.reason, req.adminActor)));
+router.post("/members/:id/undelete", handle((req) => members.undelete(req.adminOrigin, req.params.id, req.body?.reason)));
 router.post("/members/:id/segment", handle((req) => members.changeSegment(req.adminOrigin, req.params.id, req.body?.category, req.body?.reason, req.adminActor)));
 router.post("/members/:id/marketing-opt-out", handle((req) => members.marketingOptOut(req.adminOrigin, req.params.id, req.body?.reason, req.adminActor)));
 // Member actions: e-mails behind the email_admin_actions switch, and "log in as member" (see memberactions.js)

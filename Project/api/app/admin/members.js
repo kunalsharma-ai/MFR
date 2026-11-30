@@ -1,6 +1,6 @@
 // Members module of the super admin console (spec module 1), for one brand at a time (req.adminOrigin).
 import mongoose from "mongoose";
-import { User, Response, Answers, Option, Redemption, SupportTicket, TeenRegistration, Category, SegmentChange } from "../model/index.js";
+import { User, Response, Answers, Option, Redemption, SupportTicket, TeenRegistration, Category, SegmentChange, Tombstone } from "../model/index.js";
 import { entries as ledgerEntries, balances } from "../engagement/ledger.js";
 import { memberType } from "../engagement/http.js";
 import * as Marketing from "../engagement/marketing.js";
@@ -9,7 +9,10 @@ import { AdminError } from "./http.js";
 
 export const PAGE_SIZE = 50;
 export const GENDERS = ["Male", "Female", "Other"];
-export const STATUSES = ["active", "suspended", "banned", "archived", "closed"];
+export const STATUSES = ["active", "suspended", "banned", "archived", "closed", "deleted"];
+/** A deleted member can be restored for this many days (contract 1.3.0, admin.members.delete). */
+export const RESTORE_DAYS = 30;
+const DAY = 864e5;
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 const isId = (v) => /^[a-f0-9]{24}$/i.test(String(v || ""));
 const escape = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -39,6 +42,7 @@ export function row(u) {
         lastActivityAt: u.lastActivityAt || null,
         profileCheckedAt: u.profileCheckedAt || null,
         archivedAt: u.archivedAt || null,
+        ...(statusOf(u) === "deleted" ? { deletedAt: u.deletedAt || null, restoreUntil: u.deletedAt ? new Date(new Date(u.deletedAt).getTime() + RESTORE_DAYS * DAY) : null, statusReason: u.statusReason || null } : {}),
         marketingOptIn: Marketing.view(u),
     };
 }
@@ -108,7 +112,9 @@ export async function search(origin, q = {}) {
     if (q.marketing === "granted") f["marketingOptIn.granted"] = true;
     else if (q.marketing === "withdrawn") f["marketingOptIn.granted"] = false;
     else if (q.marketing === "unset") f["marketingOptIn.granted"] = { $exists: false };
+    // Deleted members are hidden unless asked for (the Archive page in MADP lists them with status=deleted).
     if (q.status) f.memberStatus = q.status === "active" ? { $in: [null, "active"] } : String(q.status);
+    else f.memberStatus = { $ne: "deleted" };
     if (q.country) f["address.0.country"] = String(q.country).toLowerCase();
     if (q.from || q.to) f.createdAt = { ...(q.from ? { $gte: new Date(q.from) } : {}), ...(q.to ? { $lte: new Date(q.to) } : {}) };
     if (q.qualityMin != null || q.qualityMax != null)
@@ -226,6 +232,67 @@ export async function update(origin, id, patch = {}) {
     }
     if (Object.keys(set).length) await User.updateOne({ _id: u._id, origin }, { $set: set });
     return { before, after: set };
+}
+
+/**
+ * Soft delete (contract 1.3.0): the member is hidden from search, duplicate checks, mailings and audiences, and cannot
+ * sign in. Nothing is erased or moved: points, answers and history stay, and undelete puts back the old status.
+ */
+export async function remove(origin, id, reason, actor = null) {
+    if (!reason || String(reason).trim().length < 5) throw new AdminError("reason_required", "A reason is required");
+    const u = await load(origin, id);
+    const from = statusOf(u);
+    if (from === "deleted") throw new AdminError("already_deleted", "This member is already deleted", 409);
+    const now = new Date();
+    const r = await User.updateOne(
+        { _id: u._id, origin, memberStatus: u.memberStatus ?? null },
+        { $set: { memberStatus: "deleted", deletedFrom: from, deletedAt: now, deletedBy: actor ? String(actor).slice(0, 80) : null, statusReason: String(reason).trim().slice(0, 500), statusChangedAt: now } },
+    );
+    if (!r.matchedCount) throw new AdminError("conflict", "The member changed just now. Reload and try again.", 409);
+    await mongoose.connection.db.collection("OTP").deleteMany({ origin, user: u._id }); // no sign-in codes left
+    const restoreUntil = new Date(now.getTime() + RESTORE_DAYS * DAY);
+    return { before: { status: from }, after: { status: "deleted", restoreUntil } };
+}
+
+/** Undo a delete within RESTORE_DAYS: the member gets back the status they had before. */
+export async function undelete(origin, id, reason) {
+    if (!reason || String(reason).trim().length < 5) throw new AdminError("reason_required", "A reason is required");
+    const u = await load(origin, id);
+    if (statusOf(u) !== "deleted") throw new AdminError("not_deleted", "This member is not deleted", 409);
+    const at = u.deletedAt ? new Date(u.deletedAt).getTime() : 0;
+    if (!at || Date.now() - at > RESTORE_DAYS * DAY) throw new AdminError("restore_window_over", `A delete can only be undone within ${RESTORE_DAYS} days`, 409);
+    const to = STATUSES.includes(u.deletedFrom) && u.deletedFrom !== "deleted" ? u.deletedFrom : "active";
+    const r = await User.updateOne(
+        { _id: u._id, origin, memberStatus: "deleted" },
+        { $set: { memberStatus: to, statusReason: `Restored: ${String(reason).trim()}`.slice(0, 500), statusChangedAt: new Date() }, $unset: { deletedAt: "", deletedFrom: "", deletedBy: "" } },
+    );
+    if (!r.matchedCount) throw new AdminError("conflict", "The member changed just now. Reload and try again.", 409);
+    return { before: { status: "deleted" }, after: { status: to } };
+}
+
+/**
+ * Permanent delete from the Archive: only a member who is already deleted, and only by another admin than the one who
+ * deleted them (four eyes). The member record, profile answers, sign-in codes and teen registration are removed for
+ * good; the ledger, survey responses and payouts keep only the member id, for accounting. Support tickets lose the
+ * name and e-mail. Tombstones tell MADP's changes feed to drop its copy. This cannot be undone.
+ */
+export async function purge(origin, id, reason, actor = null) {
+    if (!reason || String(reason).trim().length < 5) throw new AdminError("reason_required", "A reason is required");
+    const u = await load(origin, id);
+    if (statusOf(u) !== "deleted") throw new AdminError("not_deleted", "Delete the member first; only deleted members can be removed for good", 409);
+    if (actor && u.deletedBy && String(actor) === String(u.deletedBy))
+        throw new AdminError("four_eyes", "A second admin must confirm a permanent delete", 403);
+    const db = mongoose.connection.db;
+    const r = await User.deleteOne({ _id: u._id, origin, memberStatus: "deleted" });
+    if (!r.deletedCount) throw new AdminError("conflict", "The member changed just now. Reload and try again.", 409);
+    const [answers] = await Promise.all([
+        Answers.deleteMany({ origin, user: String(u._id) }),
+        db.collection("OTP").deleteMany({ origin, user: u._id }),
+        TeenRegistration.deleteMany({ origin, user: u._id }),
+        SupportTicket.updateMany({ origin, "issueRaisedBy.user": u._id }, { $set: { "issueRaisedBy.name": "Deleted member", "issueRaisedBy.email": null } }),
+    ]);
+    await Tombstone.create([{ kind: "member", user: String(u._id), origin }, { kind: "answers", user: String(u._id), origin }]);
+    return { before: { status: "deleted" }, after: { status: "purged" }, removed: { answers: answers.deletedCount } };
 }
 
 const MOVES = {

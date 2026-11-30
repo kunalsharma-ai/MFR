@@ -317,11 +317,16 @@ export default mongooseModel(
         },
         // Super admin console (Members module). Suspended and banned members cannot sign in or use the member API.
         // Archived members (no activity in six months) keep their points and answers and can sign in again.
+        // Deleted members (soft delete from MADP) cannot sign in and are hidden; MADP can restore them within 30 days
+        // (admin/members.js remove/undelete). Nothing is erased: deletedFrom keeps the status to restore.
         memberStatus: {
             type: String,
-            enum: ["active", "suspended", "banned", "archived", "closed"],
+            enum: ["active", "suspended", "banned", "archived", "closed", "deleted"],
             default: "active"
         },
+        deletedAt: { type: Date },
+        deletedFrom: { type: String, trim: true },
+        deletedBy: { type: String, trim: true },
         statusReason: { type: String, trim: true },
         statusChangedAt: { type: Date },
         archivedAt: { type: Date },
