@@ -81,8 +81,9 @@ test("the API is closed without a valid MADP signature", async () => {
     assert.equal((await admin("GET", path, null, { ts: Math.floor(Date.now() / 1000) - 3600 })).status, 401);
     assert.equal((await admin("GET", path, null, { origin: "evil.example.com" })).status, 403);
     // A member token is not an admin credential.
+    // (the API takes admin tokens too, see admin.token.test.mjs, so a member's token is refused as not an admin)
     const res = await fetch(`${BASE}${path}`, { headers: { authorization: `Bearer ${generate({ _id: asha, origin: HOST })}` } });
-    assert.equal(res.status, 401);
+    assert.equal(res.status, 403);
     // Tampering with the signed path (a different query) is refused.
     const ts = String(Math.floor(Date.now() / 1000));
     const sig = sign(SECRET, { timestamp: ts, method: "GET", path, origin: MFR, actor: ACTOR, body: "" });
