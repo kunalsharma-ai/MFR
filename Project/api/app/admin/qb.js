@@ -333,8 +333,10 @@ export async function completionReport(origin, { category } = {}) {
             if (!first) finished++;
             else stops.set(first, (stops.get(first) || 0) + 1);
         }
-        const top = [...stops].sort((a, b) => b[1] - a[1])[0];
-        out.push({ slug: p.slug, category: p.category, isActive: p.isActive !== false, questions: asked.length, members: ids.length, started: rows.length, finished, dropOff: top ? { question: top[0], members: top[1] } : null });
+        const ranked = [...stops].sort((a, b) => b[1] - a[1]);
+        const top = ranked[0];
+        // stops: the five questions where most starters stopped, for the console's drop-off list (additive field)
+        out.push({ slug: p.slug, category: p.category, isActive: p.isActive !== false, questions: asked.length, members: ids.length, started: rows.length, finished, dropOff: top ? { question: top[0], members: top[1] } : null, stops: ranked.slice(0, 5).map(([question, members]) => ({ question, members })) });
     }
     return { profiles: out };
 }

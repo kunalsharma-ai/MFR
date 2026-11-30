@@ -216,6 +216,7 @@ test("completion report: started, finished and the drop-off question", async () 
     assert.equal(r.started, 3);
     assert.equal(r.finished, 1);
     assert.deepEqual(r.dropOff, { question: asked[1], members: 2 });
+    assert.deepEqual(r.stops, [{ question: asked[1], members: 2 }]);
 });
 
 test.after(async () => { server.close(); await mongoose.disconnect(); });
