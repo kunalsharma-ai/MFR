@@ -19,7 +19,7 @@ test("every declared admin group has routes in admin/routes.js", () => {
     const routes = readFileSync(new URL("../app/admin/routes.js", import.meta.url), "utf8");
     const prefix = {
         "admin.members": "/members", "admin.members.actions": "/reset-password", "admin.members.engagement": "/engagement",
-        "admin.members.duplicates": "/members/duplicates", "admin.members.archive": "/members/archive-run", "admin.members.delete": "/undelete",
+        "admin.members.duplicates": "/members/duplicates", "admin.members.archive": "/members/archive-run", "admin.members.delete": "/undelete", "admin.trash": "/trash/",
         "admin.question_bank": "/qb/", "admin.profiles": "/profiles", "admin.about_you": "/about-you", "admin.segments": "/segments",
         "admin.audiences": "/audiences", "admin.surveys": "/surveys", "admin.points": "/points/", "admin.quality": "/quality/",
         "admin.experts": "/experts", "admin.tickets": "/tickets", "admin.messages": "/messages", "admin.help": "/help",

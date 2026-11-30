@@ -14,6 +14,7 @@ export const CAPABILITIES = [
     "admin.members.duplicates",
     "admin.members.archive",
     "admin.members.delete",
+    "admin.trash",
     "admin.question_bank",
     "admin.profiles",
     "admin.about_you",
