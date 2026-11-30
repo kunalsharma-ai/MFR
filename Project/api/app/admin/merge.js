@@ -100,7 +100,7 @@ const BY = {
 };
 
 /** Groups of likely duplicates. The matching value itself is never returned, only masked member rows. */
-export async function duplicates(origin, { by = "email", limit = 50 } = {}) {
+export async function duplicates(origin, { by = "email", limit = 50, full } = {}) {
     const rule = BY[by];
     if (!rule) throw new AdminError("invalid_value", "by is email, phone, name_dob, ip or device");
     const max = Math.min(Math.max(Number(limit) || 50, 1), 200);
@@ -119,7 +119,7 @@ export async function duplicates(origin, { by = "email", limit = 50 } = {}) {
     const out = [];
     for (const ids of found.slice(0, max)) {
         const users = await User.find({ _id: { $in: ids }, origin }).select("+mail +phone").sort({ createdAt: 1 }).lean();
-        out.push({ reason: rule.why, members: users.map(row) });
+        out.push({ reason: rule.why, members: users.map((u) => row(u, full === "1" || full === true)) });
     }
     return { by, reason: rule.why, groups: out.length, more: found.length > max, items: out };
 }

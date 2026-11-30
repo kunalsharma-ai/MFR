@@ -96,6 +96,39 @@ test("tickets: list, reply without e-mail, internal note the member never sees, 
     assert.equal((await admin("GET", `${V1}/tickets/${id}`, null, { origin: MHO })).status, 404);
 });
 
+test("tickets: full contact for pii.view, preview, deletion and duplicate tags, overdue summary", async () => {
+    await db.collection("User").updateOne({ mail: "ben@example.invalid" }, { $set: { phone: "+919876543210" } });
+    const old = new Date(Date.now() - 3 * 864e5);
+    await db.collection("SupportTicket").insertMany([
+        { ...base(MFR), createdAt: old, ticketNo: "MFR-T-10", subject: "Delete my account", description: "<p>Please delete my account and data</p>", status: "new", issueRaisedBy: { name: "Ben Demo", email: "ben@example.invalid" } },
+        { ...base(MFR), ticketNo: "MFR-T-11", subject: "delete my account!", description: "again", status: "new", issueRaisedBy: { name: "Ben Demo", email: "ben@example.invalid" } },
+    ]);
+    const masked = await admin("GET", `${V1}/tickets?q=ben`);
+    const t10 = masked.json.data.items.find((t) => t.no === "MFR-T-10");
+    assert.equal(t10.from.email, "b***@example.invalid");
+    assert.equal(t10.from.phone, "+91***10");
+    assert.equal(t10.preview, "Please delete my account and data");
+    assert.deepEqual(t10.tags, ["account_deletion"]);
+    assert.equal(t10.overdue, true);
+    const t11 = masked.json.data.items.find((t) => t.no === "MFR-T-11");
+    assert.deepEqual(t11.tags, ["account_deletion", "duplicate"]);
+    assert.equal(t11.duplicateOf, "MFR-T-10");
+    assert.ok(masked.json.data.summary.overdue >= 1);
+    const full = await admin("GET", `${V1}/tickets?q=ben&full=1`);
+    assert.equal(full.json.data.items[0].from.email, "ben@example.invalid");
+    assert.equal(full.json.data.items[0].from.phone, "+919876543210");
+    assert.equal((await admin("GET", `${V1}/tickets/${t10.id}?full=1`)).json.data.from.email, "ben@example.invalid");
+    const over = await admin("GET", `${V1}/tickets?status=overdue`);
+    assert.ok(over.json.data.items.some((t) => t.no === "MFR-T-10"));
+    assert.ok(!over.json.data.items.some((t) => t.no === "MFR-T-11"));
+    const dups = await admin("GET", `${V1}/tickets?tag=duplicate`);
+    assert.deepEqual(dups.json.data.items.map((t) => t.no), ["MFR-T-11"]);
+    const del = await admin("GET", `${V1}/tickets?tag=account_deletion`);
+    assert.deepEqual(del.json.data.items.map((t) => t.no).sort(), ["MFR-T-10", "MFR-T-11"]);
+    assert.equal(del.json.data.total, 2, "the deletion filter is in the query, so the total counts every page");
+    assert.equal(del.json.data.summary.accountDeletion, 2);
+});
+
 test("messages: draft, preview, send to an audience, teens only when named, read, withdraw", async () => {
     const c = await admin("POST", `${V1}/messages`, { title: "New surveys this week", body: "Three new studies are waiting for you.", cta: "/member/surveys", ctaLabel: "See surveys" });
     assert.equal(c.status, 200, JSON.stringify(c.json));
