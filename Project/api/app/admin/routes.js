@@ -28,6 +28,7 @@ import * as content from "./content.js";
 import * as merge from "./merge.js";
 import * as memberEngagement from "./memberengagement.js";
 import * as aboutYou from "./aboutyou.js";
+import * as trash from "./trash.js";
 
 const router = express.Router();
 // Keep the exact bytes: the signature covers them. Bank imports can be several MB.
@@ -46,6 +47,11 @@ router.get("/members/:id", handle((req) => members.detail(req.adminOrigin, req.p
 router.get("/members/:id/ledger", handle((req) => members.ledger(req.adminOrigin, req.params.id)));
 router.put("/members/:id", handle((req) => members.update(req.adminOrigin, req.params.id, req.body || {})));
 router.post("/members/:id/status", handle((req) => members.setStatus(req.adminOrigin, req.params.id, req.body?.action, req.body?.reason)));
+// Archive of console content (audiences, surveys, messages, help, rewards, offers, draws, tasks, stories)
+router.get("/trash", handle((req) => trash.list(req.adminOrigin, req.query)));
+router.post("/trash/:kind/:id/delete", handle((req) => trash.remove(req.adminOrigin, req.params.kind, req.params.id, req.body?.reason, req.adminActor)));
+router.post("/trash/:kind/:id/restore", handle((req) => trash.restore(req.adminOrigin, req.params.kind, req.params.id, req.body?.reason)));
+router.post("/trash/:kind/:id/purge", handle((req) => trash.purge(req.adminOrigin, req.params.kind, req.params.id, req.body?.reason, req.adminActor)));
 router.post("/members/:id/delete", handle((req) => members.remove(req.adminOrigin, req.params.id, req.body?.reason, req.adminActor)));
 router.post("/members/:id/purge", handle((req) => members.purge(req.adminOrigin, req.params.id, req.body?.reason, req.adminActor)));
 router.post("/members/:id/undelete", handle((req) => members.undelete(req.adminOrigin, req.params.id, req.body?.reason)));
