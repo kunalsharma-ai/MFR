@@ -70,8 +70,8 @@ async function member(category = "b2c", role) {
     return { id: String(u._id), token: Token.generate({ _id: String(u._id), origin: ORIGIN }) };
 }
 
-// T2O's four About You profiles plus one topic profile, for Consumers; one profile for Professionals
-const PROFILES = [["basic", 1], ["educational", 2], ["finance", 3], ["health", 4], ["shopping", 5]];
+// The four primary profiles (default About You list) plus one topic profile, for Consumers; one profile for Professionals
+const PROFILES = [["basic", 1], ["educational", 2], ["finance", 3], ["professional", 4], ["shopping", 5]];
 for (const [slug, order] of PROFILES) {
     await Models.Question.create({ name: `q-${slug}`, label: slug, type: "radio", category: ["b2c"], origin: ORIGIN });
     await Models.Profile.create({ name: slug, slug, category: "b2c", pages: [[`Page ${slug}`, `q-${slug}`]], points: 10, sortOrder: order, origin: ORIGIN });
@@ -89,14 +89,14 @@ test("default list: the four About You profiles; surveys and other profiles stay
     assert.equal(s.status, 200, s.text);
     assert.equal(s.json.data.source, "default");
     assert.equal(s.json.data.complete, false);
-    assert.deepEqual(s.json.data.required.map((p) => p.slug), ["basic", "educational", "finance", "health"]);
+    assert.deepEqual(s.json.data.required.map((p) => p.slug), ["basic", "educational", "professional", "finance"]);
     assert.deepEqual(s.json.data.locked, ["shopping"]);
 
     // a direct survey link: the survey does not open and no response is started
     const open = await call("PUT", "/api/v1/me/survey", { slug: "phones-2026" }, m.token);
     assert.equal(open.status, 403, open.text);
     assert.equal(open.json.code, "about_you");
-    assert.deepEqual(open.json.data.missing, ["basic", "educational", "finance", "health"]);
+    assert.deepEqual(open.json.data.missing, ["basic", "educational", "professional", "finance"]);
     assert.equal(await Models.Response.countDocuments({ user: m.id }), 0);
     // a locked profile does not open or save
     assert.equal((await call("PUT", "/api/v1/me/survey", { slug: "shopping" }, m.token)).status, 403);
@@ -109,7 +109,7 @@ test("default list: the four About You profiles; surveys and other profiles stay
     // half done is still locked
     assert.equal((await call("PUT", "/api/v1/me/survey", { slug: "phones-2026" }, m.token)).status, 403);
 
-    assert.equal((await fill(m, ["finance", "health"])).json.status, "success");
+    assert.equal((await fill(m, ["finance", "professional"])).json.status, "success");
     const after = await call("GET", "/api/v1/me/about-you", null, m.token);
     assert.equal(after.json.data.complete, true);
     assert.deepEqual(after.json.data.locked, []);
@@ -152,7 +152,7 @@ test("the MADP console sets the list per brand and per category, with a reason",
     assert.equal(g.json.data.saved, false);
     assert.deepEqual(g.json.data.groups, A.DEFAULT_GROUPS);
     const b2c = g.json.data.categories.find((c) => c.category === "b2c");
-    assert.deepEqual(b2c.aboutYou.map((p) => p.slug), ["basic", "educational", "finance", "health"]);
+    assert.deepEqual(b2c.aboutYou.map((p) => p.slug), ["basic", "educational", "professional", "finance"]);
     assert.equal(b2c.locked, 1);
     // the default list falls back to the first two profiles for a category that has fewer than two of them
     assert.deepEqual(g.json.data.categories.find((c) => c.category === "b2b").aboutYou.map((p) => p.slug), ["pro-basic"]);

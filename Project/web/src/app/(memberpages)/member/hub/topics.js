@@ -8,6 +8,9 @@
 export const PROFILE_TOPICS = {
   basic: { k: "basic", ic: "user", c1: "#6d5dfc", c2: "#ff7ab6" },
   educational: { k: "education", ic: "cap", c1: "#ff7a1a", c2: "#ffcd29" },
+  // the Teen primary profiles (their other teen-* profiles keep the topic read from their name)
+  "teen-basic": { k: "basic", ic: "user", c1: "#6d28d9", c2: "#ff2bd6" },
+  "teen-education": { k: "education", ic: "cap", c1: "#2563eb", c2: "#a3e635" },
   professional: { k: "career", ic: "briefcase", c1: "#1d4ed8", c2: "#c2a35a" },
   financial: { k: "money", ic: "bank", c1: "#0b7a5b", c2: "#c9a227" },
   "banking-financial-services": { k: "money", ic: "bank", c1: "#0b7a5b", c2: "#14b88a" },

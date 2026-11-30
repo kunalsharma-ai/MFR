@@ -7,7 +7,7 @@
 // or contact channels), are never blocked.
 //
 // Which profiles are About You is set per brand, and per profile category if needed, from the MADP console
-// (model/AboutYouSetting.js, admin/aboutyou.js). With nothing saved the brand uses DEFAULT_GROUPS, T2O's four.
+// (model/AboutYouSetting.js, admin/aboutyou.js). With nothing saved the brand uses DEFAULT_GROUPS (the primary profiles).
 // Each group lists the slugs a panel may use for that profile; the first one the category has counts.
 // Default list only: a category that has fewer than two of them falls back to its first two profiles, exactly like the
 // T2O member screen (frontend-1 member/data/MemberData.jsx aboutYou()), so the screen and the server agree.
@@ -15,11 +15,14 @@ import { AboutYouSetting, Profile } from "../model/index.js";
 import profileController from "../controller/Profile.js";
 import { withRequest } from "../utils/requestContext.js";
 
+// Kunal, 30 Nov 2026: the primary profiles are Basic, Educational, Professional and Financial (Teens: teen-basic and
+// teen-education). Same groups as scripts/profiles-primary-2026-11/set-primary.mjs, so a brand where that script has
+// not been run yet (no profile flagged isPrimary) still locks and lists the same profiles.
 export const DEFAULT_GROUPS = [
-    ["basic"],
+    ["basic", "teen-basic"],
     ["educational", "education", "teen-education"],
+    ["professional"],
     ["financial", "finance", "banking-financial-services"],
-    ["health", "health-wellness", "healthcare"],
 ];
 export const LIMITS = { groups: 20, slugsPerGroup: 10, categories: 30 };
 
