@@ -18,7 +18,7 @@ const reasonOk = (r) => r && String(r).trim().length >= 5;
 
 // ---- catalogue -------------------------------------------------------------------------------------------------------
 const itemView = (x) => ({
-    key: x.key, kind: x.kind, title: x.title, subtitle: x.subtitle || "", description: x.description || "", image: x.image || "",
+    id: String(x._id), key: x.key, kind: x.kind, title: x.title, subtitle: x.subtitle || "", description: x.description || "", image: x.image || "",
     points: x.points, value: x.value ?? null, audience: x.audience || [], countries: x.countries || [],
     availableUntil: x.availableUntil || null, sortOrder: x.sortOrder || 0, active: x.isActive !== false, updatedAt: x.updatedAt,
 });
