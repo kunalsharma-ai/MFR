@@ -281,7 +281,7 @@ export async function purge(origin, id, reason, actor = null) {
     const u = await load(origin, id);
     if (statusOf(u) !== "deleted") throw new AdminError("not_deleted", "Delete the member first; only deleted members can be removed for good", 409);
     if (actor && u.deletedBy && String(actor) === String(u.deletedBy))
-        throw new AdminError("four_eyes", "A second admin must confirm a permanent delete", 403);
+        throw new AdminError("four_eyes", "A second admin must confirm a permanent delete", 409);
     const db = mongoose.connection.db;
     const r = await User.deleteOne({ _id: u._id, origin, memberStatus: "deleted" });
     if (!r.deletedCount) throw new AdminError("conflict", "The member changed just now. Reload and try again.", 409);

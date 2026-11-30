@@ -135,7 +135,7 @@ test("permanent delete: only deleted members, a second admin, and it leaves tomb
     assert.equal((await purge(id, { reason: "Remove for good" })).json.code, "not_deleted");
     await del(id, { reason: "Duplicate sign-up" });
     const same = await purge(id, { reason: "Remove for good" });
-    assert.equal(same.status, 403);
+    assert.equal(same.status, 409);
     assert.equal(same.json.code, "four_eyes");
     const p = await purge(id, { reason: "Remove for good" }, { actor: OTHER });
     assert.equal(p.status, 200);
