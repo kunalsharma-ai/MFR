@@ -13,11 +13,14 @@ const ANSWERED = [
 
 class ProfileController extends CrudController {
   
-  async status() {
+  // The stages that work out, for every question of every active profile, whether it applies to this member
+  // (isApplicable) and whether the member answered it (isFilled). status() turns them into a % per profile; missing()
+  // lists the questions that still keep one profile below 100 % (issue #146).
+  completionStages() {
     const userID = this?.request?.user?._id?.toString();
     // One database holds every brand: profiles, questions and answers are read for this brand only.
     const origin = this?.request?.origin;
-    let temp = await profileModel.aggregate([
+    return [
 
       {
         $match: {
@@ -173,6 +176,12 @@ class ProfileController extends CrudController {
           }
         }
       },
+    ];
+  }
+
+  async status() {
+    let temp = await profileModel.aggregate([
+      ...this.completionStages(),
       {
         $group: {
           _id: "$slug",
@@ -236,6 +245,19 @@ class ProfileController extends CrudController {
     // throw new Error("under development")
     if (temp instanceof Array && temp.length === 1) return temp[0];
     return temp;
+  }
+
+  // Issue #146: the questions of one profile that still keep it below 100 % for this member (applicable, not answered),
+  // in the order the profile asks them. The profile form uses it to take the member back to them instead of
+  // celebrating a profile the server does not count as complete (and so does not pay).
+  async missing(slug) {
+    const rows = await profileModel.aggregate([
+      ...this.completionStages(),
+      { $match: { slug: String(slug || ""), isApplicable: true, isFilled: false } },
+      { $project: { _id: 0, name: "$questions.name", order: { $indexOfArray: ["$questionNames", "$questions.name"] } } },
+      { $sort: { order: 1 } },
+    ]);
+    return [...new Set(rows.map((r) => r.name))];
   }
 }
 

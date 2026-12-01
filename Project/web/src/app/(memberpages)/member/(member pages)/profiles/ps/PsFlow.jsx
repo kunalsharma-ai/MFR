@@ -85,13 +85,17 @@ function toggleMulti(def, opts, current, value) {
   return max > 0 ? next.slice(0, max) : next;
 }
 
+export const withRequired = (def) => (def && typeof def === "object" ? { ...def, required: def.required ?? def.isRequired !== false } : def);
 // the v4.1 questions that are not in the database's question list come from v41Additions.js
 const extraArray = (n, v) => (EXTRA_QUESTIONS[n]?.type === "multiselect" && filled(v) && !Array.isArray(v) ? [v] : v);
 const questionFn = (n) => async () => {
   if (EXTRA_QUESTIONS[n]) return EXTRA_QUESTIONS[n];
   const resp = await api.post("/api/v1/question", { name: n });
   if (resp.status === "error") throw new Error(resp.message);
-  if (resp.data instanceof Array && resp.data.length === 1) return resp.data[0];
+  // Issue #146: the database stores "isRequired" (true unless set otherwise), the form reads "required". Reading only
+  // "required" made every question optional here, so a member could skip one, see "complete", and the server (which
+  // needs every required answer) never counted the profile as complete or paid its points.
+  if (resp.data instanceof Array && resp.data.length === 1) return withRequired(resp.data[0]);
   return {};
 };
 const optionFn = (endpoint, name, parentValue, parent) => async () => {
@@ -377,19 +381,37 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   // About You profiles are done) made the server refuse the whole save.
   const own = React.useMemo(() => new Set(allNames.flatMap((n) => [n, `${n}_specify`])), [allNames]);
   const ownOnly = (data) => Object.fromEntries(Object.entries(data || {}).filter(([k]) => own.has(k)));
+  // Issue #146: the save names this profile, and the API answers whether it now counts it as complete (and paid it)
+  const saveUrl = survey?.slug ? `${endpage}${endpage.includes("?") ? "&" : "?"}profile=${encodeURIComponent(String(survey.slug).toLowerCase())}` : endpage;
   const save = useMutation({
-    mutationFn: (data) => api.patch(endpage, { ...ownOnly(data), respID: survey.respID }),
+    mutationFn: (data) => api.patch(saveUrl, { ...ownOnly(data), respID: survey.respID }),
     onSuccess: (r) => {
       // Issue #142: the API answers a refused save with { status: "error" } (not a thrown error), so check it here: never
       // show "complete" for answers the server did not keep. The answers stay on the screen and the member can try again.
       if (!r || r.status === "error") { ui("error"); setErr(r?.message || t("q.saveFailed")); return; }
       qc.invalidateQueries({ queryKey: ["profiles"] });
       qc.invalidateQueries({ queryKey: ["answers-all", survey.slug] });
+      // Issue #146: the server still counts the profile as incomplete (so it paid nothing): no "complete" pop-up. Take the
+      // member to the first question it still needs instead.
+      const incomplete = !editOne && r.data?.complete === false;
       // the API has just paid the profile's points: refresh the Prize Machine / balance before the pop-up shows them
-      Promise.resolve(onSaved?.()).catch((e) => console.log(e)).finally(() => { if (editOne) { setEditOne(null); setMode("review"); } else if (wasDone) setMode("review"); else { ui("complete"); setParty(true); } });
+      Promise.resolve(onSaved?.()).catch((e) => console.log(e)).finally(() => {
+        if (incomplete) return goToMissing(r.data.missing);
+        if (editOne) { setEditOne(null); setMode("review"); } else if (wasDone) setMode("review"); else { ui("complete"); setParty(true); }
+      });
     },
     onError: (e) => { console.log(e); ui("error"); useToast(e); },
   });
+  const goToMissing = (missing) => {
+    ui("error");
+    setErr(t("q.stillMissing"));
+    const names = Array.isArray(missing) ? missing : [];
+    const name = names.find((n) => pages.some((p) => p.slice(1).includes(n)));
+    const at = name ? pages.findIndex((p) => p.slice(1).includes(name)) : -1;
+    asked.current = new Set();
+    setEditOne(null);
+    setPageIdx(at >= 0 ? at : 0); setCurName(name || null); setDir(-1); setMode("q");
+  };
   // Issue #142: a form check that fails at the end (a field another page owns) used to do nothing at all: say which answer
   // needs a look and go back to it instead of leaving the member on a Finish button that does not save.
   const submit = () => form.handleSubmit(

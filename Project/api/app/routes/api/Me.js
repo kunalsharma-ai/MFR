@@ -40,6 +40,7 @@ import { Redemption, User, AdminSession } from "../../model/index.js";
 import mongoose from "mongoose";
 import { termsFor } from "../../member/terms.js";
 import { settleProfiles, DEFAULT_PROFILE_POINTS } from "../../member/profileCredit.js";
+import { withRequest } from "../../utils/requestContext.js";
 import * as Sessions from "../../utils/memberSession.js";
 import * as Marketing from "../../engagement/marketing.js";
 async function redeemedPoints(user, origin) {
@@ -461,7 +462,19 @@ router
             // Issue #106: a profile completed by these answers is paid (and adds its Quality Score point) right now,
             // so the header and the Rewards page show the new points on their next read
             const settled = await settleProfiles(req, { force: true });
-            return { message: "Profile updated successfully", data: { paid: settled.paid, quality: settled.quality } }
+            const data = { paid: settled.paid, quality: settled.quality };
+            // Issue #146: the profile form names its profile (?profile=<slug>) and learns whether the server counts it as
+            // complete (only then are its points paid) and, if not, which questions still need an answer
+            const slug = String(req.query?.profile || "").trim().toLowerCase().slice(0, 80);
+            if (slug) {
+                const [status, missing] = await withRequest(req, async () => {
+                    profileController.request = req;
+                    return Promise.all([profileController.status(), profileController.missing(slug)]);
+                });
+                const pct = Number(status && !Array.isArray(status) ? status[slug] : 0) || 0;
+                Object.assign(data, { profile: slug, completion: pct, complete: pct >= 100, missing: pct >= 100 ? [] : missing });
+            }
+            return { message: "Profile updated successfully", data }
         },
         answerController
     ))
