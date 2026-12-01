@@ -9,7 +9,7 @@ const H = await start("mfr_issue142");
 test.after(() => H.stop());
 const { Question, Option, Profile } = Models;
 
-const q = (name, type, parent) => Question.create({ name, label: name, type, parent, category: ["b2c"], origin: H.ORIGIN });
+const q = (name, type, parent, extra = {}) => Question.create({ name, label: name, type, parent, category: ["b2c"], origin: H.ORIGIN, ...extra });
 
 async function seed(primary) {
     await q("education", "select");
@@ -17,9 +17,10 @@ async function seed(primary) {
     await q("ed_institution", "text", "ed_degree");
     await q("ed_upgrade_plan", "select", "education");
     await q("household_size", "select");
+    await q("middlename", "open end single line", undefined, { isRequired: false });
     await q("household_pets", "multiselect");
     await q("pet_type", "multiselect", "household_pets");
-    await Profile.create({ name: "Basic", slug: "basic", category: "b2c", isPrimary: primary || undefined, sortOrder: 1, points: 50, origin: H.ORIGIN, pages: [["About", "household_size"]] });
+    await Profile.create({ name: "Basic", slug: "basic", category: "b2c", isPrimary: primary || undefined, sortOrder: 1, points: 50, origin: H.ORIGIN, pages: [["About", "middlename", "household_size"]] });
     await Profile.create({ name: "Educational", slug: "educational", category: "b2c", isPrimary: primary || undefined, sortOrder: 2, points: 50, origin: H.ORIGIN,
         pages: [["School", "education", "ed_degree", "ed_institution"], ["Plans", "ed_upgrade_plan"]] });
     await Profile.create({ name: "Home & pets", slug: "home-pet", category: "b2c", sortOrder: 3, points: 50, origin: H.ORIGIN, pages: [["Home", "household_pets", "pet_type"]] });
@@ -63,5 +64,10 @@ for (const primary of [true, false]) {
         assert.equal(r.json.status, "success", r.text);
         const end = await statusOf(m.token);
         assert.equal(end["home-pet"], 100, JSON.stringify(end));
+
+        // a required top-level question emptied later is no answer (#126): the profile is no longer complete
+        r = await H.call("PATCH", "/api/v1/me/profile", { education: null }, m.token);
+        assert.equal(r.json.status, "success", r.text);
+        assert.ok((await statusOf(m.token)).educational < 100);
     });
 }

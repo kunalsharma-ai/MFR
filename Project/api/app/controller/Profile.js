@@ -61,14 +61,35 @@ class ProfileController extends CrudController {
                   $and: [
                     { $eq: ["$question", "$$qName"] },
                     { $eq: ["$user", userID] },
-                    { $eq: ["$origin", origin] },
-                    ...ANSWERED
+                    { $eq: ["$origin", origin] }
                   ]
                 }
               }
-            }
+            },
+            { $project: { _id: 0, answer: 1 } }
           ],
           as: "answerDoc"
+        }
+      },
+      // Issue #142: the member's saved record for this question, and whether it holds an answer
+      {
+        $addFields: {
+          hasRecord: { $gt: [{ $size: "$answerDoc" }, 0] },
+          ansVal: { $arrayElemAt: ["$answerDoc.answer", 0] }
+        }
+      },
+      {
+        $addFields: {
+          hasValue: {
+            $and: [
+              "$hasRecord",
+              { $ne: ["$ansVal", null] },
+              { $ne: ["$ansVal", ""] },
+              { $ne: ["$ansVal", []] },
+              { $ne: ["$ansVal", [""]] },
+              { $ne: ["$ansVal", [null]] }
+            ]
+          }
         }
       },
 
@@ -121,12 +142,33 @@ class ProfileController extends CrudController {
           }
         }
       },
+      // Issue #142 (every profile stuck below 100 % after 30 Nov): since empty answers stopped counting (#126), a follow-up
+      // question the form hid (its parent's answer offers it nothing, so it is saved empty) and an optional question left
+      // blank kept a profile incomplete for good. Now:
+      //   - an optional question (isRequired: false) counts only when it is answered; it never holds a profile back
+      //   - a follow-up question (it has a parent) that was saved empty counts as done: the form hid it for that answer
+      //   - a top-level required question still needs a real answer (an emptied one is no answer, as in #126)
+      {
+        $addFields: {
+          isApplicable: {
+            $and: [
+              "$isApplicable",
+              { $or: [{ $ne: ["$questions.isRequired", false] }, "$hasValue"] }
+            ]
+          }
+        }
+      },
       {
         $addFields: {
           isFilled: {
             $and: [
               "$isApplicable",
-              { $gt: [{ $size: "$answerDoc" }, 0] }
+              {
+                $or: [
+                  "$hasValue",
+                  { $and: ["$hasRecord", { $gt: [{ $ifNull: ["$questions.parent", ""] }, ""] }] }
+                ]
+              }
             ]
           }
         }
