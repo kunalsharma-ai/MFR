@@ -11,6 +11,7 @@ import TextElement from "./Text";
 import PhoneElement from "./Phone";
 import SelectElement from "./Select";
 import MultiSelectElement from "./MultiSelect";
+import { typeOf } from "@/app/(memberpages)/member/(member pages)/profiles/ps/questionTypes";
 export default function Question({ que, user, form, disabled, onQuestionStateChange }) {
   if (que === "alternate-phone-whatsapp") return <></>;
   const question = useQuery({
@@ -20,8 +21,11 @@ export default function Question({ que, user, form, disabled, onQuestionStateCha
         name: que,
       });
       if (resp.status === "error") throw new Error(resp.message);
-      if (resp.data instanceof Array && resp.data.length === 1)
-        return resp.data[0];
+      // Issue #149: two copies of one question used to count as none; the console's type names are read as ours
+      if (resp.data instanceof Array && resp.data.length >= 1) {
+        const q = resp.data.find((x) => x?.name === que) || resp.data[0];
+        return q && q.type !== undefined ? { ...q, type: typeOf(q.type) } : q;
+      }
       return {};
     },
     enabled: Boolean(que),
@@ -98,7 +102,22 @@ function Que({ question, form, disabled, onQuestionStateChange }) {
         />
       );
 
+    case "radio":
+      return (
+        <SelectElement
+          disabled={disabled}
+          form={form}
+          question={question}
+          options={options}
+        />
+      );
+
     case "text":
+    case "textarea":
+    case "number":
+    case "email":
+    case "zipcode":
+    case "url":
       let pattern = Boolean(options?.pattern)
         ? new RegExp(options.pattern)
         : null;

@@ -7,6 +7,7 @@ import { Grid, FormControl } from "@mui/material";
 import { api, Page, getCurrency } from "@/util";
 import { Form } from "@/components";
 import PhoneElement from "@/app/(memberpages)/survey/components/Phone";
+import { typeOf } from "./questionTypes";
 import CheckboxElement from "@/app/(memberpages)/survey/components/Checkbox";
 import { useToast } from "@/hooks";
 import { useI18n } from "./i18n.js";
@@ -85,7 +86,7 @@ function toggleMulti(def, opts, current, value) {
   return max > 0 ? next.slice(0, max) : next;
 }
 
-export const withRequired = (def) => (def && typeof def === "object" ? { ...def, required: def.required ?? def.isRequired !== false } : def);
+export const withRequired = (def) => (def && typeof def === "object" ? { ...def, type: def.type === undefined ? def.type : typeOf(def.type), required: def.required ?? def.isRequired !== false } : def);
 // the v4.1 questions that are not in the database's question list come from v41Additions.js
 const extraArray = (n, v) => (EXTRA_QUESTIONS[n]?.type === "multiselect" && filled(v) && !Array.isArray(v) ? [v] : v);
 const questionFn = (n) => async () => {
@@ -95,7 +96,8 @@ const questionFn = (n) => async () => {
   // Issue #146: the database stores "isRequired" (true unless set otherwise), the form reads "required". Reading only
   // "required" made every question optional here, so a member could skip one, see "complete", and the server (which
   // needs every required answer) never counted the profile as complete or paid its points.
-  if (resp.data instanceof Array && resp.data.length === 1) return withRequired(resp.data[0]);
+  // Issue #149: two copies of one question (saved twice) used to count as none, so the question never showed
+  if (resp.data instanceof Array && resp.data.length >= 1) return withRequired(resp.data.find((q) => q?.name === n) || resp.data[0]);
   return {};
 };
 const optionFn = (endpoint, name, parentValue, parent) => async () => {

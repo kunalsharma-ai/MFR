@@ -133,7 +133,7 @@ export default function SurveyHistory7({ type = "consumer" }) {
 
   const cell = (c, r) => {
     switch (c.id) {
-      case "name": return <span className="shx-name"><i className={`shx-dot s-${r.status}`} aria-hidden="true" /><b title={r.survey?.name}>{r.survey?.name || "–"}</b>{r.source === "profile" ? <small className="shx-tag">{t("hs.profileTag")}</small> : null}</span>;
+      case "name": return <span className="shx-name"><i className={`shx-dot s-${r.status}`} aria-hidden="true" /><b title={r.survey?.name}>{r.survey?.name || "–"}</b>{r.source === "profile" ? <small className="shx-tag">{t(r.primary ? "hs.profileTagPrimary" : "hs.profileTag")}</small> : null}</span>;
       case "start": return DONE.includes(r.status) && r.timeline?.start ? <span className="shx-muted">{fmtStart(r.timeline.start)}</span> : <span className="shx-muted">–</span>;
       case "loi": return <span className="shx-muted shx-num">{fmtLoi(loiMs(r))}</span>;
       case "status":
