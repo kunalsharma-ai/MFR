@@ -11,6 +11,10 @@ const ANSWERED = [
   { $ne: ["$answer", [null]] },
 ];
 
+// question types the forms show as a list of options (the console's names too, see web ps/questionTypes.js); a checkbox
+// with no options is a single tick box and can be answered
+const OPTION_TYPES = ["select", "multiselect", "radio", "select-single", "single-select", "dropdown", "select-multiple", "multi-select"];
+
 class ProfileController extends CrudController {
   
   // The stages that work out, for every question of every active profile, whether it applies to this member
@@ -72,6 +76,30 @@ class ProfileController extends CrudController {
             { $project: { _id: 0, answer: 1 } }
           ],
           as: "answerDoc"
+        }
+      },
+      // Issue #160: an option question with no options in the question bank cannot be answered (the form does not show
+      // it), so it does not count: it used to keep the profile below 100 % and the form said "Almost there" for good
+      {
+        $lookup: {
+          from: "Option",
+          let: { qName: "$questions.name" },
+          pipeline: [
+            { $match: { origin, isDeleted: { $ne: true }, isActive: { $ne: false }, $expr: { $eq: ["$question", "$$qName"] } } },
+            { $limit: 1 },
+            { $project: { _id: 1 } }
+          ],
+          as: "optionDoc"
+        }
+      },
+      {
+        $addFields: {
+          answerable: {
+            $or: [
+              { $not: [{ $in: [{ $toLower: { $ifNull: ["$questions.type", ""] } }, OPTION_TYPES] }] },
+              { $gt: [{ $size: "$optionDoc" }, 0] }
+            ]
+          }
         }
       },
       // Issue #142: the member's saved record for this question, and whether it holds an answer
@@ -156,7 +184,8 @@ class ProfileController extends CrudController {
           isApplicable: {
             $and: [
               "$isApplicable",
-              { $or: [{ $ne: ["$questions.isRequired", false] }, "$hasValue"] }
+              { $or: [{ $ne: ["$questions.isRequired", false] }, "$hasValue"] },
+              { $or: ["$answerable", "$hasValue"] }
             ]
           }
         }

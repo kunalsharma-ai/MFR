@@ -56,12 +56,15 @@ async function member() {
 const PROFILES = [["zeta", 1, false], ["alpha", 2, false], ["basic", 3, true], ["educational", 4, true], ["shopping", 5, false]];
 for (const [slug, sortOrder, isPrimary] of PROFILES) {
     await Models.Question.create({ name: `q-${slug}`, label: slug, type: "radio", category: ["b2c"], origin: ORIGIN });
+    await Models.Option.create({ question: `q-${slug}`, value: "opt", label: "Opt", origin: ORIGIN });
     await Models.Profile.create({ name: slug, slug, category: "b2c", pages: [[`Page ${slug}`, `q-${slug}`]], sortOrder, isPrimary, origin: ORIGIN });
 }
 // a chain on the shopping profile: q-car -> q-brand -> q-model
 await Models.Question.create({ name: "q-car", label: "car?", type: "radio", category: ["b2c"], origin: ORIGIN });
 await Models.Question.create({ name: "q-brand", label: "brand", type: "radio", parent: "q-car", category: ["b2c"], origin: ORIGIN });
 await Models.Question.create({ name: "q-model", label: "model", type: "radio", parent: "q-brand", category: ["b2c"], origin: ORIGIN });
+// option questions need options in the bank to be answerable (issue #160)
+for (const name of ["q-car", "q-brand", "q-model"]) await Models.Option.create({ question: name, value: "opt", label: "Opt", origin: ORIGIN });
 await Models.Profile.updateOne({ slug: "shopping", origin: ORIGIN }, { $set: { pages: [["Page", "q-shopping", "q-car", "q-brand", "q-model"]] } });
 
 test("1. the member's profile list follows the admin sort order and says which are primary", async () => {
