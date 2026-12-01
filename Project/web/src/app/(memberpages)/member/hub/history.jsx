@@ -10,6 +10,7 @@ import React from "react";
 import Link from "next/link";
 import { api } from "@/util";
 import { useMember } from "@/Context";
+import { useRewardsTick } from "@/hooks/useRewardsRefresh";
 import Icon from "./icons.jsx";
 import { t } from "./strings";
 import { fmt } from "./data";
@@ -76,6 +77,7 @@ export default function SurveyHistory7({ type = "consumer" }) {
   const [per, setPer] = React.useState(20);
   const [page, setPage] = React.useState(0);
   const [reload, setReload] = React.useState(0);
+  const tick = useRewardsTick(); // issue #154: a profile or survey completed elsewhere shows here without a reload
   const pop = React.useRef(null);
 
   const range = preset === "custom" ? custom : (() => { const r = rangeOf(preset); return [iso(r[0]), iso(r[1])]; })();
@@ -90,7 +92,7 @@ export default function SurveyHistory7({ type = "consumer" }) {
       .catch(() => alive && (setError(true), setRows([])))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, [user, rangeKey, reload]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user, rangeKey, reload, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => {
     if (!open) return undefined;

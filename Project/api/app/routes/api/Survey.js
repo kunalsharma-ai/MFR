@@ -6,6 +6,7 @@ import {
 } from "../../controller/index.js";
 import { Mutate, expressRoute, expressView, isAuthenticated, fsLogger } from "../../utils/index.js"
 import { requireAdmin, requireMember, optionalMember } from "../../utils/access.js";
+import { settleCompletion } from "../../member/profileCredit.js";
 
 // The survey's entry link is only for admins here. Members get it from PUT /api/v1/me/survey, which checks the
 // About You lock first (member/aboutYou.js), so the link cannot be read off these list routes to skip the lock.
@@ -83,6 +84,8 @@ router
                     status,
                     "timeline.end": new Date()
                 });
+                // Issue #154: a survey finished on the survey tool runs the same completion step as one finished here
+                if (status === "complete" && !req.isAdmin) await settleCompletion(req);
             }
             data = await responseController.read(sid);
             return { message: "", data }

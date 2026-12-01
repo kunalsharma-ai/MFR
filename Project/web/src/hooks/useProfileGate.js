@@ -9,7 +9,6 @@ import { isCore, basicsDone, questionCountOf, learnPrimary, profilePointsOf } fr
 
 const slugOf = (x) => String(x?.slug || "").toLowerCase();
 const fetchProfiles = (category) => api.post("/api/v1/profile", { category }).then((r) => learnPrimary(Array.isArray(r?.data) ? r.data : []));
-const fetchMySurveys = () => api.post("/api/v1/me/survey", {}).then((r) => (Array.isArray(r?.data) ? r.data : []));
 
 export default function useProfileGate() {
   const user = useMember();
@@ -58,12 +57,10 @@ export function syncSurveyRewards(user) {
   if (syncing) return syncing;
   syncing = (async () => {
     try {
-      // a completed survey never pays a profile any more (profiles and surveys are separate); the server settles the
-      // Quality Score for completed surveys and profiles
-      const surveys = await fetchMySurveys();
-      const done = surveys.filter((s) => s?.participationStatus === "complete" && s?.slug);
-      if (!done.length) return;
-      const quality = await creditQualityScore(user, done.map((s) => `survey:${slugOf(s)}`));
+      // a completed survey never pays a profile any more (profiles and surveys are separate). The server works out what is
+      // complete and settles it once (issue #154: one settle call, the browser no longer lists the surveys first). It is
+      // only a catch-up for completions made before the server settled them itself; new ones are settled when saved.
+      const quality = await creditQualityScore(user);
       if (quality) {
         bumpRewards(); // sidebar, header, dashboard and My Account read the new balance
         await user?.Reload?.(); // the header reads the new Quality Score
@@ -75,4 +72,4 @@ export function syncSurveyRewards(user) {
     }
   })();
   return syncing;
-}
+}

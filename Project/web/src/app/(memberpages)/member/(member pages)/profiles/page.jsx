@@ -23,7 +23,7 @@ import { useMember, useQuery as useQueryParameters } from "@/Context";
 import LoadingOverlay from "@/componentsMHO/LoadingOverlay";
 import { useToast } from "@/hooks";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { bumpRewards, creditProfileRewards, creditQualityScore } from "@/hooks/useRewardsRefresh";
+import { bumpRewards } from "@/hooks/useRewardsRefresh";
 import useProfileGate from "@/hooks/useProfileGate";
 import GateDialog from "./ps/GateDialog";
 import useProfileDark from "@/hooks/useProfileDark";
@@ -387,14 +387,6 @@ function SkinProfiles() {
   // form (?profile=<slug>) once those four are complete (issue #109: no profile is listed in the Survey section).
   const [notice] = React.useState(null);
 
-  // ---- Quality Score: +1 for every completed profile, once per profile (the marks are kept in the database, see creditQualityScore)
-  const creditQuality = React.useCallback(async (list) => {
-    if (!Array.isArray(list)) return;
-    const done = list.filter((p) => Number(p?.status) >= 100).map((p) => p.slug);
-    if (!done.length) return;
-    const added = await creditQualityScore(user, done);
-    if (added) user?.Reload?.(); // the header / My Account read the new Quality Score
-  }, [user?._id]); // eslint-disable-line react-hooks/exhaustive-deps
   // ---- Prize Machine: capsules = the profiles listed; which of them are won = the rewards the database holds
   // The other profiles have a capsule too (worth the points of the profile). They are listed on this page only under "Completed"; the
   // Survey section lists the ones still to do (see hooks/useProfileGate.js).
@@ -419,30 +411,21 @@ function SkinProfiles() {
       pointsOf,
     });
   }, [user?._id, cat, visible]);
-  // Issue #99: this effect runs again whenever the profiles, points or the gate are read again, and every one of those
-  // reads follows a bump. Paying and the quality settle therefore run only when the set of completed profiles really
-  // changed, so a completed profile can no longer start an endless pay -> bump -> read -> pay loop.
-  const settledFor = React.useRef("");
+  // Issue #154: the server pays a completed profile and adds its Quality Score point when the answers are saved
+  // (PATCH /api/v1/me/profile) and again checks on every read of the points (GET /api/v1/me/points), so this page only
+  // shows what the database holds. It used to pay from the browser too (PUT /api/v1/rewards, POST /me/quality/settle),
+  // a second path for the same completion.
   React.useEffect(() => {
     if (!Array.isArray(profiles) || isLoading || interestsLoading || !pointsFetched || gate.loading) return;
     applyRewards(profiles, points);
-    const doneKey = `${user?._id || ""}|${profiles.filter((p) => Number(p?.status) >= 100).map((p) => p.slug).sort().join(",")}`;
-    if (settledFor.current === doneKey) return;
-    settledFor.current = doneKey;
-    creditProfileRewards(user, profiles).then((n) => { if (n) bumpRewards(); }).catch(() => {}); // completed profiles without a reward yet are paid once
-    creditQuality(profiles); // profiles that were already complete are counted once
-  }, [applyRewards, creditQuality, profiles, points, isLoading, interestsLoading, pointsFetched, gate.loading, gate.extras, user?._id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [applyRewards, profiles, points, isLoading, interestsLoading, pointsFetched, gate.loading, gate.extras]); // eslint-disable-line react-hooks/exhaustive-deps
   // called by the flow right after a profile was saved: the API has just paid its points and raised the quality score
   const afterSave = React.useCallback(async () => {
     const fresh = await qc.fetchQuery({ queryKey: profileKey, queryFn: fetchProfiles, staleTime: 0 });
     const pts = await qc.fetchQuery({ queryKey: pointsKey, queryFn: fetchPoints, staleTime: 0 });
     applyRewards(fresh, pts);
-    if (Array.isArray(fresh)) settledFor.current = `${user?._id || ""}|${fresh.filter((p) => Number(p?.status) >= 100).map((p) => p.slug).sort().join(",")}`;
-    await creditProfileRewards(user, fresh).catch(() => 0); // the profile just completed pays its points into the database (PUT /api/v1/rewards)
-    bumpRewards(); // sidebar, dashboard and My Account read the new Reward Balance
-    await creditQuality(fresh); // +1 Quality Score for every newly completed profile (also reloads the user)
     user?.Reload?.(); // the header reads the new Quality Score
-  }, [qc, fetchProfiles, fetchPoints, applyRewards, creditQuality, user?._id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [qc, fetchProfiles, fetchPoints, applyRewards, user?._id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const doneExtras = React.useMemo(() => gate.extras.filter((e) => e.done).map((e) => ({ ...e, status: 100 })), [gate.extras]);
   // the other profiles open after the four basics; for a Teen also after the parent onboarding and consent (round 10)

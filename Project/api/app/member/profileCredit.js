@@ -15,7 +15,7 @@ import mongoose from "mongoose";
 import { Reward, Response, Profile, User, Answers, QualityEvent } from "../model/index.js";
 import profileController from "../controller/Profile.js";
 import { withRequest } from "../utils/requestContext.js";
-import { registerReconciler } from "../engagement/ledger.js";
+import { registerReconciler, entries as ledgerEntries, balances as ledgerBalances } from "../engagement/ledger.js";
 
 export { DEFAULT_PROFILE_POINTS } from "./profilePoints.js";
 import { profilePoints } from "./profilePoints.js";
@@ -169,3 +169,23 @@ export async function settleProfiles(req, { force = false } = {}) {
 // The same, for a member the server knows only by id (the engagement ledger's reconcilers get (user, origin)).
 export const settleProfilesFor = (user, origin) => settleProfiles({ user: { _id: String(user._id) }, origin, headers: {} });
 registerReconciler(settleProfilesFor);
+
+// Issue #154: one completion step for every way a profile or survey is finished (PATCH /me/profile, PATCH /me/survey,
+// PATCH /survey/response). It settles right away (pays the profile once, adds the Quality Score point once) and answers
+// with the numbers every screen reads (Reward points, Recent rewards, Activity, the Prize Machine), worked out from the
+// same ledger, so the browser never has to pay or settle anything itself.
+export async function settleCompletion(req) {
+    const settled = await settleProfiles(req, { force: true });
+    const out = { paid: settled.paid, quality: settled.quality, earned: null, qualityScore: null };
+    try {
+        const [list, u] = await Promise.all([
+            ledgerEntries({ _id: req.user._id }, req.origin),
+            User.findOne({ _id: req.user._id, origin: req.origin }).select("qualityScore").lean(),
+        ]);
+        out.earned = ledgerBalances(list).earned;
+        out.qualityScore = u?.qualityScore ?? null;
+    } catch (e) {
+        console.error("completion summary failed:", e.message);
+    }
+    return out;
+}

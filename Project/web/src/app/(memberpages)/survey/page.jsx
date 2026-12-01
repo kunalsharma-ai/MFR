@@ -15,7 +15,7 @@ import { api, Page } from "@/util";
 import SecurityCheck from "./components/SecurityCheck";
 import SurveyAlreadyTaken from "./components/SurveyAlreadyTaken";
 import Survey from "./components/Survey";
-import useProfileGate, { syncSurveyRewards } from "@/hooks/useProfileGate";
+import useProfileGate from "@/hooks/useProfileGate";
 import { bumpRewards } from "@/hooks/useRewardsRefresh";
 import { isCore } from "@/app/(memberpages)/member/(member pages)/profiles/ps/profileRules";
 import { useParentStatus } from "@/app/(memberpages)/member/hub/v9/parentStore";
@@ -254,8 +254,9 @@ export default function page() {
                   }}
                   onComplete={(status) => {
                     setSurveyCompleted(status);
-                    // the survey is saved as complete: pay its profile points (profile surveys) and raise the Quality Score
-                    if (status) syncSurveyRewards(user);
+                    // Issue #154: saving the survey as complete settled it on the server (points + Quality Score), so the
+                    // screens only read the new numbers again
+                    if (status) user?.Reload?.();
                     bumpRewards(); // issue #108: Activity and the survey counts read the finished survey right away
                     setTimeout(() => {
                       router.replace("/member/dashboard");

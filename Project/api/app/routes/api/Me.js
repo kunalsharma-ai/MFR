@@ -39,7 +39,7 @@ Date.prototype.resetTime = function (type = "start") {
 import { Redemption, User, AdminSession } from "../../model/index.js";
 import mongoose from "mongoose";
 import { termsFor } from "../../member/terms.js";
-import { settleProfiles, DEFAULT_PROFILE_POINTS } from "../../member/profileCredit.js";
+import { settleProfiles, settleCompletion, DEFAULT_PROFILE_POINTS } from "../../member/profileCredit.js";
 import { withRequest } from "../../utils/requestContext.js";
 import * as Sessions from "../../utils/memberSession.js";
 import * as Marketing from "../../engagement/marketing.js";
@@ -461,8 +461,8 @@ router
             await answerController.save(updatedAnswers)
             // Issue #106: a profile completed by these answers is paid (and adds its Quality Score point) right now,
             // so the header and the Rewards page show the new points on their next read
-            const settled = await settleProfiles(req, { force: true });
-            const data = { paid: settled.paid, quality: settled.quality };
+            // Issue #154: the same completion step as a finished survey; the answer carries the new totals too
+            const data = await settleCompletion(req);
             // Issue #146: the profile form names its profile (?profile=<slug>) and learns whether the server counts it as
             // complete (only then are its points paid) and, if not, which questions still need an answer
             const slug = String(req.query?.profile || "").trim().toLowerCase().slice(0, 80);
@@ -622,9 +622,14 @@ router
                 let resp = await userController.update(req.user._id, element)
             }
             await answerController.save(answers)
-            response.status = "complete";
-            response.timeline.end = new Date();
-            await response.save()
+            // Issue #154: a survey is completed once (a second save keeps the first end time and pays nothing more), and
+            // finishing it runs the same completion step as a profile: Quality Score now, totals in the answer
+            if (response.status !== "complete") {
+                response.status = "complete";
+                response.timeline.end = new Date();
+                await response.save()
+            }
+            data = { ...(await settleCompletion(req)), status: "complete", survey: response.survey?.slug || null, points: Number(response.points) || 0 }
             return { message, data }
         },
         responseController
