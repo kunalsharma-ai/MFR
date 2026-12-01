@@ -115,9 +115,17 @@ const optionFn = (endpoint, name, parentValue, parent) => async () => {
     if (extra.optionsFrom) return (await api.get(`/api/v1/option/${extra.optionsFrom}`))?.data ?? []; // e.g. the country list
     return extra.options || [];
   }
-  const method = typeof parent === "undefined" ? "get" : "post";
-  if (![null, undefined, ""].includes(parent) && [null, "", [], undefined].includes(parentValue)) return [];
-  const resp = method === "get" ? await api[method](`/api/v1/${endpoint}/${name}`) : await api[method](`/api/v1/${endpoint}/${name}`, { parentValue });
+  // Issue #159: with no parent value to send (no parent question, or the parent not answered) the options are read with
+  // GET. A follow-up question then keeps only the options that do not depend on the parent's answer (no parentValue):
+  // those are asked whatever the parent says; options tied to a parent answer wait for that answer (POST).
+  const hasParent = ![null, undefined, ""].includes(parent);
+  if (!hasParent || !filled(parentValue)) {
+    const resp = await api.get(`/api/v1/${endpoint}/${name}`);
+    const list = Array.isArray(resp?.data) ? resp.data : resp?.data ?? [];
+    if (!hasParent || endpoint !== "option") return hasParent ? [] : list;
+    return list.filter((o) => !(Array.isArray(o?.parentValue) && o.parentValue.length));
+  }
+  const resp = await api.post(`/api/v1/${endpoint}/${name}`, { parentValue });
   return resp?.data ?? [];
 };
 
@@ -201,7 +209,7 @@ function ReviewRow({ name, answers, onEdit }) {
   }).data;
   const pv = parent ? answers?.[parent] ?? parentSaved : null;
   const optLike = !!def?.name && OPTION_TYPES.includes(def.type);
-  const opts = useQuery({ queryKey: ["option", name, pv, parent], queryFn: optionFn("option", name, pv, parent), enabled: optLike && (!parent || !!pv) }).data;
+  const opts = useQuery({ queryKey: ["option", name, filled(pv) ? pv : null, parent], queryFn: optionFn("option", name, pv, parent), enabled: optLike }).data;
   if (!def?.name || !filled(value)) return null;
   let shown = opts;
   if (def.isMoney && answers?.country && Array.isArray(opts)) { try { shown = moneyRanges(opts, answers.country); } catch { shown = opts; } } // income: the member's currency
@@ -318,7 +326,8 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
       const parent = def?.parent;
       const pv = parent ? watchOf(parent) : null;
       const kind = def?.name && OPTION_TYPES.includes(def.type) ? "option" : def?.name && isTyped(def.type) ? "validation" : null;
-      return { queryKey: [kind || "none", n, pv, parent], queryFn: optionFn(kind, n, pv, parent), enabled: Boolean(kind) && (!parent || Boolean(pv)) && mode === "q" };
+      // Issue #159: an option question is read even before its parent is answered (its options may not depend on it)
+      return { queryKey: [kind || "none", n, filled(pv) ? pv : null, parent], queryFn: optionFn(kind, n, pv, parent), enabled: Boolean(kind) && (!parent || kind === "option" || filled(pv)) && mode === "q" };
     }),
   });
   const items = list.map((n, i) => {
@@ -330,9 +339,14 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
     else {
       const parent = def.parent; const pv = parent ? watchOf(parent) : null;
       if (OPTION_TYPES.includes(def.type)) {
-        if (parent && !filled(pv)) { status = "hidden"; chain = true; }
-        else if (oq?.isLoading) status = "pending";
-        else { opts = normalizeOptions(oq?.data, def, form, countryFb); status = !opts || (opts.length === 0 && def.type !== "checkbox") ? "hidden" : "visible"; chain = status === "hidden" && Boolean(parent); }
+        // Issue #159: a follow-up whose parent is not answered is asked when it has options that do not depend on it
+        if (oq?.isLoading) status = "pending";
+        else {
+          opts = normalizeOptions(oq?.data, def, form, countryFb);
+          const waitsForParent = Boolean(parent) && !filled(pv) && !(opts && opts.length);
+          status = waitsForParent || !opts || (opts.length === 0 && def.type !== "checkbox") ? "hidden" : "visible";
+          chain = status === "hidden" && Boolean(parent);
+        }
       } else if (isTyped(def.type)) {
         // asked whether or not the database has a validation pattern for it (as the classic survey form does)
         if (parent && !filled(pv)) { status = "hidden"; chain = true; }
