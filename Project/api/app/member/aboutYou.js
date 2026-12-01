@@ -167,6 +167,12 @@ export async function assertCanOpen(req, slug) {
  * Throws AboutYouLocked if any of these question names belongs only to profiles that are still locked.
  * A question that is in an About You profile, or in no profile at all, is always allowed.
  */
+/** The names among `questions` that carry a real answer in `body` (not null, "", [] or a list of empties). */
+export function withAnswer(body, questions) {
+    const empty = (a) => a === null || a === undefined || a === "" || (Array.isArray(a) && a.every((x) => x === null || x === undefined || x === ""));
+    return (questions || []).filter((q) => !empty(body?.[q]));
+}
+
 export async function assertCanAnswer(req, questionNames) {
     const state = await aboutYouState(req);
     if (state.complete) return state;

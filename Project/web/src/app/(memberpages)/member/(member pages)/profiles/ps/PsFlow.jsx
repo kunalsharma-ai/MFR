@@ -372,8 +372,13 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   React.useEffect(() => { top.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }, [cur?.name, mode]);
 
   // ---- saving (Survey.jsx)
+  // Issue #144: only this profile's own questions (and their "please specify" text) are sent. Picking an answer clears the
+  // question's children in the form, and some children live in other profiles: sending those (still locked until the
+  // About You profiles are done) made the server refuse the whole save.
+  const own = React.useMemo(() => new Set(allNames.flatMap((n) => [n, `${n}_specify`])), [allNames]);
+  const ownOnly = (data) => Object.fromEntries(Object.entries(data || {}).filter(([k]) => own.has(k)));
   const save = useMutation({
-    mutationFn: (data) => api.patch(endpage, { ...data, respID: survey.respID }),
+    mutationFn: (data) => api.patch(endpage, { ...ownOnly(data), respID: survey.respID }),
     onSuccess: (r) => {
       // Issue #142: the API answers a refused save with { status: "error" } (not a thrown error), so check it here: never
       // show "complete" for answers the server did not keep. The answers stay on the screen and the member can try again.
@@ -401,7 +406,7 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   // Save and close (Kunal, 30 Nov 2026): a profile can be left half done. What is answered so far is saved; the points are
   // paid only when the profile is complete (the server pays at 100 %), and the member carries on later where they stopped.
   const draft = useMutation({
-    mutationFn: (data) => api.patch(endpage, { ...data, respID: survey.respID }),
+    mutationFn: (data) => api.patch(endpage, { ...ownOnly(data), respID: survey.respID }),
     onSuccess: (r) => {
       if (r?.status === "error") { ui("error"); setErr(r.message || t("q.saveFailed")); return; }
       qc.invalidateQueries({ queryKey: ["profiles"] });
@@ -414,7 +419,7 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
     const values = form.getValues();
     const data = {};
     Object.entries(values).forEach(([k, v]) => { if (k !== "respID" && filled(v)) data[k] = v; });
-    const out = withHiddenCleared(data);
+    const out = ownOnly(withHiddenCleared(data));
     if (!Object.keys(out).length) { onHub(); return; }
     draft.mutate(out);
   };

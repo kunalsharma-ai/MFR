@@ -246,7 +246,7 @@ router
             async req => {
                 let [message, data] = ["Updated successfully", []]
                 const questions = Object.keys(req.body);
-                await AboutYou.assertCanAnswer(req, questions);
+                await AboutYou.assertCanAnswer(req, AboutYou.withAnswer(req.body, questions));
                 const answers = questions.map(fld => {
                     return {
                         user: req.user._id,
@@ -446,7 +446,9 @@ router
             const answers = req.body;
             const questions = Object.keys(req.body);
             if (!user || !questions || !(questions instanceof Array) || questions.length < 1) throw new Error("Invalid request");
-            await AboutYou.assertCanAnswer(req, questions);
+            // Issue #144: only real answers are checked against the lock; clearing a question (sent empty because the
+            // question above it changed) gives nothing away, so it never blocks the save of an About You profile
+            await AboutYou.assertCanAnswer(req, AboutYou.withAnswer(answers, questions));
             const updatedAnswers = questions.map(fld => {
                 if (!(fld in answers)) return false;
                 return {
