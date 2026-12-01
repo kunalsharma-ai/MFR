@@ -9,6 +9,7 @@ import { articleLd, breadcrumbLd, faqLd } from '../seo/schema.js';
 import { getBlog, relatedBlogs } from '../data/blogs/index.js';
 import { SITE_URL } from '../data/site.js';
 import NotFound from './NotFound.jsx';
+import { AdSlot } from 'mfr-ads';
 
 // Posts renamed in Nov 2026 (the server also answers these with a 301).
 const MOVED = { 'paid-surveys-for-cash-guide': 'paid-surveys-for-rewards-guide', 'earn-money-online-cash-payouts': 'earn-money-online-survey-payouts' };
@@ -87,6 +88,7 @@ export default function BlogPost() {
               <Icon name={copied ? 'check' : 'copy'} size={18} />
             </button>
           </div>
+          <AdSlot id="post.rail" />
         </aside>
 
         <article className="post-body">
@@ -108,6 +110,7 @@ export default function BlogPost() {
                   <Link to="/sign-up" className="btn btn-primary btn-sm">Join free <Icon name="arrow" size={14} /></Link>
                 </aside>
               ) : null}
+              {ci === 1 ? <AdSlot id="post.inarticle" /> : null}
               {ci === 2 ? (
                 <aside className="post-cta-inline alt">
                   <div><strong>Your opinion has value.</strong><span>Consumers and professionals earn rewards — free to join.</span></div>
@@ -124,6 +127,7 @@ export default function BlogPost() {
             <h2>Frequently asked questions</h2>
             <FaqList faqs={post.faqs} />
           </section>
+          <AdSlot id="post.reads" />
         </article>
       </div>
 

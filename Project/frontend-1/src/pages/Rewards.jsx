@@ -7,6 +7,7 @@ import { PAYOUTS } from '../data/site.js';
 import { ClaimMeter, IncentiveStories, InvitationsPhone, RewardExplorer, RewardGalaxy } from '../sections/RewardSections.jsx';
 import { FAQ_REWARDS } from '../data/faqs.js';
 import ProductVoices from '../sections/ProductVoices.jsx';
+import { AdSlot } from 'mfr-ads';
 
 const page = PAGES.rewards;
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'Rewards & Payouts', path: page.path }];
@@ -32,6 +33,7 @@ export default function Rewards() {
       <RewardGalaxy title={<>Seven rewards, <span className="hl-orange">one balance</span></>} />
 
       <RewardExplorer />
+      <AdSlot id="rewards.note" />
 
       <ClaimMeter />
       <InvitationsPhone />
@@ -64,6 +66,7 @@ export default function Rewards() {
         </div>
       </section>
 
+      <AdSlot id="rewards.pair" />
       <ProductVoices kind="rewards" />
       <FaqSplit id="rw-faq" look="gift" title="Rewards questions" sub={<>Compare methods in our blog: <Link to="/blog/survey-rewards-paypal-upi-gift-cards">PayPal vs UPI vs gift cards</Link>.</>} faqs={FAQS} hue="#E5A100" hue2="#FF5E7E" />
       <CtaBand title="Your first reward starts with a free account." variant="sunrise" />

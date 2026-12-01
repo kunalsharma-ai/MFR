@@ -59,7 +59,12 @@ test("redeem: closed by default; when open, checks balance, blocks double spend,
         H.call("POST", "/api/v1/engagement/rewards/redeem", { item: "paypal-15", paypal: "me@example.com" }, m.token),
         H.call("POST", "/api/v1/engagement/rewards/redeem", { item: "paypal-15", paypal: "me@example.com" }, m.token),
     ]);
-    assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+    // exactly one goes through; the other is refused either by the open-request lock (409) or, when the first one
+    // finished before it read the balance, by "not enough points" (422). Which one depends on timing.
+    const [won, lost] = [a, b].sort((x, y) => x.status - y.status);
+    assert.equal(won.status, 200);
+    assert.ok([409, 422].includes(lost.status), `second request refused, got ${lost.status}`);
+    assert.ok(["open_request", "not_enough"].includes(lost.json.code), lost.json.code);
     const ok = a.status === 200 ? a : b;
     assert.equal(ok.json.data.payout.masked, "m•@example.com");
     assert.ok(!JSON.stringify(ok.json).includes("me@example.com"), "full destination never goes back to the browser");

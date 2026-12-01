@@ -20,6 +20,7 @@ import teenRouter from "./api/Teen.js";
 import engagementRouter from "./api/Engagement.js";
 import engagementPublicRouter from "./api/EngagementPublic.js";
 import changesRouter from "./api/Changes.js";
+import adsRouter from "./api/Ads.js";
 
 import { isAuthenticated } from "../utils/index.js";
 import { requireAdmin } from "../utils/access.js";
@@ -78,6 +79,8 @@ router
     .use("/api/v1/content", contentRouter)
     // MADP changed-since feeds (issue #128): members, answers, deletions, rewards, responses. Admin / app token only.
     .use("/api/v1/changes", changesRouter)
+    // ads: what to show (public), counting (public, no personal data), and the ad manager for admins (app/ads)
+    .use("/api/v1/ads", adsRouter)
 
 
 // router

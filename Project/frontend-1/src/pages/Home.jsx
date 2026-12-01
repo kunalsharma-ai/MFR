@@ -15,6 +15,7 @@ import { PrivacyVault, QualityRadar, VerificationScanner } from '../sections/Tru
 import BlogBento from '../sections/BlogBento.jsx';
 import SearchShowcase from '../sections/SearchShowcase.jsx';
 import { CommunityLedger, MemberVoices, SurveyBoard } from '../sections/CommunitySections.jsx';
+import { AdSlot } from 'mfr-ads';
 
 // Each block below the first screen is its own hydration unit, and it is woken up only after the first interaction
 // (or a few idle seconds), see components/HydrateLater.jsx. The HTML is there from the first paint either way.
@@ -38,6 +39,7 @@ export default function Home() {
       <HeroOrbit />
       <Part><InviteMarquee /></Part>
       <Part><CommunityLedger /></Part>
+      <Part><AdSlot id="home.feature" /></Part>
 
       <Part>
       <section className="section wh" aria-labelledby="intro-title">
@@ -81,13 +83,16 @@ export default function Home() {
 
       <Part><AudienceSplit /></Part>
       <Part><JourneyPath /></Part>
+      <Part><AdSlot id="home.family" /></Part>
       <Part><SurveyBoard /></Part>
       <Part><GlobeReach /></Part>
       <Part><JobTitleWaterfall /></Part>
       <Part><InvitationsPhone /></Part>
       <Part><PayoutFan /></Part>
+      <Part><AdSlot id="home.note" /></Part>
       <Part><IncentiveStories /></Part>
       <Part><MemberVoices /></Part>
+      <Part><AdSlot id="home.video" /></Part>
       <Part><QualityRadar /></Part>
       <Part><VerificationScanner /></Part>
       <Part><PrivacyVault /></Part>
