@@ -12,7 +12,12 @@ const H = await start("mfr_issue146");
 test.after(() => H.stop());
 const { Question, Profile } = Models;
 
-const q = (name, type, parent, extra = {}) => Question.create({ name, label: name, type, parent, category: ["b2c"], origin: H.ORIGIN, ...extra });
+// an option question needs options in the bank to be answerable (issue #160): each gets one
+const q = async (name, type, parent, extra = {}) => {
+    const doc = await Question.create({ name, label: name, type, parent, category: ["b2c"], origin: H.ORIGIN, ...extra });
+    if (/select|radio/.test(type)) await Models.Option.create({ question: name, value: "opt", label: "Opt", origin: H.ORIGIN });
+    return doc;
+};
 
 async function points(token) {
     const r = await H.call("GET", "/api/v1/me/points", null, token);

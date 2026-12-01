@@ -443,11 +443,17 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   };
   // Issue #142: a form check that fails at the end (a field another page owns) used to do nothing at all: say which answer
   // needs a look and go back to it instead of leaving the member on a Finish button that does not save.
+  // Issue #160: a field the form registered once (a phone or date question) but now hides could fail that check for good:
+  // the member was sent back to a question they could not see and Finish never saved. Every shown question is already
+  // checked on Next, so when the same field fails again the answers are saved and the server says what is still missing.
+  const failedCheck = React.useRef("");
   const submit = () => form.handleSubmit(
-    (data) => save.mutate(withHiddenCleared(data)),
+    (data) => { failedCheck.current = ""; save.mutate(withHiddenCleared(data)); },
     (errors) => {
       const name = Object.keys(errors || {})[0];
       console.log("profile form check failed", errors);
+      if (name && failedCheck.current === name) { failedCheck.current = ""; form.clearErrors(); save.mutate(withHiddenCleared(form.getValues())); return; }
+      failedCheck.current = name || "";
       ui("error");
       setErr(errors?.[name]?.message || t("q.saveFailed"));
       const at = name ? pages.findIndex((p) => p.slice(1).includes(name)) : -1;
