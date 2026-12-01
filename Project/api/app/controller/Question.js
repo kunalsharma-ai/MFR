@@ -66,11 +66,14 @@ class Question extends CrudController {
         ])
     }
     async list(query = {}, populateFields = null, sort = {}, project = null) {
-        let children = Mutate(await this.children(query))?.pop();
+        let children = Mutate(await this.children(query))?.pop() || {};
         let data = Mutate(await super.list(query, populateFields, sort, project))
         for (let index = 0; index < data.length; index++) {
             const que = data[index];
-            que["children"] = children[que.name];
+            // Issue #157: the list query trims and lower-cases a name (the schema does), the children lookup did not, so a
+            // profile page that names a question with capitals or a space ("Fav_Sport ") found the question but then
+            // failed here, and the profile showed nothing for it
+            que["children"] = children[que.name] || [];
             que["required"] = que.isRequired;
         }
         return data;

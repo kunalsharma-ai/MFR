@@ -57,9 +57,10 @@ const moneyRanges = (list, country) => list.sortRange("asc").map((range) => ({ .
 function normalizeOptions(raw, def, form, countryFb) {
   let list = Array.isArray(raw) ? raw : [];
   if (def.isMoney) {
+    // Issue #157: an income question used to stay hidden when the member's country was not known yet (or a range label
+    // could not be read as money): it is now asked with the ranges as the bank words them
     const country = form.watch("country") || countryFb; // the country chosen at sign-up (from the database)
-    if (!country) return null;
-    list = moneyRanges(list, country);
+    if (country) { try { list = moneyRanges(list, country); } catch (e) { console.warn("income ranges shown as saved", e); } }
   }
   const out = list.map((o) => (typeof o === "string" ? { label: o, value: o } : { label: o.label, value: o.value, isExclusive: o.isExclusive, describeLabel: o.describeLabel ?? "", img: o.img }));
   if (def.type === "multiselect" || def.type === "select") {
@@ -98,7 +99,13 @@ const questionFn = (n) => async () => {
   // "required" made every question optional here, so a member could skip one, see "complete", and the server (which
   // needs every required answer) never counted the profile as complete or paid its points.
   // Issue #149: two copies of one question (saved twice) used to count as none, so the question never showed
-  if (resp.data instanceof Array && resp.data.length >= 1) return withRequired(resp.data.find((q) => q?.name === n) || resp.data[0]);
+  // Issue #157: a page name with other capitals or spaces finds the bank's question; it keeps the page's name here so the
+  // answer goes where the profile looks for it
+  if (resp.data instanceof Array && resp.data.length >= 1) {
+    const tidy = String(n).trim().toLowerCase();
+    const def = resp.data.find((q) => q?.name === n) || resp.data.find((q) => q?.name === tidy) || resp.data[0];
+    return withRequired(def?.name && def.name !== n ? { ...def, name: n } : def);
+  }
   return {};
 };
 const optionFn = (endpoint, name, parentValue, parent) => async () => {
@@ -108,9 +115,17 @@ const optionFn = (endpoint, name, parentValue, parent) => async () => {
     if (extra.optionsFrom) return (await api.get(`/api/v1/option/${extra.optionsFrom}`))?.data ?? []; // e.g. the country list
     return extra.options || [];
   }
-  const method = typeof parent === "undefined" ? "get" : "post";
-  if (![null, undefined, ""].includes(parent) && [null, "", [], undefined].includes(parentValue)) return [];
-  const resp = method === "get" ? await api[method](`/api/v1/${endpoint}/${name}`) : await api[method](`/api/v1/${endpoint}/${name}`, { parentValue });
+  // Issue #159: with no parent value to send (no parent question, or the parent not answered) the options are read with
+  // GET. A follow-up question then keeps only the options that do not depend on the parent's answer (no parentValue):
+  // those are asked whatever the parent says; options tied to a parent answer wait for that answer (POST).
+  const hasParent = ![null, undefined, ""].includes(parent);
+  if (!hasParent || !filled(parentValue)) {
+    const resp = await api.get(`/api/v1/${endpoint}/${name}`);
+    const list = Array.isArray(resp?.data) ? resp.data : resp?.data ?? [];
+    if (!hasParent || endpoint !== "option") return hasParent ? [] : list;
+    return list.filter((o) => !(Array.isArray(o?.parentValue) && o.parentValue.length));
+  }
+  const resp = await api.post(`/api/v1/${endpoint}/${name}`, { parentValue });
   return resp?.data ?? [];
 };
 
@@ -194,9 +209,10 @@ function ReviewRow({ name, answers, onEdit }) {
   }).data;
   const pv = parent ? answers?.[parent] ?? parentSaved : null;
   const optLike = !!def?.name && OPTION_TYPES.includes(def.type);
-  const opts = useQuery({ queryKey: ["option", name, pv, parent], queryFn: optionFn("option", name, pv, parent), enabled: optLike && (!parent || !!pv) }).data;
+  const opts = useQuery({ queryKey: ["option", name, filled(pv) ? pv : null, parent], queryFn: optionFn("option", name, pv, parent), enabled: optLike }).data;
   if (!def?.name || !filled(value)) return null;
-  const shown = def.isMoney && answers?.country && Array.isArray(opts) ? moneyRanges(opts, answers.country) : opts; // income: the member's currency
+  let shown = opts;
+  if (def.isMoney && answers?.country && Array.isArray(opts)) { try { shown = moneyRanges(opts, answers.country); } catch { shown = opts; } } // income: the member's currency
   const labelOf = (v) => { const o = Array.isArray(shown) ? shown.find((x) => (typeof x === "string" ? x : x.value) === v) : null; return o ? (typeof o === "string" ? o : o.label) : String(v); };
   const text = Array.isArray(value) ? value.map(labelOf).join(", ") : def.type === "date" || ISO_DATE.test(String(value)) ? showDate(value) : labelOf(value);
   const locked = isLockedDef(def);
@@ -310,7 +326,8 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
       const parent = def?.parent;
       const pv = parent ? watchOf(parent) : null;
       const kind = def?.name && OPTION_TYPES.includes(def.type) ? "option" : def?.name && isTyped(def.type) ? "validation" : null;
-      return { queryKey: [kind || "none", n, pv, parent], queryFn: optionFn(kind, n, pv, parent), enabled: Boolean(kind) && (!parent || Boolean(pv)) && mode === "q" };
+      // Issue #159: an option question is read even before its parent is answered (its options may not depend on it)
+      return { queryKey: [kind || "none", n, filled(pv) ? pv : null, parent], queryFn: optionFn(kind, n, pv, parent), enabled: Boolean(kind) && (!parent || kind === "option" || filled(pv)) && mode === "q" };
     }),
   });
   const items = list.map((n, i) => {
@@ -322,9 +339,14 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
     else {
       const parent = def.parent; const pv = parent ? watchOf(parent) : null;
       if (OPTION_TYPES.includes(def.type)) {
-        if (parent && !filled(pv)) { status = "hidden"; chain = true; }
-        else if (oq?.isLoading) status = "pending";
-        else { opts = normalizeOptions(oq?.data, def, form, countryFb); status = !opts || (opts.length === 0 && def.type !== "checkbox") ? "hidden" : "visible"; chain = status === "hidden" && Boolean(parent); }
+        // Issue #159: a follow-up whose parent is not answered is asked when it has options that do not depend on it
+        if (oq?.isLoading) status = "pending";
+        else {
+          opts = normalizeOptions(oq?.data, def, form, countryFb);
+          const waitsForParent = Boolean(parent) && !filled(pv) && !(opts && opts.length);
+          status = waitsForParent || !opts || (opts.length === 0 && def.type !== "checkbox") ? "hidden" : "visible";
+          chain = status === "hidden" && Boolean(parent);
+        }
       } else if (isTyped(def.type)) {
         // asked whether or not the database has a validation pattern for it (as the classic survey form does)
         if (parent && !filled(pv)) { status = "hidden"; chain = true; }
