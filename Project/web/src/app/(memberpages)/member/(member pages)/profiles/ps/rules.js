@@ -49,6 +49,34 @@ export const markSeen = (k) => { add('paid', k); add('seen', k); };
 /** completed profiles whose capsule has not been dispensed on the hub yet */
 export const pendingKeys = () => D.profiles.filter((p) => isDone(p) && !isSeen(key(p))).map(key);
 
+/**
+ * Issue #152: the machine must also react when the reward data changes after it is on screen. The Profiles and Rewards
+ * pages draw it with the data they already hold and read /api/v1/me/points again in the background (that call is where a
+ * completed profile is paid), so a profile completed a moment ago often becomes "done" only after the machine mounted.
+ * watchPending(cat, deliver) calls deliver(keys, stopped) with the completed profiles whose capsule was not dispensed yet:
+ * now, and again every time setRewardData / markSeen change the data. One delivery runs at a time; a change that arrives
+ * while one runs is checked again when it ends. Returns the function that stops watching (the machine unmounts).
+ */
+export function watchPending(cat, deliver) {
+  let running = false, again = false, stopped = false;
+  const isStopped = () => stopped;
+  async function check() {
+    if (stopped) return;
+    if (running) { again = true; return; }
+    const keys = pendingKeys(cat);
+    if (!keys.length) return;
+    running = true; again = false;
+    try { await deliver(keys, isStopped); } catch { /* an animation failed: the next change checks again */ }
+    running = false;
+    if (again && !stopped) { again = false; await check(); }
+  }
+  const unsubscribe = subscribeRewards(() => { check(); });
+  const first = check();
+  const stop = () => { stopped = true; unsubscribe(); };
+  stop.ready = first; // for tests: resolves when the first delivery ended
+  return stop;
+}
+
 export const pointsFor = (slug) => Number(D.ptsOf[slug]) || POINTS_PER_PROFILE;
 export const paidPoints = () => Math.max(0, D.total - D.profiles.filter((p) => isDone(p) && !isPaid(key(p))).reduce((n, p) => n + pointsFor(p.s), 0));
 
