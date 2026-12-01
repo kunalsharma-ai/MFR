@@ -14,6 +14,12 @@ export default mongooseModel(
         tokenIssuedAt: { type: Date, default: null },
         tokenIssuedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
         lastUsedAt: { type: Date, default: null },
+        // set when MADP renews the token (utils/appToken.js): the lifetime the owner picked (null: never) and the end
+        tokenLifetimeDays: { type: Number, default: null },
+        tokenExpiresAt: { type: Date, default: null },
+        // after a renew the token before it keeps working until previousTokenEndsAt, so MADP can save the new one
+        previousTokenVersion: { type: Number, default: null },
+        previousTokenEndsAt: { type: Date, default: null },
     },
     [[{ origin: 1, name: 1 }]]
 );
