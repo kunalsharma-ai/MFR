@@ -6,6 +6,7 @@ import { PAGES } from '../data/pages.js';
 import GlobeReach from '../sections/GlobeReach.jsx';
 import { AboutCompass, AboutJourney, AboutManifesto, AboutPrism, BrandFamily, IsoMedals, TwoWorlds, ValueLoop, ValuesDial } from '../sections/AboutStory.jsx';
 import { FAQ_ABOUT } from '../data/faqs.js';
+import { AdSlot } from 'mfr-ads';
 
 // About Us (v3.0 redesign) — the story told visually, one distinct treatment per section (see sections/AboutStory.jsx).
 const page = PAGES.about;
@@ -41,6 +42,8 @@ export default function About() {
       <GlobeReach />
       <BrandFamily />
       <IsoMedals />
+      <AdSlot id="about.note" />
+      <AdSlot id="about.video" />
 
       <FaqSplit id="ab-faq" title="About the company" sub={<>Read <Link to="/about-us/reviews">ratings &amp; reviews</Link>, see <Link to="/how-it-works">how it works</Link> or browse <Link to="/blog">our blogs</Link>.</>} faqs={FAQS} hue="#14C9B5" hue2="#2F6BFF" />
       <CtaBand />

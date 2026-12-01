@@ -5,6 +5,7 @@ import { CtaBand, FaqSplit } from '../components/Common.jsx';
 import { PAGES } from '../data/pages.js';
 import { FlipJourney, NotifyOrbit, ProfileMeter, StepRail, StepStairs, TwoPasses } from '../sections/HowItWorksX.jsx';
 import { FAQ_HOW } from '../data/faqs.js';
+import { AdSlot } from 'mfr-ads';
 
 const page = PAGES.howItWorks;
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'How It Works', path: page.path }];
@@ -58,12 +59,14 @@ export default function HowItWorks() {
       </PageHero>
 
       <FlipJourney />
+      <AdSlot id="how.note" />
 
       <StepRail steps={DEEP} />
 
       <ProfileMeter />
 
       <NotifyOrbit />
+      <AdSlot id="how.feature" />
 
       <TwoPasses />
 
