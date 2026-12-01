@@ -27,6 +27,7 @@ import * as experts from "./experts.js";
 import * as content from "./content.js";
 import * as merge from "./merge.js";
 import * as memberEngagement from "./memberengagement.js";
+import * as token from "./token.js";
 import * as aboutYou from "./aboutyou.js";
 import * as trash from "./trash.js";
 
@@ -217,5 +218,9 @@ router.post("/data-requests/:id/decision", handle((req) => dataRequests.decide(r
 // Reports (step 5): aggregate counts per brand, no personal data
 router.get("/reports", handle(() => ({ reports: reports.NAMES })));
 router.get("/reports/:name", handle((req) => reports.run(req.adminOrigin, req.params.name, req.query)));
+
+// The token MADP calls with: its lifetime, and renewing it (admin.token, utils/appToken.js)
+router.get("/token", handle((req) => token.info(req)));
+router.post("/token/renew", handle((req) => token.renew(req)));
 
 export default router;

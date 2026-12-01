@@ -2,6 +2,7 @@ import API from "./API.js";
 import { verify } from "./token.js";
 import {User as userModel, IntegratedApp} from "../model/index.js"
 import { Mutate } from "./index.js";
+import { versionAccepted } from "./appToken.js";
 import { openSession, refused } from "./adminSession.js";
 import { check as checkMemberSession } from "./memberSession.js";
 export default async function isAuthenticated(req, res, next) {
@@ -44,6 +45,7 @@ export default async function isAuthenticated(req, res, next) {
             req.adminSession = null;
             req.memberSessionId = null;
             req.appClient = app;
+            req.tokenClaims = user;
             req.user = { _id: String(app._id), name: { first: app.name, last: "app" }, fullName: `${app.name} app`, role: "root", isApp: true, origin: app.origin };
             return next();
         }
@@ -65,6 +67,7 @@ export default async function isAuthenticated(req, res, next) {
             const why = refused(req);
             if (why) return res.status(403).json({ status: "error", code: "admin_session", message: why });
         }
+        req.tokenClaims = user;
         req.user = await getUserDetails(user);
         if (!req.user || ["suspended", "banned", "closed", "deleted"].includes(req.user.memberStatus)) {
             return res.status(403).json({
@@ -101,7 +104,7 @@ async function getUserDetails(user) {
 export async function appFor(claims) {
     if (!claims?._id || !claims.app) return null;
     const app = await IntegratedApp.findOne({ _id: claims._id, origin: claims.origin, isDeleted: { $ne: true } }).select("+isActive").lean().catch(() => null);
-    if (!app || app.isActive === false || Number(app.tokenVersion || 0) !== Number(claims.tv)) return null;
+    if (!app || app.isActive === false || !versionAccepted(app, claims.tv)) return null;
     // remember when it was last used (at most once a minute, never blocks the request)
     if (!app.lastUsedAt || Date.now() - new Date(app.lastUsedAt).getTime() > 60000)
         IntegratedApp.updateOne({ _id: app._id }, { $set: { lastUsedAt: new Date() } }).catch(() => {});

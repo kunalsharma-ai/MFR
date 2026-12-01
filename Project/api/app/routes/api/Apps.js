@@ -79,6 +79,11 @@ router
         app.tokenVersion = Number(app.tokenVersion || 0) + 1;
         app.tokenIssuedAt = new Date();
         app.tokenIssuedBy = req.user._id;
+        // a token made here stops every older one at once, also one in its grace time after a renew from MADP
+        app.previousTokenVersion = null;
+        app.previousTokenEndsAt = null;
+        app.tokenLifetimeDays = null;
+        app.tokenExpiresAt = null;
         await app.save();
         // no member session (sid) and no admin-session flag: isAuthenticated checks the app and the version instead
         const token = Token.generate({ _id: String(app._id), app: true, tv: app.tokenVersion, name: app.name, origin: app.origin, role: "root" }, TTL());
