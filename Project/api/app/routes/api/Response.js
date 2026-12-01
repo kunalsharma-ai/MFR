@@ -4,6 +4,7 @@ import { Mutate, expressRoute, expressView, isAuthenticated, fsLogger } from "..
 import { requireMember, requireAdmin } from "../../utils/access.js";
 import { Profile } from "../../model/index.js";
 import { isPrimaryProfile } from "../../member/profilePoints.js";
+import { settleProfiles } from "../../member/profileCredit.js";
 Date.prototype.resetTime = function (type = "start") {
     if (type === "end") {
         this.setHours(23);
@@ -45,11 +46,14 @@ router
                     }
                 }
             }
+            // Issue #150: a profile completed a moment ago is paid before the history is read, so the history, Recent
+            // rewards and the points ledger always list the same completions (settled once per member, never twice)
+            await settleProfiles(req);
             let data = Mutate(await responseController.list({ ...filters, user: req.user._id }, null, { createdAt: -1 }))
-            // Profile surveys (every profile that is not primary, answered from a survey card on the Surveys page) have no
-            // survey response: each paid one is a completed row, so survey history lists it (Kunal, 30 Nov 2026).
-            // The primary profiles (Basic, Educational, Professional, Financial) belong to the Profiles section and are
-            // not surveys, so they are left out. A profile done in the old survey runner already has its own row.
+            // Completed profiles have no survey response: each paid one is a completed row, so survey history lists it.
+            // Profile surveys (answered from a survey card on the Surveys page) since 30 Nov 2026; issue #150 (1 Dec
+            // 2026) asks for every completed profile, so the primary ones (Basic, Educational, Professional,
+            // Financial) are listed too, tagged "primary". A profile done in the old survey runner already has its own row.
             rewardController.request = req;
             const have = new Set(data.map((r) => String(r?.survey?.slug || "").toLowerCase()));
             const primary = new Set((await Profile.find({ origin: req.origin, isDeleted: { $ne: true } }).select("slug isPrimary").lean())
@@ -58,7 +62,7 @@ router
             const profileRows = (await rewardController.mine())
                 .filter((r) => {
                     const slug = String(r.key).replace(/^profile:/, "").toLowerCase();
-                    return r.category === "profile" && !have.has(slug) && !primary.has(slug) && inRange(new Date(r.createdAt));
+                    return r.category === "profile" && !have.has(slug) && inRange(new Date(r.createdAt));
                 })
                 .map((r) => ({
                     _id: r._id,
@@ -67,6 +71,7 @@ router
                     timeline: { start: r.createdAt, end: r.createdAt },
                     status: "complete",
                     source: "profile",
+                    primary: primary.has(String(r.key).replace(/^profile:/, "").toLowerCase()),
                     points: Number(r.points) || 0,
                     loi: null,
                     createdAt: r.createdAt,
