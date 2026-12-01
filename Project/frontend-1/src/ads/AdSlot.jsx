@@ -415,7 +415,7 @@ export function AdAnchor() {
   const [show, setShow] = useState(false);
   const cfg = AD_SETTINGS.anchor;
   const feed = useSyncExternalStore(subscribe, getLive, getLiveServer);
-  const fromFeed = feed && feed.anchor;
+  const fromFeed = feed ? feed.anchor : undefined; // null = switched off in the ad manager; undefined = use config
   const it = fromFeed === null ? null : fromFeed || (usable(CREATIVES[cfg.creative]) ? { key: cfg.creative, ...CREATIVES[cfg.creative] } : null);
   const blocked = !cfg.on || !it || cfg.exclude.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   useEffect(() => {

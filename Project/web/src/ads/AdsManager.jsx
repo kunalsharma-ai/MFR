@@ -247,7 +247,17 @@ function Spaces({ info, reload }) {
   );
 }
 
-function Bars({ rows, k = "impressions" }) {
+// one slot per day of the chosen range (days without data stay empty), so a single day is not one wide block
+function fillDays(rows, from, to) {
+  const by = new Map(rows.map((r) => [r.day, r]));
+  const a = new Date(`${from}T00:00:00Z`), b = new Date(`${to}T00:00:00Z`);
+  if (Number.isNaN(+a) || Number.isNaN(+b) || b < a || (b - a) / 864e5 > 400) return rows;
+  const out = [];
+  for (let d = a; d <= b; d = new Date(+d + 864e5)) { const day = d.toISOString().slice(0, 10); out.push(by.get(day) || { day, impressions: 0, clicks: 0 }); }
+  return out;
+}
+function Bars({ rows: raw, from, to, k = "impressions" }) {
+  const rows = from && to ? fillDays(raw, from, to) : raw;
   const max = Math.max(1, ...rows.map((r) => r[k] || 0));
   return (
     <svg className="am-chart" viewBox={`0 0 ${Math.max(rows.length, 1) * 24} 120`} preserveAspectRatio="none" role="img" aria-label="Impressions per day">
@@ -301,7 +311,7 @@ function Reports() {
       <ul className="am-kpis">
         {[["Impressions", n(t.impressions)], ["Unique views", n(t.unique)], ["Clicks", n(t.clicks)], ["CTR", `${t.ctr || 0}%`], ["Video plays", n(t.plays)], ["Engagement", n(t.engagement)]].map(([l, v]) => <li key={l}><small>{l}</small><b>{v}</b></li>)}
       </ul>
-      <div className="am-card"><h3 className="am-h3">Per day <small>bars = impressions, inner bars = clicks</small></h3><Bars rows={a?.daily || []} /></div>
+      <div className="am-card"><h3 className="am-h3">Per day <small>bars = impressions, inner bars = clicks</small></h3><Bars rows={a?.daily || []} from={from} to={to} /></div>
       <div className="am-grid">
         <Table title="By campaign" firstLabel="Campaign" rows={a?.campaigns || []} first={(r) => <>{r.name}<small>{r.advertiser} · {day(r.startAt) || "—"} → {day(r.endAt) || "open"}{r.status ? ` · ${STATUS[r.status]?.[0] || r.status}` : ""}</small></>} />
         <Table title="By advertiser" firstLabel="Advertiser" rows={a?.advertisers || []} first={(r) => <>{r.advertiser}<small>{r.campaigns} campaign(s)</small></>} />

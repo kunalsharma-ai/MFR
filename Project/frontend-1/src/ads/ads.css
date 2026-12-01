@@ -173,6 +173,8 @@
 .ad-x { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 0; background: #F1F3F9; color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
 .ad-x:hover { background: #E5E9F3; }
 @keyframes adUp { from { opacity: 0; transform: translate(-50%, 24px); } }
+/* while the bar is up, the small "Show & watch" and "Questions?" teaser bubbles step aside so nothing overlaps */
+body.ad-anchor-up .vfab-tease, body.ad-anchor-up .dock-tease { opacity: 0; visibility: hidden; pointer-events: none; }
 @media (max-width: 720px) {
   .ad-anchor { left: 8px; right: 8px; bottom: 8px; width: auto; transform: none; padding: 8px 8px 8px 10px; gap: 10px; animation-name: adUpM; }
   .ad-anchor .ad-cta { padding: 7px 10px; font-size: .8rem; }
