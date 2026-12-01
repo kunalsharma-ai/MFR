@@ -262,7 +262,9 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   const qc = useQueryClient();
   // the profile's pages as the database has them, with the v4.1 questions added where the package puts them
   const extraCat = /minor/.test(String(user?.category || "")) ? "minor" : "b2c";
-  const pages = React.useMemo(() => withAdditions(survey.pages || [], extraCat, survey.slug), [survey.pages, survey.slug, extraCat]);
+  // Issue #162: the question bank keeps names trimmed and in lower case; a page that names one otherwise saved the answer
+  // under a name the server never reads, so the profile never completed
+  const pages = React.useMemo(() => withAdditions((survey.pages || []).map((p) => (Array.isArray(p) ? [p[0], ...p.slice(1).map((n) => String(n ?? "").trim().toLowerCase())] : p)), extraCat, survey.slug), [survey.pages, survey.slug, extraCat]);
   const th = React.useMemo(() => themeOfProfile(survey), [survey]);
   const vars = React.useMemo(() => themeVars(th, false), [th]);
   const wasDone = progressOf(survey).done;
@@ -361,12 +363,16 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   // its answer offers nothing here) loses any old answer, so the questions under it hide too and nothing stale is saved. This
   // runs only once the page's saved answers and its outside parents have loaded, so a slow read never clears an answer.
   const hiddenRef = React.useRef(new Set());
+  // Issue #162: every question the form could not show this member (hidden, no options, waiting for a parent), across the
+  // pages it went through. The save names them (_hidden) so the server does not wait for answers nobody can give.
+  const unseenRef = React.useRef(new Set());
   const settled = mode === "q" && !waiting && !meQ.isFetching && !parentsQ.isFetching && !defQs.some((q) => q.isLoading);
   const chainKey = items.map((x) => `${x.name}:${x.chain ? 1 : 0}`).join(",");
   React.useEffect(() => {
     if (!settled) return;
     items.forEach((x) => {
-      if (x.status === "visible") { hiddenRef.current.delete(x.name); return; }
+      if (x.status === "visible") { unseenRef.current.delete(x.name); hiddenRef.current.delete(x.name); return; }
+      if (x.status === "hidden") unseenRef.current.add(x.name);
       if (!x.chain || x.locked) return;
       hiddenRef.current.add(x.name);
       if (filled(form.getValues(x.name))) { form.setValue(x.name, null); form.setValue(`${x.name}_specify`, null); }
@@ -409,7 +415,17 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   // Issue #146: the save names this profile, and the API answers whether it now counts it as complete (and paid it)
   const saveUrl = survey?.slug ? `${endpage}${endpage.includes("?") ? "&" : "?"}profile=${encodeURIComponent(String(survey.slug).toLowerCase())}` : endpage;
   const save = useMutation({
-    mutationFn: (data) => api.patch(saveUrl, { ...ownOnly(data), respID: survey.respID }),
+    mutationFn: async (data) => {
+      const r = await api.patch(saveUrl, { ...ownOnly(data), respID: survey.respID, _hidden: [...unseenRef.current] });
+      // Issue #162: still incomplete only because of questions this form cannot show (not on its pages, or hidden here):
+      // the server is told so once, and the profile completes when every question shown was answered
+      const missing = Array.isArray(r?.data?.missing) ? r.data.missing : [];
+      if (r?.status !== "error" && r?.data?.complete === false && missing.length && missing.every((n) => !canShow(n))) {
+        const again = await api.patch(saveUrl, { _hidden: missing });
+        if (again && again.status !== "error" && again.data) return again;
+      }
+      return r;
+    },
     onSuccess: (r) => {
       // Issue #142: the API answers a refused save with { status: "error" } (not a thrown error), so check it here: never
       // show "complete" for answers the server did not keep. The answers stay on the screen and the member can try again.
@@ -431,11 +447,13 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
     },
     onError: (e) => { console.log(e); ui("error"); useToast(e); },
   });
+  // a question the form can ask: on one of this profile's pages and not hidden for this member
+  const canShow = (n) => { const k = String(n ?? "").trim().toLowerCase(); return allNames.includes(k) && !unseenRef.current.has(k); };
   const goToMissing = (missing) => {
     ui("error");
     setErr(t("q.stillMissing"));
     const names = Array.isArray(missing) ? missing : [];
-    const name = names.find((n) => pages.some((p) => p.slice(1).includes(n)));
+    const name = names.map((n) => String(n ?? "").trim().toLowerCase()).find(canShow);
     const at = name ? pages.findIndex((p) => p.slice(1).includes(name)) : -1;
     asked.current = new Set();
     setEditOne(null);
