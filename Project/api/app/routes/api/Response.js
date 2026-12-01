@@ -55,7 +55,10 @@ router
             // 2026) asks for every completed profile, so the primary ones (Basic, Educational, Professional,
             // Financial) are listed too, tagged "primary". A profile done in the old survey runner already has its own row.
             rewardController.request = req;
-            const have = new Set(data.map((r) => String(r?.survey?.slug || "").toLowerCase()));
+            // Issue #154: only a COMPLETED response stands for a profile (the ledger's rule): a started or dropped one used to
+            // hide the paid profile from the history, so Activity missed a completion Recent rewards and the points showed
+            const slugOfRow = (r) => String(r?.survey?.slug || "").toLowerCase();
+            const have = new Set(data.filter((r) => r?.status === "complete").map(slugOfRow));
             const primary = new Set((await Profile.find({ origin: req.origin, isDeleted: { $ne: true } }).select("slug isPrimary").lean())
                 .filter(isPrimaryProfile).map((p) => String(p.slug).toLowerCase()));
             const inRange = (d) => !filters.createdAt || (d >= filters.createdAt.$gte && d <= filters.createdAt.$lte);
@@ -77,6 +80,9 @@ router
                     createdAt: r.createdAt,
                     updatedAt: r.createdAt
                 }));
+            // ...and an unfinished response to a profile that is now complete and paid is not listed next to it
+            const done = new Set(profileRows.map((r) => String(r.survey.slug).toLowerCase()));
+            data = data.filter((r) => r?.status === "complete" || !done.has(slugOfRow(r)));
             data = [...profileRows, ...data].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
             return { message, data };
         },

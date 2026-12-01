@@ -10,6 +10,7 @@ import PhoneElement from "@/app/(memberpages)/survey/components/Phone";
 import { typeOf } from "./questionTypes";
 import CheckboxElement from "@/app/(memberpages)/survey/components/Checkbox";
 import { useToast } from "@/hooks";
+import { bumpRewards } from "@/hooks/useRewardsRefresh";
 import { useI18n } from "./i18n.js";
 import { themeOfProfile, progressOf, questionCount } from "./PsHub.jsx";
 import { themeVars } from "./themes.js";
@@ -393,6 +394,10 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
       if (!r || r.status === "error") { ui("error"); setErr(r?.message || t("q.saveFailed")); return; }
       qc.invalidateQueries({ queryKey: ["profiles"] });
       qc.invalidateQueries({ queryKey: ["answers-all", survey.slug] });
+      // Issue #154: the save settled the profile on the server (points + Quality Score). Every screen that shows them
+      // (Reward points, Recent rewards, Activity, survey history, the Prize Machine) reads them again now, once.
+      qc.invalidateQueries({ queryKey: ["ps-points"] });
+      bumpRewards();
       // Issue #146: the server still counts the profile as incomplete (so it paid nothing): no "complete" pop-up. Take the
       // member to the first question it still needs instead.
       const incomplete = !editOne && r.data?.complete === false;
@@ -435,6 +440,8 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
       if (r?.status === "error") { ui("error"); setErr(r.message || t("q.saveFailed")); return; }
       qc.invalidateQueries({ queryKey: ["profiles"] });
       qc.invalidateQueries({ queryKey: ["answers-all", survey.slug] });
+      // a draft that answers the last open question completes the profile as well (issue #154: same refresh as Finish)
+      if (r?.data?.paid || r?.data?.quality) { qc.invalidateQueries({ queryKey: ["ps-points"] }); bumpRewards(); }
       Promise.resolve(onSaved?.()).catch((e) => console.log(e)).finally(() => onHub());
     },
     onError: (e) => { console.log(e); ui("error"); setErr(t("q.saveFailed")); },

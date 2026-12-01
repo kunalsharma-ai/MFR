@@ -6,7 +6,7 @@ import React from "react";
 import Link from "next/link";
 import { api, loadData } from "@/util";
 import { useQuery, useMember } from "@/Context";
-import useProfileGate, { syncSurveyRewards } from "@/hooks/useProfileGate";
+import useProfileGate from "@/hooks/useProfileGate";
 import { bumpRewards } from "@/hooks/useRewardsRefresh";
 import { useParentStatus } from "@/app/(memberpages)/member/hub/v9/parentStore";
 import "./status.css";
@@ -44,7 +44,8 @@ export default function SurveyStatusPage() {
         setState({ loading: false, type: d.status, points: Number(d.points) || 0 });
         // issue #108: the survey's end is saved, so Activity, the balance and the survey counts read it again now
         bumpRewards();
-        if (d.status === "complete" && userRef.current?._id) syncSurveyRewards(userRef.current);
+        // Issue #154: the API settled the completion (points + Quality Score) when it saved it; read the new score
+        if (d.status === "complete") userRef.current?.Reload?.();
       },
       () => setState((s) => ({ ...s, loading: false })),
     );
