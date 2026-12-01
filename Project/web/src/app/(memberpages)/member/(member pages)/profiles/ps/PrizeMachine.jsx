@@ -5,7 +5,7 @@ import { reward, tap } from './sound.js';
 import { reducedMotion } from './fx.js';
 import Capsule, { capsuleColors } from './Capsule.jsx';
 import LedCount from './LedCount.jsx';
-import { catProfiles, isDone, isSeen, isPaid, markSeen, markPaid, pKey, pendingKeys, paidPoints, pointsFor, rankOf, fmtUsd, RANK_KEYS, POINTS_PER_PROFILE, POINTS_PER_USD, subscribeRewards, rewardsVersion } from './rules.js';
+import { catProfiles, isDone, isSeen, isPaid, markSeen, markPaid, pKey, pendingKeys, paidPoints, pointsFor, rankOf, fmtUsd, RANK_KEYS, POINTS_PER_PROFILE, POINTS_PER_USD, subscribeRewards, rewardsVersion, watchPending } from './rules.js';
 import { path, sparkle, floatText, flyToPoints, bump, wait } from './rfx.js';
 import { ensureRewardStyles } from './rstyles.js';
 import { IArrow, ILock } from './Icons.jsx';
@@ -66,10 +66,13 @@ const rot = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)
 // cash={false} (teen members): no money wording anywhere on the machine, only points
 export default function PrizeMachine({ cat, onOpen, isLocked = () => false, skin = 'globe', cash = true }) {
   const { t, lang } = useI18n();
-  useSyncExternalStore(subscribeRewards, rewardsVersion, rewardsVersion);
-  const ps = useMemo(() => catProfiles(cat), [cat]);
+  const ver = useSyncExternalStore(subscribeRewards, rewardsVersion, rewardsVersion);
+  const ps = useMemo(() => catProfiles(cat), [cat, ver]); // eslint-disable-line react-hooks/exhaustive-deps
   const [shown, setShown] = useState(() => new Set(ps.filter((p) => isDone(p) && isSeen(pKey(p))).map((p) => p.s)));
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyState] = useState(false);
+  const busyRef = useRef(false), shownRef = useRef(shown), live = useRef(null);
+  const setBusy = (b) => { busyRef.current = b; setBusyState(b); };
+  shownRef.current = shown;
   const [fly, setFly] = useState(null);            // { slug, open } capsule travelling through the machine
   const [pick, setPick] = useState(null);          // lucky-pick result
   const [sign, setSign] = useState('');            // rank-up text on the marquee sign
@@ -162,27 +165,34 @@ export default function PrizeMachine({ cat, onOpen, isLocked = () => false, skin
   }
 
   /* ---------- delivery: newly completed profiles dispense their capsules ---------- */
+  // Issue #152: not only when the machine first shows. The page reads the points again in the background (that is where a
+  // completed profile is paid), so a profile can become complete while the machine is already on screen: watchPending
+  // runs the delivery again whenever the reward data changes. `live` always holds this render's helpers, because the
+  // delivery outlives the render that started it.
+  live.current = { dispense, flyToSlot, spots, ps };
   useEffect(() => {
-    const keys = pendingKeys(cat);
-    if (!keys.length) {
-      if (location.hash === '#rewards') setTimeout(() => root.current?.scrollIntoView({ block: 'start' }), 300);
-      return undefined;
-    }
-    let alive = true;
-    (async () => {
+    if (!pendingKeys(cat).length && location.hash === '#rewards') setTimeout(() => root.current?.scrollIntoView({ block: 'start' }), 300);
+    return watchPending(cat, async (keys, stopped) => {
+      const alive = () => !stopped();
+      while (busyRef.current && alive()) await wait(250); // a lucky pick is still running
+      if (!alive()) return;
       setBusy(true);
       await wait(200);
       root.current?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
       await wait(reducedMotion() ? 50 : 800);
-      let have = new Set(ps.filter((p) => isDone(p) && isSeen(pKey(p))).map((p) => p.s));
+      const { ps } = live.current;
+      // the capsules already out (shown) plus the completed ones dispensed before, so none is dispensed twice
+      let have = new Set([...shownRef.current, ...ps.filter((p) => isDone(p) && isSeen(pKey(p))).map((p) => p.s)]);
       for (const [i, key] of keys.entries()) {
-        if (!alive) return;
+        if (!alive()) { setBusy(false); setFly(null); return; }
+        const { dispense, flyToSlot, spots } = live.current;
+        const inGlobeIndex = (slug) => ps.filter((p) => !have.has(p.s)).findIndex((p) => p.s === slug);
         const slug = key.split(':')[1], before = rankOf(have.size, ps.length).i;
+        const from = spots[inGlobeIndex(slug)] || [G.cx, G.cy];
         have = new Set(have).add(slug);
         if (i >= 3 || reducedMotion()) { setShown(new Set(have)); markSeen(key); continue; }
-        const from = spots[inGlobeIndex(slug)] || [G.cx, G.cy];
         const tray = await dispense(slug, from);
-        if (!alive) return;
+        if (!alive()) { setBusy(false); setFly(null); return; }
         if (!isPaid(key)) {
           const landed = await flyToPoints(tray, t('rw.plus', { n: nf.format(pointsFor(slug)) }), [tray.c.a1, tray.c.a2], root.current?.querySelector('.pm-led'));
           markPaid(key);
@@ -197,17 +207,23 @@ export default function PrizeMachine({ cat, onOpen, isLocked = () => false, skin
         }
         await wait(200);
       }
-      if (!alive) return;
+      if (!alive()) return;
       setBusy(false);
       const sr = document.getElementById('rw-live');
       if (sr) sr.textContent = t(cash ? 'rw.boardAria' : 'rw.boardAriaPts', { rank: t(RANK_KEYS[rankOf(have.size, ps.length).i]), pts: nf.format(paidPoints()), usd: fmtUsd(paidPoints(), lang), n: nf.format(have.size), total: nf.format(ps.length) });
-    })();
-    return () => { alive = false; };
+    });
   }, [cat]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // a capsule another screen already dispensed (seen) while this machine was on screen goes straight to the collection
+  useEffect(() => {
+    if (busyRef.current) return;
+    const got = ps.filter((p) => isDone(p) && isSeen(pKey(p)) && !shownRef.current.has(p.s)).map((p) => p.s);
+    if (got.length) setShown(new Set([...shownRef.current, ...got]));
+  }, [ver]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- lucky pick: the machine chooses the next profile ---------- */
   async function lucky() {
-    if (busy || !openTodo.length) return;
+    if (busyRef.current || !openTodo.length) return;
     setBusy(true); setPick(null);
     const cand = openTodo[Math.floor(Math.random() * openTodo.length)];
     await dispense(cand.s, spots[inGlobeIndex(cand.s)] || [G.cx, G.cy]);

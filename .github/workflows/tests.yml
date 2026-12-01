@@ -72,4 +72,5 @@ jobs:
           cache: npm
           cache-dependency-path: Project/web/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - run: npm test
       - run: npm run build
