@@ -57,9 +57,10 @@ const moneyRanges = (list, country) => list.sortRange("asc").map((range) => ({ .
 function normalizeOptions(raw, def, form, countryFb) {
   let list = Array.isArray(raw) ? raw : [];
   if (def.isMoney) {
+    // Issue #157: an income question used to stay hidden when the member's country was not known yet (or a range label
+    // could not be read as money): it is now asked with the ranges as the bank words them
     const country = form.watch("country") || countryFb; // the country chosen at sign-up (from the database)
-    if (!country) return null;
-    list = moneyRanges(list, country);
+    if (country) { try { list = moneyRanges(list, country); } catch (e) { console.warn("income ranges shown as saved", e); } }
   }
   const out = list.map((o) => (typeof o === "string" ? { label: o, value: o } : { label: o.label, value: o.value, isExclusive: o.isExclusive, describeLabel: o.describeLabel ?? "", img: o.img }));
   if (def.type === "multiselect" || def.type === "select") {
@@ -98,7 +99,13 @@ const questionFn = (n) => async () => {
   // "required" made every question optional here, so a member could skip one, see "complete", and the server (which
   // needs every required answer) never counted the profile as complete or paid its points.
   // Issue #149: two copies of one question (saved twice) used to count as none, so the question never showed
-  if (resp.data instanceof Array && resp.data.length >= 1) return withRequired(resp.data.find((q) => q?.name === n) || resp.data[0]);
+  // Issue #157: a page name with other capitals or spaces finds the bank's question; it keeps the page's name here so the
+  // answer goes where the profile looks for it
+  if (resp.data instanceof Array && resp.data.length >= 1) {
+    const tidy = String(n).trim().toLowerCase();
+    const def = resp.data.find((q) => q?.name === n) || resp.data.find((q) => q?.name === tidy) || resp.data[0];
+    return withRequired(def?.name && def.name !== n ? { ...def, name: n } : def);
+  }
   return {};
 };
 const optionFn = (endpoint, name, parentValue, parent) => async () => {
@@ -196,7 +203,8 @@ function ReviewRow({ name, answers, onEdit }) {
   const optLike = !!def?.name && OPTION_TYPES.includes(def.type);
   const opts = useQuery({ queryKey: ["option", name, pv, parent], queryFn: optionFn("option", name, pv, parent), enabled: optLike && (!parent || !!pv) }).data;
   if (!def?.name || !filled(value)) return null;
-  const shown = def.isMoney && answers?.country && Array.isArray(opts) ? moneyRanges(opts, answers.country) : opts; // income: the member's currency
+  let shown = opts;
+  if (def.isMoney && answers?.country && Array.isArray(opts)) { try { shown = moneyRanges(opts, answers.country); } catch { shown = opts; } } // income: the member's currency
   const labelOf = (v) => { const o = Array.isArray(shown) ? shown.find((x) => (typeof x === "string" ? x : x.value) === v) : null; return o ? (typeof o === "string" ? o : o.label) : String(v); };
   const text = Array.isArray(value) ? value.map(labelOf).join(", ") : def.type === "date" || ISO_DATE.test(String(value)) ? showDate(value) : labelOf(value);
   const locked = isLockedDef(def);

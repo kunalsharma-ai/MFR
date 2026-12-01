@@ -256,6 +256,9 @@ router
                     }
                 })
                 await answerController.save(answers)
+                // Issue #156: answers saved from Settings or My Account can finish a profile too: the same completion
+                // step as the profile form (paid once, Quality Score once), so Reward points move at once
+                data = await settleCompletion(req)
                 return { message, data }
             },
             answerController
