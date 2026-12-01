@@ -141,7 +141,8 @@ test("points: primary profiles 50; other profiles 70 from 15 questions, else 50;
     assert.equal(list.find((p) => p.slug === "shopping").points, 50);
 });
 
-test("survey history: completed profile surveys are listed, the primary profiles are not", async () => {
+// Issue #150 (1 Dec 2026): every completed profile is listed; the primary ones are tagged primary (shown as "Profile")
+test("survey history: completed profile surveys and primary profiles are listed, primaries tagged", async () => {
     const m = await member();
     await call("PATCH", "/api/v1/me/profile", { "q-basic": "x", "q-educational": "x" }, m.token);
     await call("PATCH", "/api/v1/me/profile", { "q-alpha": "x" }, m.token);
@@ -150,7 +151,10 @@ test("survey history: completed profile surveys are listed, the primary profiles
     const r = await call("POST", "/api/v1/response", { status: { $nin: ["invited"] }, dateRange: [today, today] }, m.token);
     assert.equal(r.json.status, "success", JSON.stringify(r.json));
     const rows = r.json.data.filter((x) => x.source === "profile");
-    assert.deepEqual(rows.map((x) => x.survey.slug), ["alpha"]);
-    assert.equal(rows[0].status, "complete");
-    assert.equal(rows[0].points, 50);
+    assert.deepEqual(rows.map((x) => x.survey.slug).sort(), ["alpha", "basic", "educational"]);
+    const alpha = rows.find((x) => x.survey.slug === "alpha");
+    assert.equal(alpha.status, "complete");
+    assert.equal(alpha.points, 50);
+    assert.equal(alpha.primary, false);
+    assert.ok(rows.filter((x) => x.survey.slug !== "alpha").every((x) => x.primary === true));
 });
