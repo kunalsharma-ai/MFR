@@ -22,6 +22,9 @@ export default mongooseModel(
         },
         // the items (completed profiles, surveys) that already added their +1 to the score (member/profileCredit.js)
         qualityCredited: { type: [String], default: undefined, select: false },
+        // Issue #162: profile questions the member's form could not show (no options, hidden), keyed "<slug>:<question>".
+        // Profile completion does not wait for them; a real answer to one still counts.
+        profileNA: { type: [String], default: undefined, select: false },
         category: {
             type: String,
             required: [true, "Please select your category"],

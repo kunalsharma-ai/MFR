@@ -39,6 +39,7 @@ Date.prototype.resetTime = function (type = "start") {
 import { Redemption, User, AdminSession } from "../../model/index.js";
 import mongoose from "mongoose";
 import { termsFor } from "../../member/terms.js";
+import { markHidden } from "../../member/profileHidden.js";
 import { settleProfiles, settleCompletion, DEFAULT_PROFILE_POINTS } from "../../member/profileCredit.js";
 import { withRequest } from "../../utils/requestContext.js";
 import * as Sessions from "../../utils/memberSession.js";
@@ -447,9 +448,11 @@ router
         async req => {
             const user = req.user;
             // const { questions, answers } = req.body;
-            const answers = req.body;
-            const questions = Object.keys(req.body);
-            if (!user || !questions || !(questions instanceof Array) || questions.length < 1) throw new Error("Invalid request");
+            // Issue #162: "_hidden" names the questions of this profile the member's form could not show; it is not an answer
+            const { _hidden, ...answers } = req.body || {};
+            const questions = Object.keys(answers);
+            const slug = String(req.query?.profile || "").trim().toLowerCase().slice(0, 80);
+            if (!user || !questions || !(questions instanceof Array) || (questions.length < 1 && !(slug && Array.isArray(_hidden)))) throw new Error("Invalid request");
             // Issue #144: only real answers are checked against the lock; clearing a question (sent empty because the
             // question above it changed) gives nothing away, so it never blocks the save of an About You profile
             await AboutYou.assertCanAnswer(req, AboutYou.withAnswer(answers, questions));
@@ -461,14 +464,14 @@ router
                     answer: answers[fld]
                 }
             }).filter(q => Boolean(q))
-            await answerController.save(updatedAnswers)
+            if (updatedAnswers.length) await answerController.save(updatedAnswers)
+            if (slug && Array.isArray(_hidden) && _hidden.length) await markHidden(req, slug, _hidden, answers);
             // Issue #106: a profile completed by these answers is paid (and adds its Quality Score point) right now,
             // so the header and the Rewards page show the new points on their next read
             // Issue #154: the same completion step as a finished survey; the answer carries the new totals too
             const data = await settleCompletion(req);
             // Issue #146: the profile form names its profile (?profile=<slug>) and learns whether the server counts it as
             // complete (only then are its points paid) and, if not, which questions still need an answer
-            const slug = String(req.query?.profile || "").trim().toLowerCase().slice(0, 80);
             if (slug) {
                 const [status, missing] = await withRequest(req, async () => {
                     profileController.request = req;

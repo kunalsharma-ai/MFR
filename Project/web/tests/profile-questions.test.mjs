@@ -34,3 +34,10 @@ test("#159 options are read with GET when there is no parent value, keeping pare
   assert.deepEqual(calls.map((c) => c[0]), ["get", "get", "get", "post"]);
   assert.deepEqual(calls[3][2], { parentValue: "yes" });
 });
+
+test("#162 the save names the questions the form could not show, and retries once when only those are missing", () => {
+  assert.match(flow, /_hidden: \[\.\.\.unseenRef\.current\]/);
+  assert.match(flow, /missing\.every\(\(n\) => !canShow\(n\)\)/);
+  assert.match(flow, /api\.patch\(saveUrl, \{ _hidden: missing \}\)/);
+  assert.match(flow, /trim\(\)\.toLowerCase\(\)\)\]/, "page names follow the bank's lower-case names");
+});

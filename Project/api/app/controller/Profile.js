@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { CrudController } from "../utils/index.js";
 import { Profile as profileModel } from "../model/index.js";
 
@@ -24,6 +25,7 @@ class ProfileController extends CrudController {
     const userID = this?.request?.user?._id?.toString();
     // One database holds every brand: profiles, questions and answers are read for this brand only.
     const origin = this?.request?.origin;
+    const memberOid = mongoose.isValidObjectId(userID) ? new mongoose.Types.ObjectId(userID) : null;
     return [
 
       {
@@ -34,6 +36,22 @@ class ProfileController extends CrudController {
         }
       },
 
+      // Issue #162: the questions this member's form could not show for this profile ("<slug>:<question>" marks)
+      {
+        $lookup: {
+          from: "User",
+          pipeline: [
+            { $match: { _id: memberOid } },
+            { $project: { _id: 0, profileNA: 1 } }
+          ],
+          as: "memberDoc"
+        }
+      },
+      {
+        $addFields: {
+          naMarks: { $ifNull: [{ $arrayElemAt: ["$memberDoc.profileNA", 0] }, []] }
+        }
+      },
       {
         $addFields: {
           questionNames: {
@@ -185,7 +203,8 @@ class ProfileController extends CrudController {
             $and: [
               "$isApplicable",
               { $or: [{ $ne: ["$questions.isRequired", false] }, "$hasValue"] },
-              { $or: ["$answerable", "$hasValue"] }
+              { $or: ["$answerable", "$hasValue"] },
+              { $or: [{ $not: [{ $in: [{ $concat: ["$slug", ":", "$questions.name"] }, "$naMarks"] }] }, "$hasValue"] }
             ]
           }
         }
