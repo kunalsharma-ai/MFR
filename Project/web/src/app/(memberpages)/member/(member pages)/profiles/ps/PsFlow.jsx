@@ -374,7 +374,10 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   // ---- saving (Survey.jsx)
   const save = useMutation({
     mutationFn: (data) => api.patch(endpage, { ...data, respID: survey.respID }),
-    onSuccess: () => {
+    onSuccess: (r) => {
+      // Issue #142: the API answers a refused save with { status: "error" } (not a thrown error), so check it here: never
+      // show "complete" for answers the server did not keep. The answers stay on the screen and the member can try again.
+      if (!r || r.status === "error") { ui("error"); setErr(r?.message || t("q.saveFailed")); return; }
       qc.invalidateQueries({ queryKey: ["profiles"] });
       qc.invalidateQueries({ queryKey: ["answers-all", survey.slug] });
       // the API has just paid the profile's points: refresh the Prize Machine / balance before the pop-up shows them
@@ -382,7 +385,19 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
     },
     onError: (e) => { console.log(e); ui("error"); useToast(e); },
   });
-  const submit = () => form.handleSubmit((data) => save.mutate(withHiddenCleared(data)))();
+  // Issue #142: a form check that fails at the end (a field another page owns) used to do nothing at all: say which answer
+  // needs a look and go back to it instead of leaving the member on a Finish button that does not save.
+  const submit = () => form.handleSubmit(
+    (data) => save.mutate(withHiddenCleared(data)),
+    (errors) => {
+      const name = Object.keys(errors || {})[0];
+      console.log("profile form check failed", errors);
+      ui("error");
+      setErr(errors?.[name]?.message || t("q.saveFailed"));
+      const at = name ? pages.findIndex((p) => p.slice(1).includes(name)) : -1;
+      if (at >= 0) { setPageIdx(at); setCurName(name); setDir(-1); setMode("q"); setErr(errors?.[name]?.message || t("q.saveFailed")); }
+    },
+  )();
   // Save and close (Kunal, 30 Nov 2026): a profile can be left half done. What is answered so far is saved; the points are
   // paid only when the profile is complete (the server pays at 100 %), and the member carries on later where they stopped.
   const draft = useMutation({
