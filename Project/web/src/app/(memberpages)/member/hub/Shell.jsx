@@ -22,6 +22,7 @@ import { fmt } from "./data";
 import { useHub, useRise } from "./store";
 import { play } from "./sound";
 import { helpForSection } from "./help/content";
+import { useSurveyDesk } from "./surveys.jsx";
 import "./hub.css";
 import "./hub-sections.css";
 import "./hub-identity.css";
@@ -463,9 +464,10 @@ function Header({ hub, prefs, onMenu, section, navOpen }) {
   );
 }
 
-function navBadge(key, hub, alerts) {
-  if (key === "profile" && hub.completion && hub.completion.remaining.length) return { n: hub.completion.remaining.length, tip: "nav.bProfile" };
-  if (key === "surveys" && hub.open) return { n: hub.open, tip: "nav.bSurveys" };
+// Issue #147: no count next to My Profile; next to Surveys, the surveys available to the member: the same "Open now"
+// number the Surveys page shows (open survey invitations + the topic profiles shown there as survey cards).
+function navBadge(key, hub, alerts, surveys) {
+  if (key === "surveys" && surveys) return { n: surveys, tip: "nav.bSurveysOpen" };
   if (key === "messages" && alerts) return { n: alerts, tip: "nav.bMessages" };
   return null;
 }
@@ -564,7 +566,7 @@ function useDrawer() {
 
 // The fixed left menu: it never moves while the page scrolls (only the main content does). Below 1000px it becomes
 // a drawer opened from the header menu button.
-function SideNav({ pathname, open, onClose, hub, alerts, rail, onRail }) {
+function SideNav({ pathname, open, onClose, hub, alerts, surveys, rail, onRail }) {
   const { type } = hub;
   const drawer = useDrawer();
   const ref = React.useRef(null);
@@ -584,7 +586,7 @@ function SideNav({ pathname, open, onClose, hub, alerts, rail, onRail }) {
         <Link href="/member/surveys" className="hn-new" onClick={() => { play("tap"); onClose(); }}>
           <span className="hn-new-ic" aria-hidden="true"><Icon name="surveys" size={18} /></span>
           <span className="hn-tx"><b>{t("v8.nav.find")}</b></span>
-          {hub.open ? <span className="hn-badge">{hub.open > 99 ? "99+" : hub.open}</span> : null}
+          {surveys ? <span className="hn-badge" aria-label={t("nav.bSurveysOpen", { n: surveys })}>{surveys > 99 ? "99+" : surveys}</span> : null}
         </Link>
         <div className="hn-scroll">
           {NAV.map((g) => (
@@ -593,7 +595,7 @@ function SideNav({ pathname, open, onClose, hub, alerts, rail, onRail }) {
               <ul>
                 {g.items.map((it) => {
                   const on = isOn(pathname, it);
-                  const b = navBadge(it.key, hub, alerts);
+                  const b = navBadge(it.key, hub, alerts, surveys);
                   return (
                     <li key={it.key}>
                       <Link href={it.href} title={rail ? t(it.label) : undefined} className={`hn-link s-${it.key} t${it.tone} ${on ? "is-on" : ""}`} aria-current={on ? "page" : undefined} onClick={() => { play("tap"); onClose(); }}>
@@ -619,6 +621,8 @@ export default function HubShell({ children }) {
   const prefs = usePrefs();
   const hub = useHub();
   const alerts = useAlerts();
+  const desk = useSurveyDesk(); // issue #147: the sidebar counts the surveys the Surveys page lists
+  const openSurveys = desk.loading ? 0 : desk.openRows.length;
   const { type } = hub;
   const [navOpen, setNavOpen] = React.useState(false);
   const [rail, setRail] = React.useState(false);
@@ -668,7 +672,7 @@ export default function HubShell({ children }) {
       <Header hub={hub} prefs={prefs} section={section} navOpen={navOpen} onMenu={() => setNavOpen(true)} />
       <Celebrate hub={hub} />
       <AllPrimaryDone hub={hub} />
-      <SideNav pathname={pathname} open={navOpen} onClose={() => setNavOpen(false)} hub={hub} alerts={nAlerts} rail={rail} onRail={toggleRail} />
+      <SideNav pathname={pathname} open={navOpen} onClose={() => setNavOpen(false)} hub={hub} alerts={nAlerts} surveys={openSurveys} rail={rail} onRail={toggleRail} />
       <div className="hub-body">
         <main id="hub-main" className="hub-main" tabIndex={-1}>
           {children}

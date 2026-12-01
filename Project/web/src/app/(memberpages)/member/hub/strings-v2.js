@@ -24,6 +24,7 @@ export const v2 = {
   "nav.bProfile": "Profile",
   "nav.bServices": "Services",
   "nav.bSurveys": "Surveys",
+  "nav.bSurveysOpen": "{n} surveys available",
   "nav.bMessages": "Inbox",
 
   // header

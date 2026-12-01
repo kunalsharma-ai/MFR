@@ -49,6 +49,7 @@ export default {
   "q.saveClose": "Save and close",
   "q.saveCloseNote": "Your answers are kept. You get the points when the profile is complete.",
   "q.saveFailed": "We couldn't save your answers. Please try again.",
+  "q.stillMissing": "Almost there! A few questions still need an answer before this profile is complete and its points are added.",
   "q.back": "Back",
   "q.next": "Continue",
   "q.update": "Update",
