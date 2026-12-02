@@ -40,7 +40,7 @@ import { Redemption, User, AdminSession } from "../../model/index.js";
 import mongoose from "mongoose";
 import { termsFor } from "../../member/terms.js";
 import { markHidden } from "../../member/profileHidden.js";
-import { settleProfiles, settleCompletion, DEFAULT_PROFILE_POINTS } from "../../member/profileCredit.js";
+import { settleProfiles, settleCompletion, explainProfiles, DEFAULT_PROFILE_POINTS } from "../../member/profileCredit.js";
 import { withRequest } from "../../utils/requestContext.js";
 import * as Sessions from "../../utils/memberSession.js";
 import * as Marketing from "../../engagement/marketing.js";
@@ -178,6 +178,11 @@ router
     .get("/about-you", expressRoute(
         async req => ({ message: "", data: AboutYou.publicView(await AboutYou.aboutYouState(req)) }),
         profileController
+    ))
+    // Issue #172: per profile, how complete the server counts it, what it still waits for and whether it was paid
+    .get("/profile-status", expressRoute(
+        async req => ({ message: "", data: await explainProfiles(req) }),
+        userController
     ))
     .get("/points",
         expressRoute(
