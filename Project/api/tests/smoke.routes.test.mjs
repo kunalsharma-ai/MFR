@@ -12,7 +12,7 @@ test.after(() => H.stop());
 test("#95 GET /api/v1/version reports the deployed build", async () => {
     const r = await H.call("GET", "/api/v1/version");
     assert.equal(r.status, 200);
-    assert.deepEqual(r.json.data, { commit: "abc1234", builtAt: "2026-11-27T00:00:00Z" });
+    assert.deepEqual({ commit: r.json.data.commit, builtAt: r.json.data.builtAt }, { commit: "abc1234", builtAt: "2026-11-27T00:00:00Z" });
 });
 
 test("security headers are on API replies", async () => {

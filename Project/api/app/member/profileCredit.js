@@ -43,7 +43,8 @@ async function payProfiles(uid, origin, done, actor, category = "") {
     const keys = done.map((s) => `profile:${s}`);
     const [have, responses, profiles] = await Promise.all([
         Reward.find({ user: uid, origin, key: { $in: keys } }).select("key").lean(),
-        Response.find({ user: uid, origin, status: "complete", "survey.slug": { $in: done } }).select("survey.slug").lean(),
+        // Issue #172: only a response that carried points pays the profile instead; one with 0 points left it unpaid
+        Response.find({ user: uid, origin, status: "complete", "survey.slug": { $in: done }, points: { $gt: 0 } }).select("survey.slug").lean(),
         Profile.find({ slug: { $in: done }, origin, isDeleted: { $ne: true } }).select("slug name points pages isPrimary category").lean(),
     ]);
     const paid = new Set(have.map((r) => r.key));
@@ -193,6 +194,45 @@ export async function settleCompletion(req) {
         out.qualityScore = u?.qualityScore ?? null;
     } catch (e) {
         console.error("completion summary failed:", e.message);
+    }
+    return out;
+}
+
+// Issue #172: why a profile is or is not paid, for the signed-in member (GET /api/v1/me/profile-status). QA kept seeing
+// "quality went up, points did not" without a way to tell which step stopped. One row per profile of the member's own
+// segment: how complete the server counts it, the questions it still waits for, and whether (and how) it was paid.
+export async function explainProfiles(req) {
+    if (!req?.user?._id || !req.origin) return [];
+    await settleProfiles(req, { force: true });
+    if (!req.user.category) {
+        const u = await User.findOne({ _id: req.user._id, origin: req.origin }).select("category").lean();
+        if (u?.category) req.user = { ...req.user, category: u.category };
+    }
+    const category = slugOf(req.user.category);
+    const uid = oid(req.user._id);
+    const [profiles, status, rewards, responses] = await Promise.all([
+        Profile.find({ origin: req.origin, isActive: true, isDeleted: { $ne: true }, ...(category ? { category } : {}) }).select("slug name points pages isPrimary sortOrder").sort({ sortOrder: 1, _id: 1 }).lean(),
+        withRequest(req, async () => { profileController.request = req; return profileController.status(); }),
+        Reward.find({ user: uid, origin: req.origin, category: "profile" }).select("key points isActive isDeleted createdAt").lean(),
+        Response.find({ user: uid, origin: req.origin, status: "complete" }).select("survey.slug points").lean(),
+    ]);
+    const map = status && !Array.isArray(status) ? status : {};
+    const out = [];
+    for (const p of profiles) {
+        const slug = slugOf(p.slug);
+        const completion = Number(map[p.slug] ?? map[slug]) || 0;
+        const reward = rewards.find((r) => r.key === `profile:${slug}`);
+        const resp = responses.find((r) => slugOf(r?.survey?.slug) === slug);
+        const missing = completion >= 100 ? [] : await withRequest(req, async () => { profileController.request = req; return profileController.missing(slug); });
+        let paid = "no";
+        if (reward && reward.isActive !== false && reward.isDeleted !== true) paid = "profile";
+        else if (reward) paid = "payment switched off or deleted";
+        else if (resp && Number(resp.points) > 0) paid = "survey response";
+        out.push({
+            slug, name: p.name, completion, missing,
+            points: reward ? Number(reward.points) || 0 : resp && Number(resp.points) > 0 ? Number(resp.points) : profilePoints(p),
+            paid, paidAt: reward?.createdAt || null,
+        });
     }
     return out;
 }

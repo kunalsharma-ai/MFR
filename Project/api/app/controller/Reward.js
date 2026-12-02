@@ -41,7 +41,9 @@ class RewardController extends CrudController {
      */
     async ledger() {
         const [responses, rewards] = await Promise.all([this.completedResponses(), this.mine()]);
-        const surveySlugs = new Set(responses.map((r) => slugOf(r?.survey?.slug)));
+        // a profile paid by its survey response is listed once, from the response; a response with no points does not
+        // hide the profile's own payment (issue #172)
+        const surveySlugs = new Set(responses.filter((r) => Number(r.points) > 0).map((r) => slugOf(r?.survey?.slug)));
         const fromSurveys = responses.map((r) => ({
             _id: r._id,
             category: "survey",
@@ -95,7 +97,9 @@ class RewardController extends CrudController {
             if (!(Number(status?.[slug]) >= 100)) throw new Error("This profile is not complete yet.");
         }
         // points set on the profile in the super admin console, else the default
-        const own = response ? null : await profileModel.findOne({ slug, origin: this.request.origin, isDeleted: { $ne: true } }).select("slug points pages isPrimary").lean();
+        const segment = String(this.request.user?.category || "").trim().toLowerCase();
+        const own = response ? null : (await profileModel.findOne({ slug, origin: this.request.origin, isDeleted: { $ne: true }, ...(segment ? { category: segment } : {}) }).select("slug points pages isPrimary").lean())
+            || await profileModel.findOne({ slug, origin: this.request.origin, isDeleted: { $ne: true } }).select("slug points pages isPrimary").lean();
         const points = response ? 0 : profilePoints(own || { slug });
         const name = String(body.name || "").trim() || slug;
         try {

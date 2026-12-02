@@ -35,6 +35,9 @@ import { discoveryFor } from "../admin/contract.js";
 import changeEmail from "./api/changeEmail.js"
 import contentRouter from "./api/Content.js";
 import { alerts as alertsRouter, help as helpRouter } from "./api/Inbox.js";
+// Fixes this build carries, so anyone can open /api/v1/version and see whether a fix is live (issue #172: QA kept
+// testing a server that did not have #166 yet). Add a short name when a fix needs a redeploy to be seen.
+const LIVE_FIXES = ["profile-segment-165", "profile-status-172"];
 const router = express.Router();
 router
     // every answer gets the browser security headers; member routes run in their own request context (so two
@@ -48,7 +51,7 @@ router
     .use("/api/v1", bindRequest, sanitizeInput)
     // which build is running (issues #92 and #93 were an old API image on the server): GIT_SHA / BUILD_DATE are set
     // by `docker build --build-arg GIT_SHA=$(git rev-parse --short HEAD) --build-arg BUILD_DATE=...`
-    .get("/api/v1/version", (req, res) => res.json({ status: "success", data: { commit: process.env.GIT_SHA || "unknown", builtAt: process.env.BUILD_DATE || "unknown" } }))
+    .get("/api/v1/version", (req, res) => res.json({ status: "success", data: { commit: process.env.GIT_SHA || "unknown", builtAt: process.env.BUILD_DATE || "unknown", fixes: LIVE_FIXES } }))
     .use("/api/v1/llm", llmRouter)
     .use("/api/v1/auth",authRouter)
     .use("/api/v1/answers", ansRouter)
