@@ -5,6 +5,7 @@ import PageHero, { PageSeo } from '../components/PageHero.jsx';
 import { CtaBand } from '../components/Common.jsx';
 import { PAGES } from '../data/pages.js';
 import { CONNECT_BRANDS, liveChannels } from '../data/connect.js';
+import { AdSlot } from 'mfr-ads';
 
 // Scan & Connect (v2.4) — one page with every brand of the Frequent Research family: MyFrequentRewards,
 // Turn2Opinion, MyHealthOpinions and Frequent Research Fieldwork Solutions Pvt. Ltd. Each brand gets its own colour
@@ -127,6 +128,7 @@ export default function Connect() {
           <p className="qx-back"><Link to="/contact-us">Need help instead? Contact us <Icon name="arrow" size={14} /></Link></p>
         </div>
       </section>
+      <AdSlot id="connect.note" />
       <CtaBand />
     </>
   );

@@ -1,3 +1,4 @@
+import { AdSlot } from 'mfr-ads';
 import { TeenStandards } from '../sections/TrustSections.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -44,6 +45,7 @@ export default function Minor() {
       <StickerAlbum />
       <Scoreboard />
       <ParentNotebook />
+      <AdSlot id="teens.note" />
       <CareCard />
       <PromiseSheets />
       <TeenStandards compact />

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import Seo from '../seo/Seo.jsx';
+import { AdSlot } from 'mfr-ads';
 
 export default function NotFound() {
   return (
@@ -16,6 +17,7 @@ export default function NotFound() {
           <Link to="/contact-us" className="btn btn-ghost-dark">Get help</Link>
         </div>
       </section>
+      <AdSlot id="404.family" />
     </>
   );
 }

@@ -24,6 +24,7 @@ import { fmt } from "../data";
 import { profileTopic, profileArt } from "../topics";
 import { useHub } from "../store";
 import { Recent, Badges, ConsumerMoves, ConsumerPicks, ConsumerSide, EarningsChart, ProKpis, ProStudies, ProReadiness, TeenQuests, TeenDrops, Head } from "../home7.jsx";
+import MemberAd from "@/ads/MemberAd";
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "pf.morning" : h < 18 ? "pf.afternoon" : "pf.evening"; };
 const firstName = (m) => m?.firstname || (m?.fullname || "").split(" ")[0] || "";
@@ -105,8 +106,10 @@ function ConsumerHome({ hub, desk }) {
       <Reveal><ConsumerPicks hub={hub} desk={desk} /></Reveal>
       <Reveal className="d-today" id="today"><TodayStrip /></Reveal>
       <Reveal><ConsumerSide hub={hub} /></Reveal>
+      <MemberAd slot="member.dashboard" />
       <Reveal><Badges hub={hub} variant="shelf" /></Reveal>
       <Reveal><Recent hub={hub} art="chart2" /></Reveal>
+      <MemberAd slot="member.family" />
     </div>
   );
 }
@@ -124,11 +127,13 @@ function ProHome({ hub, desk }) {
         <Reveal><section className="h7 d8-earn" aria-label={t("v7.p.earn6")}><EarningsChart hub={hub} /></section></Reveal>
         <Reveal delay={60}><ConsumerSide hub={hub} /></Reveal>
       </div>
+      <MemberAd slot="member.dashboard" />
       <Reveal><ProfileRow hub={hub} /></Reveal>
       <Reveal className="d-today" id="today"><TodayStrip /></Reveal>
       <ProExtras />
       <Reveal><Badges hub={hub} variant="table" /></Reveal>
       <Reveal><Recent hub={hub} /></Reveal>
+      <MemberAd slot="member.family" />
     </div>
   );
 }
@@ -141,10 +146,12 @@ function TeenHome({ hub, desk }) {
       <Reveal><GuardianStatus member={hub.member} compact /></Reveal>
       <Reveal><ProfileRow hub={hub} /></Reveal>
       <Reveal><TeenDrops desk={desk} /></Reveal>
+      <MemberAd slot="member.dashboard" teen />
       <Reveal><Badges hub={hub} variant="wall" /></Reveal>
       <Reveal className="d-today" id="today"><TodayStrip /></Reveal>
       <TeenExtras />
       <Reveal><Recent hub={hub} art="fire" /></Reveal>
+      <MemberAd slot="member.family" teen />
     </div>
   );
 }
