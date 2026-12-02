@@ -1,18 +1,8 @@
-import { defineConfig, loadEnv } from 'vite';
-import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Ad spaces ship only in a build made with VITE_ADS=on (live campaigns + Frequent Research products) or VITE_ADS=demo
-// (also the made-up DEMO advertisers, for showcase builds only). Otherwise `mfr-ads` is a stub that renders nothing,
-// so the production site carries no ad code or CSS at all. See src/ads/config.js.
-export default defineConfig(({ mode }) => {
-  const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
-  const adsOn = env.VITE_ADS === 'on' || env.VITE_ADS === 'demo';
-  return {
-  resolve: {
-    alias: { 'mfr-ads': fileURLToPath(new URL(adsOn ? './src/ads/AdSlot.jsx' : './src/ads/off.jsx', import.meta.url)) },
-  },
+export default defineConfig({
   plugins: [
     react(),
     VitePWA({
@@ -62,5 +52,4 @@ export default defineConfig(({ mode }) => {
   ssr: {
     noExternal: ['react-router-dom', 'react-router'],
   },
-};
 });

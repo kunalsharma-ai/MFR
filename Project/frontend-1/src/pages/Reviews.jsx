@@ -11,7 +11,6 @@ import useInView from '../hooks/useInView.js';
 import RateButton from '../components/RateButton.jsx';
 import { isRecent } from '../utils/reviews.js';
 import '../styles/rv2-flag-avatar.css';
-import { AdSlot } from 'mfr-ads';
 
 // Ratings & Reviews (v3.1 redesign)
 //  1. Hero: coral (Consumers) and navy + gold (Professionals) halves; two review streams flow past a spinning gold score medal
@@ -283,7 +282,6 @@ export default function Reviews() {
           <RateButton className="btn btn-primary btn-lg" icon="star" label="Rate your experience" outLabel="Rate us" />
         </div>
       </section>
-      <AdSlot id="reviews.feature" />
 
       <p className="rs-policy container"><Icon name="shield" size={14} /> How we publish reviews: every review submitted on this site is shown, whatever its rating, after automatic spam checks (anything that looks like spam is checked by a person first). We never edit wording, and we never publish email addresses or phone numbers. <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link></p>
       <CtaBand />

@@ -20,8 +20,6 @@ await build({
   root,
   configFile: false,
   plugins: [react()],
-  // ad spaces: same switch as vite.config.js (VITE_ADS=on or VITE_ADS=demo npm run build:preview shows them)
-  resolve: { alias: { 'mfr-ads': path.join(root, ['on', 'demo'].includes(process.env.VITE_ADS) ? 'src/ads/AdSlot.jsx' : 'src/ads/off.jsx') } },
   logLevel: 'warn',
   build: { outDir: out, assetsInlineLimit: 100000000, cssCodeSplit: false, rollupOptions: { output: { inlineDynamicImports: true } } },
 });

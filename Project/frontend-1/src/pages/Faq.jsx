@@ -5,7 +5,6 @@ import PageHero, { PageSeo } from '../components/PageHero.jsx';
 import { askLiveHelp, CtaBand, FaqList } from '../components/Common.jsx';
 import { ALL_FAQS, PAGES } from '../data/pages.js';
 import { CONTACT, whatsappLink } from '../data/site.js';
-import { AdSlot } from 'mfr-ads';
 
 const page = PAGES.faq;
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'FAQ', path: page.path }];
@@ -39,7 +38,6 @@ export default function Faq() {
           <label htmlFor="faq-q" className="sr-only">Search questions</label>
           <input id="faq-q" placeholder={`Search ${ALL_FAQS.length} answers…`} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <AdSlot id="faq.presented" />
       </PageHero>
       <section className="section fqp" aria-labelledby="fqp-title">
         <div className="container">
@@ -97,7 +95,6 @@ export default function Faq() {
           </div>
         </div>
       </section>
-      <AdSlot id="faq.note" />
       <CtaBand variant="violet" />
     </>
   );

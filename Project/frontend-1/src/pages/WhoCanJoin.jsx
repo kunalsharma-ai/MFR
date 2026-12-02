@@ -6,7 +6,6 @@ import { CtaBand, FaqList } from '../components/Common.jsx';
 import { PAGES } from '../data/pages.js';
 import GlobeReach from '../sections/GlobeReach.jsx';
 import { DemographicRibbons, DepartmentWheel, IndustryBento, InterestMosaic, JobTitleWaterfall } from '../sections/ProfileSections.jsx';
-import { AdSlot } from 'mfr-ads';
 
 const page = PAGES.whoCanJoin;
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'Who Can Join', path: page.path }];
@@ -39,11 +38,9 @@ export default function WhoCanJoin() {
       <GlobeReach withLink={false} />
       <DemographicRibbons />
       <InterestMosaic />
-      <AdSlot id="join.feature" />
       <JobTitleWaterfall />
       <IndustryBento />
       <DepartmentWheel />
-      <AdSlot id="join.family" />
 
       <section className="section dvx" aria-labelledby="wcj-deep">
         <div className="container dvx-row">

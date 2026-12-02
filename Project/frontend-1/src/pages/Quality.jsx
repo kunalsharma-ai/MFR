@@ -8,7 +8,6 @@ import { QUALITY_LAYERS } from '../data/quality.js';
 import { BRAND } from '../data/site.js';
 import { PrivacyVault, QualityRadar, TeenStandards, VerificationScanner } from '../sections/TrustSections.jsx';
 import { FAQ_QUALITY } from '../data/faqs.js';
-import { AdSlot } from 'mfr-ads';
 
 const page = PAGES.quality;
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'Quality & Security', path: page.path }];
@@ -52,7 +51,6 @@ export default function Quality() {
       <VerificationScanner />
       <TeenStandards />
       <PrivacyVault />
-      <AdSlot id="trust.note" />
 
       <section className="section iso-sec" aria-labelledby="iso-title">
         <div className="container iso-row reveal">
