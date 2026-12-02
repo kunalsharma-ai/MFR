@@ -42,22 +42,35 @@ async function completedSlugs(req) {
 async function payProfiles(uid, origin, done, actor, category = "") {
     const keys = done.map((s) => `profile:${s}`);
     const [have, responses, profiles] = await Promise.all([
-        Reward.find({ user: uid, origin, key: { $in: keys } }).select("key").lean(),
+        Reward.find({ user: uid, origin, key: { $in: keys } }).select("key points isActive isDeleted").lean(),
         // Issue #172: only a response that carried points pays the profile instead; one with 0 points left it unpaid
         Response.find({ user: uid, origin, status: "complete", "survey.slug": { $in: done }, points: { $gt: 0 } }).select("survey.slug").lean(),
         Profile.find({ slug: { $in: done }, origin, isDeleted: { $ne: true } }).select("slug name points pages isPrimary category").lean(),
     ]);
-    const paid = new Set(have.map((r) => r.key));
+    const paid = new Map(have.map((r) => [r.key, r]));
     const asSurvey = new Set(responses.map((r) => slugOf(r?.survey?.slug)));
     let n = 0;
     for (const slug of done) {
         const key = `profile:${slug}`;
-        if (paid.has(key) || asSurvey.has(slug)) continue;
+        if (asSurvey.has(slug)) continue;
         // the member's own segment's profile (Consumer and Professional share slugs, with their own points)
         const p = profiles.find((x) => slugOf(x.slug) === slug && slugOf(x.category) === slugOf(category)) || profiles.find((x) => slugOf(x.slug) === slug);
         const points = profilePoints(p || { slug });
         const name = String(p?.name || slug).trim();
         const filter = { user: uid, key, origin };
+        const had = paid.get(key);
+        if (had) {
+            // Issue #175: an older build wrote a 0-point reward for a profile finished as a survey card with a 0-point
+            // response (PUT /api/v1/rewards). That row counted as "paid", so the profile never paid. It now gets the
+            // profile's points, once (the update only matches while the row still has 0). A reward switched off or
+            // deleted by an admin is left as it is.
+            if (Number(had.points) > 0 || points <= 0 || had.isActive === false || had.isDeleted === true) continue;
+            const r = await Reward.updateOne({ ...filter, points: 0, isActive: { $ne: false }, isDeleted: { $ne: true } }, {
+                $set: { points, name, remarks: `Profile completed: ${name} [profile:${slug}]` },
+            });
+            if (r.modifiedCount) n += 1;
+            continue;
+        }
         try {
             const r = await Reward.updateOne(filter, {
                 $setOnInsert: {
