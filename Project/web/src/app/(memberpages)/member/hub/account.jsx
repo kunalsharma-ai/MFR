@@ -16,7 +16,7 @@ import { useHub } from "./store";
 import { useEngage } from "./engage/data";
 import { play } from "./sound";
 import { locale } from "./prefs";
-import { Payment } from "../(member pages)/myaccount/legacy.jsx";
+import PaymentMethods from "./payment.jsx";
 
 const MAX = 5 * 1024 * 1024;
 
@@ -255,9 +255,9 @@ export function AccountPage() {
         {type === "teen" ? <Reveal className="ma-guardian"><GuardianStatus member={member} /></Reveal> : null}
 
         <Reveal className="ma-wallet">
-          <section aria-labelledby="mw-title" className="ma-legacy">
+          <section aria-labelledby="mw-title">
             <h2 className="k-title" id="mw-title"><Icon name="wallet" size={18} /> {t("ma.payments")}</h2>
-            <Payment />
+            <PaymentMethods />
           </section>
         </Reveal>
 
