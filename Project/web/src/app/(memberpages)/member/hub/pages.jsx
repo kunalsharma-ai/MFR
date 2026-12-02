@@ -24,7 +24,6 @@ import { locale } from "./prefs";
 import Hero8 from "./v8/hero.jsx";
 import RewardMachine8 from "./v8/machine.jsx";
 import { play } from "./sound";
-import MemberAd from "@/ads/MemberAd";
 
 export { SettingsPage } from "./settings.jsx";
 
@@ -158,7 +157,6 @@ export function RewardsPage() {
           {ledger.length > 12 ? <Link href="/member/activity" className="h-link">{t("c.viewAll")} <Icon name="chevron" size={14} /></Link> : null}
         </section>
       </Reveal>
-      <MemberAd slot="member.rewards" teen={hub.type === "teen"} />
     </div>
   );
 }
@@ -506,7 +504,6 @@ export function ReferralsPage() {
           </section>
         </Reveal>
       </div>
-      <MemberAd slot="member.referrals" teen={hub.type === "teen"} />
     </div>
   );
 }

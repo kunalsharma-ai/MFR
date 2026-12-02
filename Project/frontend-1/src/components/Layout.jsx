@@ -16,7 +16,6 @@ import HydrateLater, { openHydrationGate } from './HydrateLater.jsx';
 import { PagesContext, pageFor } from '../router/pages.js';
 import { playSound, swishSound, tapSound, welcomePop } from '../utils/sound.js';
 import { initMetaPixel, trackPageView } from '../utils/metaPixel.js';
-import { AdAnchor } from 'mfr-ads';
 
 // The language picker and the translation pill are only downloaded when they are needed.
 const LanguagePicker = lazy(() => import('./LanguagePicker.jsx').then((m) => ({ default: m.LanguagePicker })));
@@ -167,7 +166,6 @@ export default function Layout({ children }) {
           <CookieBanner />
           <AnimationGate />
           <VideoFab />
-          <AdAnchor />
         </>
       ) : null}
       <Suspense fallback={null}>

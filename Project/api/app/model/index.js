@@ -60,7 +60,3 @@ export { default as MemberSession } from "./MemberSession.js";
 export { default as AboutYouSetting } from "./AboutYouSetting.js";
 export { default as IntegratedApp } from "./IntegratedApp.js";
 export { default as Tombstone } from "./Tombstone.js";
-export { default as AdCampaign } from "./AdCampaign.js";
-export { default as AdSlotSetting } from "./AdSlotSetting.js";
-export { default as AdStat } from "./AdStat.js";
-export { default as AdUnique } from "./AdUnique.js";

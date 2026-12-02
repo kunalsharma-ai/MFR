@@ -30,7 +30,6 @@ import * as memberEngagement from "./memberengagement.js";
 import * as token from "./token.js";
 import * as aboutYou from "./aboutyou.js";
 import * as trash from "./trash.js";
-import * as ads from "../ads/ads.js";
 
 const router = express.Router();
 // Keep the exact bytes: the signature covers them. Bank imports can be several MB.
@@ -223,19 +222,5 @@ router.get("/reports/:name", handle((req) => reports.run(req.adminOrigin, req.pa
 // The token MADP calls with: its lifetime, and renewing it (admin.token, utils/appToken.js)
 router.get("/token", handle((req) => token.info(req)));
 router.post("/token/renew", handle((req) => token.renew(req)));
-
-// Ad manager (app/ads): campaigns with approval by a second admin, ad spaces on/off, reports and CSV export
-router.get("/ads/campaigns", handle((req) => ads.list(req.adminOrigin, req.query)));
-router.post("/ads/campaigns", handle((req) => ads.create(req.adminOrigin, req.body || {}, req.adminActor)));
-router.post("/ads/campaigns/demo", handle((req) => ads.seedDemo(req.adminOrigin, req.adminActor)));
-router.get("/ads/campaigns/:id", handle((req) => ads.get(req.adminOrigin, req.params.id)));
-router.put("/ads/campaigns/:id", handle((req) => ads.update(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
-router.post("/ads/campaigns/:id/delete", handle((req) => ads.remove(req.adminOrigin, req.params.id, req.adminActor)));
-router.post("/ads/campaigns/:id/duplicate", handle((req) => ads.duplicate(req.adminOrigin, req.params.id, req.adminActor)));
-router.post("/ads/campaigns/:id/:action", handle((req) => ads.transition(req.adminOrigin, req.params.id, req.params.action, req.body || {}, req.adminActor)));
-router.get("/ads/slots", handle((req) => ads.slots(req.adminOrigin)));
-router.put("/ads/slots/:slot", handle((req) => ads.setSlot(req.adminOrigin, req.params.slot, req.body || {}, req.adminActor)));
-router.get("/ads/analytics", handle((req) => ads.analytics(req.adminOrigin, req.query)));
-router.get("/ads/export", handle((req) => ads.exportCsv(req.adminOrigin, req.query)));
 
 export default router;
