@@ -108,7 +108,10 @@ test("the numbers are right and per brand", async () => {
     assert.deepEqual(surveys.map((s) => [s.survey, s.invites, s.starts, s.completes, s.screenOuts, s.incidence, s.loi]), [["grocery", 3, 2, 1, 1, 50, 12]]);
     const prof = (await report("profile_completion")).data.rows[0];
     assert.deepEqual([prof.started, prof.finished, prof.dropOffQuestion], [2, 1, "q2"]);
-    const pts = (await report("points_liability")).data.rows.find((r) => r.segment === "b2c");
+    // the sample data spans "5 days ago" to "1 day ago", which falls in two months during the first days of a
+    // month, so add the month rows up and take the last month's running balance
+    const ptsRows = (await report("points_liability")).data.rows.filter((r) => r.segment === "b2c");
+    const pts = { issued: ptsRows.reduce((s, r) => s + r.issued, 0), redeemed: ptsRows.reduce((s, r) => s + r.redeemed, 0), unspentAtMonthEnd: ptsRows.at(-1).unspentAtMonthEnd };
     assert.deepEqual([pts.issued, pts.redeemed, pts.unspentAtMonthEnd], [570, 200, 370]);
     const red = (await report("redemptions")).data.rows[0];
     assert.deepEqual([red.requested, red.paid, red.rejected, red.avgDaysToPay], [2, 1, 1, 2]);
