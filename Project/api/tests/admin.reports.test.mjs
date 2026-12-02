@@ -71,7 +71,7 @@ await db.collection("TeenRegistration").insertOne({ ...base(MFR), reference: "TR
 await db.collection("SupportTicket").insertOne({ ...base(MFR, 2), ticketNo: "T-1", category: "payments", status: "resolved" });
 await db.collection("SupportComment").insertOne({ ...base(MFR, 1), ticketNo: "T-1", type: "reply", author: { kind: "agent", name: "Agent" } });
 await db.collection("StreakDay").insertOne({ ...base(MFR), user: asha, day: ago(1).toISOString().slice(0, 10) });
-await db.collection("Profile").insertOne({ isActive: true, isDeleted: false, origin: MFR, slug: "about-you", name: "About you", category: ["b2c"], pages: [["q1", "q2"]] });
+await db.collection("Profile").insertOne({ isActive: true, isDeleted: false, origin: MFR, slug: "about-you", name: "About you", category: ["b2c"], pages: [["About you", "q1", "q2"]] });
 await db.collection("Answer").insertMany([{ origin: MFR, user: String(asha), question: "q1", answer: "a" }, { origin: MFR, user: String(asha), question: "q2", answer: "b" }, { origin: MFR, user: String(ravi), question: "q1", answer: "a" }]);
 
 const report = async (name, q = "", origin = MFR) => (await admin("GET", `${V1}/reports/${name}${q}`, null, { origin })).json;

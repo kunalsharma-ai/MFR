@@ -16,6 +16,11 @@ const ANSWERED = [
 // with no options is a single tick box and can be answered
 const OPTION_TYPES = ["select", "multiselect", "radio", "select-single", "single-select", "dropdown", "select-multiple", "multi-select"];
 
+// a question name as the bank keeps it (Question.name is trimmed and lower case); pages and answers can hold other spellings
+const tidy = (expr) => ({ $toLower: { $trim: { input: { $toString: { $ifNull: [expr, ""] } } } } });
+// the questions a member can be asked: switched on and not deleted (the same as POST /api/v1/question)
+const ASKABLE = { isActive: { $ne: false }, isDeleted: { $ne: true } };
+
 class ProfileController extends CrudController {
   
   // The stages that work out, for every question of every active profile, whether it applies to this member
@@ -26,13 +31,18 @@ class ProfileController extends CrudController {
     // One database holds every brand: profiles, questions and answers are read for this brand only.
     const origin = this?.request?.origin;
     const memberOid = mongoose.isValidObjectId(userID) ? new mongoose.Types.ObjectId(userID) : null;
+    // Issue #165 (as turn2opinion): only the member's own segment. Consumer and Professional both have a "basic" profile
+    // (and more slugs in common); grouped by slug, a Consumer's Basic also counted every Professional Basic question,
+    // which that member is never asked, so it never reached 100 % and was never paid.
+    const category = String(this?.request?.user?.category || "").trim().toLowerCase();
     return [
 
       {
         $match: {
           isActive: true,
           isDeleted: false,
-          origin
+          origin,
+          ...(category ? { category } : {})
         }
       },
 
@@ -52,23 +62,40 @@ class ProfileController extends CrudController {
           naMarks: { $ifNull: [{ $arrayElemAt: ["$memberDoc.profileNA", 0] }, []] }
         }
       },
+      // Issue #165: each page is [title, question, question...]; the title is not a question (turn2opinion #75), and the
+      // names are read the way the bank keeps them (trimmed, lower case), as the profile form does
       {
         $addFields: {
           questionNames: {
-            $reduce: {
-              input: "$pages",
-              initialValue: [],
-              in: { $concatArrays: ["$$value", "$$this"] }
+            $map: {
+              input: {
+                $reduce: {
+                  input: { $filter: { input: { $ifNull: ["$pages", []] }, as: "pg", cond: { $isArray: "$$pg" } } },
+                  initialValue: [],
+                  in: { $concatArrays: ["$$value", { $slice: ["$$this", 1, 100000] }] }
+                }
+              },
+              as: "n",
+              in: tidy("$$n")
             }
           }
         }
       },
 
+      // Issue #165: only the questions the form can ask this member: switched on, not deleted, one copy per name (the copy
+      // of the member's own segment first, as POST /api/v1/question answers). A deleted or switched-off question left on
+      // a page, or a second copy of a name saved for another segment, kept the profile below 100 % for good.
       {
         $lookup: {
           from: "Question",
           let: { names: "$questionNames" },
-          pipeline: [{ $match: { origin, $expr: { $in: ["$name", "$$names"] } } }],
+          pipeline: [
+            { $match: { origin, ...ASKABLE, $expr: { $in: ["$name", "$$names"] } } },
+            { $addFields: { _own: { $cond: [{ $in: [category, { $cond: [{ $isArray: "$category" }, "$category", ["$category"]] }] }, 0, 1] } } },
+            { $sort: { _own: 1, updatedAt: -1, _id: -1 } },
+            { $group: { _id: "$name", doc: { $first: "$$ROOT" } } },
+            { $replaceRoot: { newRoot: "$doc" } }
+          ],
           as: "questions"
         }
       },
@@ -82,13 +109,10 @@ class ProfileController extends CrudController {
           pipeline: [
             {
               $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ["$question", "$$qName"] },
-                    { $eq: ["$user", userID] },
-                    { $eq: ["$origin", origin] }
-                  ]
-                }
+                user: userID,
+                origin,
+                // an answer saved under a name with capitals or spaces still belongs to the question
+                $expr: { $eq: [tidy("$question"), "$$qName"] }
               }
             },
             { $project: { _id: 0, answer: 1 } }
@@ -148,7 +172,8 @@ class ProfileController extends CrudController {
           startWith: "$questions.parent",
           connectFromField: "parent",
           connectToField: "name",
-          restrictSearchWithMatch: { origin },
+          // the same questions as above: a parent this member is never asked does not hold its follow-ups back
+          restrictSearchWithMatch: { origin, ...ASKABLE },
           as: "parentChain"
         }
       },
@@ -171,7 +196,7 @@ class ProfileController extends CrudController {
       },
       {
         $addFields: {
-          answeredNames: "$allUserAnswers.question"
+          answeredNames: { $map: { input: "$allUserAnswers.question", as: "n", in: tidy("$$n") } }
         }
       },
 
@@ -238,6 +263,10 @@ class ProfileController extends CrudController {
           },
           totalFilled: {
             $sum: { $cond: ["$isFilled", 1, 0] }
+          },
+          // Issue #165 (turn2opinion #72): how many of the profile's questions the member has a saved record for
+          totalRecorded: {
+            $sum: { $cond: ["$hasRecord", 1, 0] }
           }
         }
       },
@@ -247,7 +276,9 @@ class ProfileController extends CrudController {
           completion: {
             $cond: [
               { $eq: ["$totalApplicable", 0] },
-              0,
+              // nothing in it applies to this member (every question optional and left blank, a follow-up of an answer
+              // not given, or marked as not shown): complete once the member has saved it, 0 before that
+              { $cond: [{ $gt: ["$totalRecorded", 0] }, 100, 0] },
               {
                 $round: [
                   {
