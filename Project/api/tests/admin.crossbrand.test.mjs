@@ -64,7 +64,7 @@ async function seed(code) {
     ids.teen = await member("Tina", { category: "b2c-minor", dob: yearsAgo(15) });
     ids.question = `q_${code}`;
     ok(await admin("POST", `${V1}/questions`, { name: ids.question, label: `Question ${tag}`, type: "radio", category: ["b2c"], options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] }, origin), "question");
-    ids.profile = (await db.collection("Profile").insertOne({ isActive: true, isDeleted: false, origin, slug: `about-${code}`, name: `About you ${tag}`, category: ["b2c"], pages: [[ids.question]] })).insertedId;
+    ids.profile = (await db.collection("Profile").insertOne({ isActive: true, isDeleted: false, origin, slug: `about-${code}`, name: `About you ${tag}`, category: ["b2c"], pages: [["About you", ids.question]] })).insertedId;
     await db.collection("Answer").insertOne({ origin, user: String(ids.member), question: ids.question, answer: "yes" });
     ids.survey = ok(await admin("POST", `${V1}/surveys`, { name: `Survey ${tag}`, slug: `survey-${code}`, category: "b2c", source: "demo", points: 100, loi: 10 }, origin), "survey").id;
     ids.response = (await db.collection("Response").insertOne({ ...base(origin), user: ids.member, status: "complete", points: 100, survey: { _id: new mongoose.Types.ObjectId(ids.survey), slug: `survey-${code}`, name: `Survey ${tag}` } })).insertedId;

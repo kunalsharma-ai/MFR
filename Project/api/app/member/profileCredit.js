@@ -25,6 +25,12 @@ const slugOf = (s) => String(s ?? "").trim().toLowerCase();
 const oid = (id) => new mongoose.Types.ObjectId(String(id));
 
 async function completedSlugs(req) {
+    // Issue #165: completion is counted per segment (controller/Profile.js); a member known only by id (the ledger's
+    // reconcilers) gets the segment from their account
+    if (req?.user && !req.user.category) {
+        const u = await User.findOne({ _id: req.user._id, origin: req.origin }).select("category").lean();
+        if (u?.category) req.user = { ...req.user, category: u.category };
+    }
     const status = await withRequest(req, async () => {
         profileController.request = req;
         return profileController.status();
@@ -33,12 +39,12 @@ async function completedSlugs(req) {
     return Object.entries(map).filter(([, v]) => Number(v) >= 100).map(([k]) => slugOf(k)).filter(Boolean);
 }
 
-async function payProfiles(uid, origin, done, actor) {
+async function payProfiles(uid, origin, done, actor, category = "") {
     const keys = done.map((s) => `profile:${s}`);
     const [have, responses, profiles] = await Promise.all([
         Reward.find({ user: uid, origin, key: { $in: keys } }).select("key").lean(),
         Response.find({ user: uid, origin, status: "complete", "survey.slug": { $in: done } }).select("survey.slug").lean(),
-        Profile.find({ slug: { $in: done }, origin, isDeleted: { $ne: true } }).select("slug name points pages isPrimary").lean(),
+        Profile.find({ slug: { $in: done }, origin, isDeleted: { $ne: true } }).select("slug name points pages isPrimary category").lean(),
     ]);
     const paid = new Set(have.map((r) => r.key));
     const asSurvey = new Set(responses.map((r) => slugOf(r?.survey?.slug)));
@@ -46,7 +52,8 @@ async function payProfiles(uid, origin, done, actor) {
     for (const slug of done) {
         const key = `profile:${slug}`;
         if (paid.has(key) || asSurvey.has(slug)) continue;
-        const p = profiles.find((x) => slugOf(x.slug) === slug);
+        // the member's own segment's profile (Consumer and Professional share slugs, with their own points)
+        const p = profiles.find((x) => slugOf(x.slug) === slug && slugOf(x.category) === slugOf(category)) || profiles.find((x) => slugOf(x.slug) === slug);
         const points = profilePoints(p || { slug });
         const name = String(p?.name || slug).trim();
         const filter = { user: uid, key, origin };
@@ -150,7 +157,7 @@ export async function settleProfiles(req, { force = false } = {}) {
         try {
             const done = await completedSlugs(req);
             const uid = oid(req.user._id);
-            const paid = done.length ? await payProfiles(uid, req.origin, done, req.user._id) : 0;
+            const paid = done.length ? await payProfiles(uid, req.origin, done, req.user._id, req.user.category) : 0;
             const q = await qualityKeys(uid, req.origin, done);
             const quality = await creditQuality(uid, req.origin, q.keys, q.names);
             return { paid, quality };

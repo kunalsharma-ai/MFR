@@ -71,7 +71,7 @@ await db.collection("TeenRegistration").insertOne({ ...base(MFR), reference: "TR
 await db.collection("SupportTicket").insertOne({ ...base(MFR, 2), ticketNo: "T-1", category: "payments", status: "resolved" });
 await db.collection("SupportComment").insertOne({ ...base(MFR, 1), ticketNo: "T-1", type: "reply", author: { kind: "agent", name: "Agent" } });
 await db.collection("StreakDay").insertOne({ ...base(MFR), user: asha, day: ago(1).toISOString().slice(0, 10) });
-await db.collection("Profile").insertOne({ isActive: true, isDeleted: false, origin: MFR, slug: "about-you", name: "About you", category: ["b2c"], pages: [["q1", "q2"]] });
+await db.collection("Profile").insertOne({ isActive: true, isDeleted: false, origin: MFR, slug: "about-you", name: "About you", category: ["b2c"], pages: [["About you", "q1", "q2"]] });
 await db.collection("Answer").insertMany([{ origin: MFR, user: String(asha), question: "q1", answer: "a" }, { origin: MFR, user: String(asha), question: "q2", answer: "b" }, { origin: MFR, user: String(ravi), question: "q1", answer: "a" }]);
 
 const report = async (name, q = "", origin = MFR) => (await admin("GET", `${V1}/reports/${name}${q}`, null, { origin })).json;
@@ -108,7 +108,9 @@ test("the numbers are right and per brand", async () => {
     assert.deepEqual(surveys.map((s) => [s.survey, s.invites, s.starts, s.completes, s.screenOuts, s.incidence, s.loi]), [["grocery", 3, 2, 1, 1, 50, 12]]);
     const prof = (await report("profile_completion")).data.rows[0];
     assert.deepEqual([prof.started, prof.finished, prof.dropOffQuestion], [2, 1, "q2"]);
-    const pts = (await report("points_liability")).data.rows.find((r) => r.segment === "b2c");
+    // the fixtures are dated days ago, so early in a month they fall in two months: add the months up
+    const ptsRows = (await report("points_liability")).data.rows.filter((r) => r.segment === "b2c");
+    const pts = { issued: ptsRows.reduce((a, r) => a + r.issued, 0), redeemed: ptsRows.reduce((a, r) => a + r.redeemed, 0), unspentAtMonthEnd: ptsRows.at(-1)?.unspentAtMonthEnd };
     assert.deepEqual([pts.issued, pts.redeemed, pts.unspentAtMonthEnd], [570, 200, 370]);
     const red = (await report("redemptions")).data.rows[0];
     assert.deepEqual([red.requested, red.paid, red.rejected, red.avgDaysToPay], [2, 1, 1, 2]);

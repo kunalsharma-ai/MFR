@@ -11,7 +11,7 @@ const { Question, Profile } = Models;
 test("#131 GET /me/profile returns the account, the answers and the menu", async () => {
     await Question.create({ name: "q-p-1", label: "Q1", type: "radio", category: ["b2c"], origin: H.ORIGIN });
     await Question.create({ name: "q-p-2", label: "Q2", type: "multiselect", category: ["b2c"], origin: H.ORIGIN });
-    await Profile.create({ name: "basic", slug: "basic", category: "b2c", pages: [["q-p-1", "q-p-2"]], points: 10, origin: H.ORIGIN });
+    await Profile.create({ name: "basic", slug: "basic", category: "b2c", pages: [["Basic", "q-p-1", "q-p-2"]], points: 10, origin: H.ORIGIN });
     const m = await H.member({ category: "b2c" });
     const save = await H.call("PATCH", "/api/v1/me/profile", { "q-p-1": "a", "q-p-2": ["x", "y"] }, m.token);
     assert.equal(save.json.status, "success", save.text);

@@ -15,8 +15,8 @@ const mails = (template, since = 0) => outbox().slice(since).filter((m) => m.dat
 
 // two profiles for b2c, one question each
 await db().collection("Profile").insertMany([
-    { slug: "basic", name: "basic", category: "b2c", pages: [["q_basic"]], isActive: true, isDeleted: false, origin: H.ORIGIN },
-    { slug: "travel", name: "travel", category: "b2c", pages: [["q_travel"]], isActive: true, isDeleted: false, origin: H.ORIGIN },
+    { slug: "basic", name: "basic", category: "b2c", pages: [["Basic", "q_basic"]], isActive: true, isDeleted: false, origin: H.ORIGIN },
+    { slug: "travel", name: "travel", category: "b2c", pages: [["Travel", "q_travel"]], isActive: true, isDeleted: false, origin: H.ORIGIN },
 ]);
 // questions and answers carry the brand, as every document does in the shared database
 await db().collection("Question").insertMany([{ name: "q_basic", parent: null, origin: H.ORIGIN }, { name: "q_travel", parent: null, origin: H.ORIGIN }]);
