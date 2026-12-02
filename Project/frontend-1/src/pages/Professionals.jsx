@@ -11,6 +11,7 @@ import { RewardGalaxy } from '../sections/RewardSections.jsx';
 import { FAQ_PROFESSIONALS, FAQ_WHO } from '../data/faqs.js';
 import CountryAtlas from '../sections/CountryAtlas.jsx';
 import ProductVoices from '../sections/ProductVoices.jsx';
+import { AdSlot } from 'mfr-ads';
 
 const page = PAGES.professionals;
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'For Professionals', path: page.path }];
@@ -60,6 +61,7 @@ export default function Professionals() {
 
       <JobTitleWaterfall />
       <IndustryBento />
+      <AdSlot id="pros.feature" />
       <DepartmentWheel />
       <CountryAtlas variant="professional" />
       <RewardGalaxy tone="pro" />
@@ -91,6 +93,7 @@ export default function Professionals() {
         </div>
       </section>
 
+      <AdSlot id="pros.pair" />
       <ProductVoices kind="professional" />
       <FaqSplit id="pr-faq" look="dossier" title="Professional questions" faqs={FAQS} hue="#2F6BFF" hue2="#8B5CF6" />
       <CtaBand title="Your expertise deserves a reward." sub="Join free, verify once, and start receiving B2B invitations." variant="exec" />
