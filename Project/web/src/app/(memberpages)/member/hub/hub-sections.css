@@ -915,6 +915,36 @@ a.k-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .av-msg { margin: 0; min-height: 18px; font-size: 12px; text-align: center; max-width: 220px; }
 .av-msg.error { color: #fecaca; } .av-msg.success, .av-msg.removed { color: #a7f3d0; }
 
+/* profile photo crop step (photo-cropper.jsx) */
+.avc .avc-box { width: min(420px, 100%); max-height: calc(100dvh - 32px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border-radius: var(--r-l); overflow: hidden; background: var(--card); color: var(--text); box-shadow: var(--shadow-lg); animation: avc-in .22s ease both; }
+@keyframes avc-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.avc .hh-modal-head b { font-size: 15px; }
+.avc-x { font-size: 22px; line-height: 1; }
+.avc-body { display: grid; gap: 12px; padding: 16px; overflow: auto; }
+.avc-stage { position: relative; width: 100%; max-width: 300px; aspect-ratio: 1; margin: 0 auto; overflow: hidden; border-radius: 14px; background: repeating-conic-gradient(color-mix(in srgb, var(--text) 6%, transparent) 0 25%, transparent 0 50%) 0 0 / 20px 20px; cursor: grab; touch-action: none; user-select: none; outline: none; }
+.avc-stage:active { cursor: grabbing; }
+.avc-stage:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 55%, transparent); }
+.avc-stage img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.avc-stage.is-loading::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 8%, transparent), transparent); animation: avc-shim 1.2s linear infinite; }
+@keyframes avc-shim { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.avc-guide { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle closest-side, transparent calc(100% - 2px), rgba(255, 255, 255, .92) calc(100% - 2px), rgba(255, 255, 255, .92) 100%, rgba(8, 12, 24, .58) 100%); }
+.avc-guide::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; overflow: hidden; background: linear-gradient(rgba(255, 255, 255, .22), rgba(255, 255, 255, .22)) 33.33% 0 / 1px 100% no-repeat, linear-gradient(rgba(255, 255, 255, .22), rgba(255, 255, 255, .22)) 66.66% 0 / 1px 100% no-repeat, linear-gradient(rgba(255, 255, 255, .22), rgba(255, 255, 255, .22)) 0 33.33% / 100% 1px no-repeat, linear-gradient(rgba(255, 255, 255, .22), rgba(255, 255, 255, .22)) 0 66.66% / 100% 1px no-repeat; opacity: 0; transition: opacity .2s; }
+.avc-stage:active .avc-guide::after { opacity: 1; }
+.avc-stage .av-spin { border-radius: 14px; }
+.avc-zoom { display: flex; align-items: center; gap: 10px; max-width: 300px; width: 100%; margin: 0 auto; }
+.avc-zoom input[type="range"] { flex: 1; accent-color: var(--primary); }
+.avc-zb { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; }
+.avc-zb:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.avc-zb:disabled { opacity: .4; cursor: default; }
+.avc-hint { margin: 0; font-size: 12px; text-align: center; color: var(--muted); }
+.avc-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.avc-note { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.avc-btns { display: flex; gap: 8px; margin-inline-start: auto; }
+.avc-btns .h-btn { min-height: 36px; padding: 6px 14px; font-size: 13px; }
+.av-msg.preview { color: inherit; opacity: .8; }
+@media (max-width: 480px) { .avc .avc-box { border-radius: 16px; } .avc-foot { justify-content: center; } .avc-btns { margin: 0; width: 100%; } .avc-btns .h-btn { flex: 1; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .avc .avc-box, .avc-stage.is-loading::before { animation: none; } }
+
 /* ================================================= RESPONSIVE SECTIONS ================================================= */
 @media (max-width: 1280px) {
   .dc-bento { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-areas:
