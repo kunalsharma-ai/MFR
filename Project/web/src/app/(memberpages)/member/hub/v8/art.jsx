@@ -16,6 +16,7 @@
 import React from "react";
 import { useMember } from "@/Context";
 import { memberTypeOf } from "../data";
+import { QUALITY_SCALE } from "../store";
 import { usePrefs, motionReduced } from "../prefs";
 import { t } from "../strings";
 import Icon from "../icons.jsx";
@@ -187,7 +188,7 @@ function Rewards({ type, art }) {
 }
 
 function Quality({ art, score }) {
-  const pct = Math.max(0, Math.min(100, score == null ? 70 : score * 10));
+  const pct = Math.max(0, Math.min(100, score == null ? 70 : (score / QUALITY_SCALE) * 100));
   return (
     <>
       <span className="a8-blob b1" /><span className="a8-blob b2" />
@@ -200,7 +201,7 @@ function Quality({ art, score }) {
             {Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (1 - i / 10); return <line key={i} className="tick" x1={100 + Math.cos(a) * 64} y1={110 - Math.sin(a) * 64} x2={100 + Math.cos(a) * 71} y2={110 - Math.sin(a) * 71} />; })}
           </svg>
           <span className="a8-needle" />
-          <span className="a8-dial-v">{score == null ? "–" : score.toFixed(1)}<small>/10</small></span>
+          <span className="a8-dial-v">{score == null ? "–" : Math.round(score)}</span>
         </span>
       </span>
       <span className="a8-pop q1"><Img n={art} /></span>

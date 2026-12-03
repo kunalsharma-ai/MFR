@@ -42,7 +42,7 @@ function DashHero({ hub, desk }) {
   const payPct = pts ? Math.min(100, Math.round((pts.total / pts.threshold) * 100)) : 0;
   const stats = [
     { label: t("hdr.profile"), value: c ? c.pct : "…", unit: "%", pct: c?.pct, tone: "a" },
-    { label: t("hdr.quality"), value: q ? q.ten.toFixed(1) : "–", unit: "/10", pct: q?.pct, tone: "b" },
+    { label: t("hdr.quality"), value: q ? q.raw : "–", unit: "", pct: q?.pct, tone: "b" },
     type === "teen"
       ? { label: t("hdr.xp"), value: pts ? fmt(pts.total) : "…", unit: ` · L${level.n}`, pct: level.pct, tone: "c" }
       : { label: t("v7.c.wallet"), value: pts ? fmt(pts.total) : "…", unit: ` ${t("c.pts")}`, pct: payPct, tone: "c" },

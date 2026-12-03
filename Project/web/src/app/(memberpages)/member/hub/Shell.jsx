@@ -1,6 +1,6 @@
 "use client";
 // The member hub frame (v3, Nov 2026 premium redesign).
-//   Header: logo + panel badge, three live status gauges (profile %, Quality Points /10, points + level), language
+//   Header: logo + panel badge, three live status gauges (profile %, quality score as a whole number, points + level), language
 //           selector (globe, flag, language name, full list), notification bell with an animated unread dot, help,
 //           "more" menu (appearance, palette, sound, all sections) and the account menu.
 //   Navigation (v4, Kunal round 3): a fixed left menu that never moves while the page scrolls; only the main content
@@ -399,9 +399,9 @@ function StatusCluster({ hub }) {
       </Tip>
       {quality ? (
         <Tip text={t("hdr.qualityTip", { raw: fmt(quality.raw), scale: fmt(quality.scale), tier: quality.tier?.label || t(`qs.${quality.band}`) })}>
-          <Link href="/member/quality" className={`hs-item hs-quality b-${quality.band} ${qPulse ? "is-pulse" : ""}`} aria-label={`${t("hdr.quality")} ${quality.ten} / 10`}>
+          <Link href="/member/quality" className={`hs-item hs-quality b-${quality.band} ${qPulse ? "is-pulse" : ""}`} aria-label={`${t("hdr.quality")} ${quality.raw}`}>
             <MiniRing pct={quality.pct}><Icon name="quality" size={13} /></MiniRing>
-            <span className="hs-tx"><small>{t("hdr.quality")}</small><b><Counter value={quality.ten} format={(n) => n.toFixed(1)} /><em>/10</em></b></span>
+            <span className="hs-tx"><small>{t("hdr.quality")}</small><b><Counter value={quality.raw} /></b></span>
           </Link>
         </Tip>
       ) : null}

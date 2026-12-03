@@ -75,7 +75,7 @@ function Hero({ hub, steps, desk }) {
         <p className="jh-sub">{t(`v5.sub.${type}`)}</p>
         <ul className="jh-pills">
           <li className="p-pts"><span className="jh-coin" aria-hidden="true" /><b>{pts ? <Counter value={pts.total} /> : "…"}</b> <small>{unitOf(type)}</small></li>
-          {quality ? <li className="p-q"><span className="jh-qring" style={{ "--p": quality.pct }} aria-hidden="true" /><b>{quality.ten.toFixed(1)}</b> <small>{quality.tier?.label || t(`qs.${quality.band}`)}</small></li> : null}
+          {quality ? <li className="p-q"><span className="jh-qring" style={{ "--p": quality.pct }} aria-hidden="true" /><b>{quality.raw}</b> <small>{quality.tier?.label || t(`qs.${quality.band}`)}</small></li> : null}
           {type === "teen"
             ? <li className="p-pay"><span className="jh-bar" aria-hidden="true"><i style={{ "--w": `${level.pct}%` }} /></span><small>{t("lv.level", { n: level.n })}{level.left != null ? ` · ${t("lv.toNext", { n: fmt(level.left) })}` : ""}</small></li>
             : <li className="p-pay"><span className="jh-bar" aria-hidden="true"><i style={{ "--w": `${payPct || 0}%` }} /></span><small>{payPct == null ? "…" : t("v5.toPayoutPill", { n: payPct })}</small></li>}
@@ -98,7 +98,7 @@ function useSteps(hub, desk) {
     { k: "profile", icon: "profile", href: "/member/profiles", fill: c ? c.pct / 100 : 0, done: c ? c.pct >= 100 : false, short: c ? `${c.pct}%` : "…" },
     { k: "participate", icon: "surveys", href: "/member/surveys", fill: open ? 1 : completed ? 1 : 0.15, done: false, short: open == null ? "…" : t("v5.nOpen", { n: open }) },
     { k: "earn", icon: "coin", href: "/member/rewards", fill: pts ? Math.min(1, pts.total / pts.threshold) : 0, done: false, short: pts ? `${fmt(pts.total)} ${unitOf(type)}` : "…" },
-    { k: "quality", icon: "quality", href: "/member/quality", fill: quality ? quality.pct / 100 : 0, done: quality ? quality.pct >= 90 : false, short: quality ? `${quality.ten.toFixed(1)}/10` : "…" },
+    { k: "quality", icon: "quality", href: "/member/quality", fill: quality ? quality.pct / 100 : 0, done: quality ? quality.pct >= 90 : false, short: quality ? String(quality.raw) : "…" },
     { k: "impact", icon: "activity", href: "/member/activity", fill: completed ? Math.min(1, completed / 10) : 0, done: false, short: completed == null ? "…" : t("v5.nDone", { n: completed }) },
   ];
   const cur = steps.findIndex((s) => !s.done);
@@ -284,7 +284,7 @@ function QualityCard({ hub }) {
         <path d="M20 100 A80 80 0 0 1 180 100" className="g-fg" pathLength="100" style={{ strokeDasharray: `${q ? q.pct : 0} 100` }} />
         <g style={{ transform: `rotate(${a}deg)`, transformOrigin: "100px 100px" }} className="g-needle"><path d="M97 100 L100 34 L103 100 Z" /><circle cx="100" cy="100" r="7" /></g>
       </svg>
-      <b className="jt-n">{q ? q.ten.toFixed(1) : "–"}<small>/10</small></b>
+      <b className="jt-n">{q ? q.raw : "–"}</b>
       <small className="jt-note">{q ? (q.tier?.label || t(`qs.${q.band}`)) : t("c.loading")}</small>
     </Link>
   );

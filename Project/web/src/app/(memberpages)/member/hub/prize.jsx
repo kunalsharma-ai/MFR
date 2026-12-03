@@ -73,7 +73,7 @@ function MachineStats({ hub }) {
     { k: "p", l: t("v7.m.profile"), pct: c ? c.pct : 0, v: c ? `${c.pct}%` : "…" },
     { k: "s", l: t("v7.m.surveys"), pct: completed ? Math.min(100, completed * 10) : 0, v: completed == null ? "…" : fmt(completed) },
     { k: "x", l: type === "teen" ? t("v7.m.xp") : t("v7.m.points"), pct: pts ? Math.min(100, (pts.total / pts.threshold) * 100) : 0, v: pts ? <Counter value={pts.total} /> : "…" },
-    { k: "q", l: t("v7.m.quality"), pct: q ? q.pct : 0, v: q ? `${q.ten.toFixed(1)}` : "–" },
+    { k: "q", l: t("v7.m.quality"), pct: q ? q.pct : 0, v: q ? String(q.raw) : "–" },
   ];
   return (
     <ul className="pmx-stats">

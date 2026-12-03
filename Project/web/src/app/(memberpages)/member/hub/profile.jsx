@@ -71,7 +71,7 @@ function ProfileHero({ hub, cards }) {
       stats={[
         { label: t("hdr.profile"), value: c ? c.pct : "…", unit: "%", pct: c?.pct, tone: "a" },
         { label: t("pf.statProfiles"), value: done, unit: `/${cards.length}`, pct: cards.length ? (done / cards.length) * 100 : 0, tone: "b" },
-        { label: t("hdr.quality"), value: quality ? quality.ten.toFixed(1) : "–", unit: "/10", pct: quality?.pct, tone: "c" },
+        { label: t("hdr.quality"), value: quality ? quality.raw : "–", unit: "", pct: quality?.pct, tone: "c" },
         { label: type === "teen" ? t("hdr.xp") : t("hdr.points"), value: pts ? fmt(pts.total) : "…", tone: "d" },
       ]}
     />

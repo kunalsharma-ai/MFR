@@ -52,7 +52,7 @@ export default function Celebrate({ hub }) {
     timer.current = setTimeout(flush, 900); // numbers arrive from different requests; show them together
   }, [flush]);
 
-  const now = { pct: completion?.pct ?? null, q: quality?.ten ?? null, pts: pts?.total ?? null };
+  const now = { pct: completion?.pct ?? null, q: quality?.raw ?? null, pts: pts?.total ?? null };
   React.useEffect(() => {
     const p = prev.current;
     if (now.pct == null || now.pts == null) return;
@@ -97,7 +97,7 @@ export default function Celebrate({ hub }) {
         <small>{show.name ? t("v8.c.from", { name: show.name }) : t("v8.c.header")}</small>
         <ul className="c8-chips">
           {show.pct ? <li className="k-pct"><Icon name="profile" size={14} /><span>{t("hdr.profile")}</span><b>{show.pct.from}% <i>→</i> <CountUp from={show.pct.from} to={show.pct.to} still={still} format={(n) => `${Math.round(n)}%`} /></b></li> : null}
-          {show.q ? <li className="k-q"><Icon name="quality" size={14} /><span>{t("hdr.quality")}</span><b>{show.q.from.toFixed(1)} <i>→</i> <CountUp from={show.q.from} to={show.q.to} still={still} format={(n) => n.toFixed(1)} /></b></li> : null}
+          {show.q ? <li className="k-q"><Icon name="quality" size={14} /><span>{t("hdr.quality")}</span><b>{Math.round(show.q.from)} <i>→</i> <CountUp from={show.q.from} to={show.q.to} still={still} format={(n) => String(Math.round(n))} /></b></li> : null}
           {gain ? <li className="k-pts"><Icon name="coin" size={14} /><span>{type === "teen" ? t("hdr.xp") : t("hdr.points")}</span><b>+<CountUp from={0} to={gain} still={still} /></b></li> : null}
         </ul>
       </div>
