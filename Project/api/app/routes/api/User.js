@@ -34,6 +34,7 @@ import {
     fsLogger,
     Token
 } from "../../utils/index.js"
+import { guardProfilePhoto } from "../../member/profilePhoto.js";
 import { requireAdmin, requireMember, selfOrAdmin, SELF_EDITABLE, ADMIN_BLOCKED, pick, omit, safeFilter } from "../../utils/access.js";
 import { classifyDob } from "../../teen/rules.js";
 import { lockedFor, fail, clear, norm } from "../../utils/throttle.js";
@@ -357,6 +358,8 @@ router
                 ? omit(req.body || {}, [...ADMIN_BLOCKED, "registrationStatus", "parent"])
                 : omit(pick(req.body || {}, SELF_EDITABLE), []);
             if (!Object.keys(body).length) throw new Error("Nothing to update.");
+            // a member's own profile photo is at most 200 KB (admins keep their own tools)
+            if (!req.isAdmin) await guardProfilePhoto(body);
             // the consent page saves the accepted term names; the date is added here so Settings can show it
             if (Array.isArray(body.terms)) body["termsAcceptance.acceptedAt"] = body.terms.length ? new Date() : null;
             let data = await userController.update(req.params.id, body)
