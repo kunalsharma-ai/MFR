@@ -39,7 +39,7 @@ async function completedSlugs(req) {
     return Object.entries(map).filter(([, v]) => Number(v) >= 100).map(([k]) => slugOf(k)).filter(Boolean);
 }
 
-async function payProfiles(uid, origin, done, actor, category = "") {
+async function payProfiles(uid, origin, done, actor, category = "", refused = []) {
     const keys = done.map((s) => `profile:${s}`);
     const [have, responses, profiles] = await Promise.all([
         Reward.find({ user: uid, origin, key: { $in: keys } }).select("key points isActive isDeleted").lean(),
@@ -82,7 +82,15 @@ async function payProfiles(uid, origin, done, actor, category = "") {
             }, { upsert: true });
             if (r.upsertedCount) n += 1;
         } catch (e) {
-            if (e?.code !== 11000) throw e; // paid by a parallel request
+            if (e?.code !== 11000) throw e;
+            // a duplicate key usually means a parallel request paid it. When no reward row exists afterwards,
+            // another unique index on Reward (one this code never declared, left in the shared database) refused the
+            // insert. That used to pass silently: Quality Score went up, the points never came. Say so, loudly.
+            if (!(await Reward.exists(filter))) {
+                const index = JSON.stringify(e?.keyPattern || e?.keyValue || {});
+                refused.push({ slug, index });
+                console.error(`PROFILE NOT PAID: the Reward collection refused ${key} for member ${uid} (${origin}): duplicate key on ${index}. Drop that index; Reward must only be unique on { user, key, origin }.`);
+            }
         }
     }
     return n;
@@ -171,13 +179,14 @@ export async function settleProfiles(req, { force = false } = {}) {
         try {
             const done = await completedSlugs(req);
             const uid = oid(req.user._id);
-            const paid = done.length ? await payProfiles(uid, req.origin, done, req.user._id, req.user.category) : 0;
+            const refused = [];
+            const paid = done.length ? await payProfiles(uid, req.origin, done, req.user._id, req.user.category, refused) : 0;
             const q = await qualityKeys(uid, req.origin, done);
             const quality = await creditQuality(uid, req.origin, q.keys, q.names);
-            return { paid, quality };
+            return { paid, quality, refused };
         } catch (e) {
             console.error("settleProfiles failed:", e.message);
-            return { paid: 0, quality: 0 };
+            return { paid: 0, quality: 0, error: e.message };
         }
     })();
     recent.set(k, { pending, at: Date.now() });
@@ -216,7 +225,8 @@ export async function settleCompletion(req) {
 // segment: how complete the server counts it, the questions it still waits for, and whether (and how) it was paid.
 export async function explainProfiles(req) {
     if (!req?.user?._id || !req.origin) return [];
-    await settleProfiles(req, { force: true });
+    const settled = await settleProfiles(req, { force: true });
+    const refusedBy = new Map((settled?.refused || []).map((r) => [r.slug, r.index]));
     if (!req.user.category) {
         const u = await User.findOne({ _id: req.user._id, origin: req.origin }).select("category").lean();
         if (u?.category) req.user = { ...req.user, category: u.category };
@@ -241,6 +251,8 @@ export async function explainProfiles(req) {
         if (reward && reward.isActive !== false && reward.isDeleted !== true) paid = "profile";
         else if (reward) paid = "payment switched off or deleted";
         else if (resp && Number(resp.points) > 0) paid = "survey response";
+        else if (refusedBy.has(slug)) paid = `refused by the database (duplicate key on ${refusedBy.get(slug)})`;
+        else if (completion >= 100 && settled?.error) paid = `payment failed: ${settled.error}`;
         out.push({
             slug, name: p.name, completion, missing,
             points: reward ? Number(reward.points) || 0 : resp && Number(resp.points) > 0 ? Number(resp.points) : profilePoints(p),

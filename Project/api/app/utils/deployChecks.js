@@ -76,6 +76,21 @@ export async function checkTeenTemplates(env = process.env) {
     }
 }
 
+// Profile points are written to Reward, which must be unique on { user, key, origin } only. The brands share
+// one database; an extra unique index left there (say { user: 1 } or { user: 1, category: 1 }) refuses every profile
+// payment after the member's first reward while the Quality Score still goes up. Nothing is dropped here: it is reported.
+export async function checkRewardIndexes(Reward) {
+    try {
+        const indexes = await Reward.collection.indexes();
+        const allowed = JSON.stringify({ user: 1, key: 1, origin: 1 });
+        const extra = indexes.filter((i) => i.unique && i.name !== "_id_" && JSON.stringify(i.key) !== allowed);
+        for (const i of extra) say(`the Reward collection has an extra unique index "${i.name}" ${JSON.stringify(i.key)}; it refuses profile payments (points not credited). Drop it: db.Reward.dropIndex("${i.name}")`, { index: i });
+        return extra.map((i) => i.name);
+    } catch (e) {
+        return null; // collection not there yet, or the database is not reachable: nothing to report
+    }
+}
+
 export function runDeployChecks(env = process.env) {
     checkSocialKey(env);
     // the email service may start a little after the API
@@ -83,5 +98,6 @@ export function runDeployChecks(env = process.env) {
         checkTemplateHost(env).catch(() => {});
         checkMailAccounts(env).catch(() => {});
         checkTeenTemplates(env).catch(() => {});
+        import("../model/index.js").then(({ Reward }) => checkRewardIndexes(Reward)).catch(() => {});
     }, 20_000).unref();
 }
