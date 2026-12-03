@@ -244,7 +244,7 @@ export const v2 = {
   "rw2.teenNote": "Points help you reach your next reward milestone.",
 
   // quality
-  "q2.sub": "Your score is {ten} out of 10 ({raw} of {scale} points).",
+  "q2.sub": "Your quality score is {raw} (out of {scale}).",
   "q2.what": "What it is",
   "q2.why": "Why it is this",
   "q2.how": "How to raise it",
@@ -270,7 +270,7 @@ export const v2 = {
   "a2.thisMonth": "this month",
   "a2.filter": "Filter activity",
   "a2.statement": "Full points statement",
-  "a2.qualityTitle": "Quality score {n} / 10",
+  "a2.qualityTitle": "Quality score {n}",
   "a2.qualitySub": "Monthly quality update",
   "a2.k.all": "All",
   "a2.k.survey": "Surveys",

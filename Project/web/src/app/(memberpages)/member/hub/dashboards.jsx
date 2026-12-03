@@ -87,7 +87,7 @@ function ConsumerHero({ hub }) {
           <span className="dc-chip c1"><Icon name="coin" size={14} /> {pts ? fmt(pts.total) : "…"} {t("c.pts")}</span>
           <span className="dc-chip c2"><Icon name="rocket" size={14} /> {t("lv.level", { n: level.n })}</span>
           {completion ? <span className="dc-ring"><Ring pct={completion.pct} size={74} stroke={7}><b>{completion.pct}%</b></Ring><small>{t("hdr.profile")}</small></span> : null}
-          {quality ? <span className="dc-chip c3"><Icon name="quality" size={14} /> {quality.ten.toFixed(1)}/10</span> : null}
+          {quality ? <span className="dc-chip c3"><Icon name="quality" size={14} /> {quality.raw}</span> : null}
           <span className="dc-spark"><Spark values={months} w={120} h={36} label={t("d2.sparkLabel")} /></span>
           <i className="dc-dot d1" /><i className="dc-dot d2" /><i className="dc-dot d3" />
         </div>
@@ -136,7 +136,7 @@ function ProfileCard({ hub, title = true }) {
 function QualityDial({ hub }) {
   const q = hub.quality;
   return (
-    <Link href="/member/quality" className="k-card k-dial" aria-label={q ? `${t("nav.quality")} ${q.ten} / 10` : t("nav.quality")}>
+    <Link href="/member/quality" className="k-card k-dial" aria-label={q ? `${t("nav.quality")} ${q.raw}` : t("nav.quality")}>
       <p className="k-eyebrow">{t("nav.quality")}</p>
       {q ? (
         <>
@@ -144,7 +144,7 @@ function QualityDial({ hub }) {
             <path d="M10 64 A50 50 0 0 1 110 64" className="tr" />
             <path d="M10 64 A50 50 0 0 1 110 64" className="fg" pathLength="100" style={{ strokeDasharray: `${q.pct} 100` }} />
           </svg>
-          <b className="k-dial-n"><Counter value={q.ten} format={(n) => n.toFixed(1)} /><small>/10</small></b>
+          <b className="k-dial-n"><Counter value={q.raw} /></b>
           <span className={`k-band b-${q.band}`}>{q.tier?.label || t(`qs.${q.band}`)}</span>
         </>
       ) : <Skeleton h={80} />}
@@ -357,7 +357,7 @@ function ProHero({ hub }) {
   const kpis = [
     { k: "pts", label: t("dp.kpiEarned"), node: pts ? <Counter value={pts.total} /> : "…", sub: pts ? money(pts.total, pts.rate) : "", spark: months },
     { k: "rate", label: t("dp.kpiCompletion"), node: completionRate == null ? "–" : <><Counter value={completionRate} />%</>, sub: hub.stats.data ? `${fmt(hub.stats.data.complete)} / ${fmt(hub.stats.data.started)}` : "" },
-    { k: "q", label: t("dp.kpiQuality"), node: quality ? <Counter value={quality.ten} format={(n) => n.toFixed(1)} /> : "–", sub: quality ? (quality.tier?.label || t(`qs.${quality.band}`)) : "" },
+    { k: "q", label: t("dp.kpiQuality"), node: quality ? <Counter value={quality.raw} /> : "–", sub: quality ? (quality.tier?.label || t(`qs.${quality.band}`)) : "" },
     { k: "open", label: t("dp.potential"), node: open == null ? "…" : <Counter value={open} />, sub: t("dp.potentialHint") },
     { k: "lv", label: t("lv.title"), node: `L${level.n}`, sub: t("lv.toNext", { n: fmt(level.left) }) },
   ];
@@ -475,12 +475,12 @@ function Quests({ hub }) {
 function PowerMeter({ hub }) {
   const q = hub.quality;
   return (
-    <Link href="/member/quality" className="tp" aria-label={q ? `${t("nav.quality")} ${q.ten} / 10` : t("nav.quality")}>
+    <Link href="/member/quality" className="tp" aria-label={q ? `${t("nav.quality")} ${q.raw}` : t("nav.quality")}>
       <p className="tp-k">{t("d2.power")}</p>
       <span className="tp-cells" aria-hidden="true">
-        {Array.from({ length: 10 }).map((_, i) => <i key={i} className={q && i < Math.round(q.ten) ? "on" : ""} style={{ "--i": i }} />)}
+        {Array.from({ length: 10 }).map((_, i) => <i key={i} className={q && i < Math.round(q.pct / 10) ? "on" : ""} style={{ "--i": i }} />)}
       </span>
-      <b>{q ? q.ten.toFixed(1) : "–"}<small>/10</small></b>
+      <b>{q ? q.raw : "–"}</b>
       <small className="tp-x">{t("qs.howTitle")}</small>
     </Link>
   );

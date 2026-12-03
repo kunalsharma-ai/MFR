@@ -2,7 +2,7 @@
 // One source of truth for the member hub (v2, Nov 2026).
 //
 //   API reads (data.js + engage/data.js, cached and shared by react-query)
-//        → validate (dedupe, clamp, drop broken rows)  → derive once (profile completion, level, quality /10, tasks)
+//        → validate (dedupe, clamp, drop broken rows)  → derive once (profile completion, level, quality score, tasks)
 //        → useHub()  → header, navigation, dashboards, Profile, Services, Rewards, Quality, Activity, Account
 //
 // Every screen reads the same snapshot, so the header ring, the dashboard hero and the Profile page always show the
@@ -47,18 +47,20 @@ export function levelOf(earned) {
 }
 
 /* ---------------- quality ---------------- */
-// The score is User.qualityScore. The engagement API reports it on its own fixed scale (0–200); older screens used the
-// category's qualityScoreScale. The engagement scale wins when it is available because the API enforces it.
+// One source of truth (Kunal, 3 Dec 2026): the score is User.qualityScore, a whole number on the API's fixed scale
+// (engagement/quality.js SCALE, 0–200). Every screen (header, Quality page, hero art, cards, sidebar, pop-ups) shows
+// `raw` as that whole number, never a decimal out of 10. The category's old qualityScoreScale is NOT used: mixing it
+// with the API scale made the header show 6.4/10 while the Quality page showed 8.0/10 for the same score.
+export const QUALITY_SCALE = 200;
 export function qualityFrom(member, eq) {
   const raw0 = eq?.score ?? member?.qualityScore;
   if (raw0 == null || !Number.isFinite(Number(raw0))) return null;
-  const scale = num(eq?.scale) > 0 ? num(eq.scale) : num(member?.qualityScoreTotal) > 0 ? num(member.qualityScoreTotal) : 200;
-  const raw = clamp(num(raw0), 0, scale);
+  const scale = num(eq?.scale) > 0 ? num(eq.scale) : QUALITY_SCALE;
+  const raw = Math.round(clamp(num(raw0), 0, scale));
   const pct = Math.round((raw / scale) * 100);
-  const ten = Math.round((raw / scale) * 100) / 10; // 0.0 – 10.0
   const band = pct >= 90 ? "excellent" : pct >= 70 ? "good" : pct >= 50 ? "fair" : "low";
   return {
-    raw, scale, pct, ten, band,
+    raw, scale, pct, band,
     tier: eq?.tier || null, next: eq?.next || null, toNext: eq?.toNext ?? null,
     tiers: eq?.tiers || null, factors: eq?.factors || null, tips: eq?.tips || null, history: eq?.history || null,
     // kept for v1 modules

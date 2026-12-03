@@ -36,7 +36,7 @@ export default function Hero8({ kind, id, crumbs = [], eyebrow, title, accent, s
         {actions ? <div className="h8-actions">{actions}</div> : null}
         {children}
       </div>
-      <div className="h8-art">{sec ? <HeroArt10 kind={kind} type={type} badge={kind === "quality" && score != null ? <><b>{Number(score).toFixed(1)}</b><small>/10</small></> : null} /> : <Art8 kind={kind} score={score} />}</div>
+      <div className="h8-art">{sec ? <HeroArt10 kind={kind} type={type} badge={kind === "quality" && score != null ? <b>{Math.round(Number(score))}</b> : null} /> : <Art8 kind={kind} score={score} />}</div>
       {stats && stats.length ? (
         <ul className="h8-stats">
           {stats.map((s, i) => (

@@ -209,8 +209,8 @@ export function AccountPage() {
             <Ring pct={c?.pct ?? 0} size={96} stroke={8}><b>{c ? `${c.pct}%` : "…"}</b><small>{t("hdr.profile")}</small></Ring>
           </Link>
           {quality ? (
-            <Link href="/member/quality" className="ma-health-ring" aria-label={`${t("nav.quality")} ${quality.ten} / 10`}>
-              <Ring pct={quality.pct} size={96} stroke={8}><b>{quality.ten.toFixed(1)}</b><small>/10</small></Ring>
+            <Link href="/member/quality" className="ma-health-ring" aria-label={`${t("nav.quality")} ${quality.raw}`}>
+              <Ring pct={quality.pct} size={96} stroke={8}><b>{quality.raw}</b></Ring>
             </Link>
           ) : null}
         </div>
