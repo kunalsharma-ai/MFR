@@ -30,6 +30,7 @@ import * as memberEngagement from "./memberengagement.js";
 import * as token from "./token.js";
 import * as aboutYou from "./aboutyou.js";
 import * as trash from "./trash.js";
+import * as support from "./support.js";
 import * as ads from "../ads/ads.js";
 
 const router = express.Router();
@@ -219,6 +220,11 @@ router.post("/data-requests/:id/decision", handle((req) => dataRequests.decide(r
 // Reports (step 5): aggregate counts per brand, no personal data
 router.get("/reports", handle(() => ({ reports: reports.NAMES })));
 router.get("/reports/:name", handle((req) => reports.run(req.adminOrigin, req.params.name, req.query)));
+
+// Automated support tickets (admin.support.status, admin.support.actions, contract 1.6.0): the member snapshot MADP's
+// rules read, and one approved fix at a time with an idempotency key.
+router.get("/support/members/:id/snapshot", handle((req) => support.snapshot(req.adminOrigin, req.params.id, req.query)));
+router.post("/support/actions", handle((req) => support.action(req.adminOrigin, req.body || {}, req.adminActor)));
 
 // The token MADP calls with: its lifetime, and renewing it (admin.token, utils/appToken.js)
 router.get("/token", handle((req) => token.info(req)));

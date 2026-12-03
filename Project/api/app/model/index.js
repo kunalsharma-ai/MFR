@@ -64,3 +64,4 @@ export { default as AdCampaign } from "./AdCampaign.js";
 export { default as AdSlotSetting } from "./AdSlotSetting.js";
 export { default as AdStat } from "./AdStat.js";
 export { default as AdUnique } from "./AdUnique.js";
+export { default as SupportAutoAction } from "./SupportAutoAction.js";
