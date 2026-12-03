@@ -82,3 +82,12 @@ test("after the machine is gone, nothing is delivered", async () => {
   await tick();
   assert.deepEqual(calls, []);
 });
+
+test("#184 the machine shows the whole balance (polls, challenges, referrals), the capsules stay profile payments", () => {
+  setRewardData({ uid: "u9", cat: "b2c", profiles: PROFILES, points: { ...points("basic"), totalPoints: 1755 } });
+  assert.equal(rules.totalPoints(), 1755);
+  assert.equal(rules.paidPoints(), 1755, "basic was already collected, so nothing is held back for its capsule");
+  assert.ok(isDone({ s: "basic" }) && !isDone({ s: "education" }));
+  setRewardData({ uid: "u9", cat: "b2c", profiles: PROFILES, points: points("basic") }); // an older API without totalPoints
+  assert.equal(rules.totalPoints(), 50);
+});
