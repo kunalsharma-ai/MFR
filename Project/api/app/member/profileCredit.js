@@ -240,13 +240,14 @@ export async function explainProfiles(req) {
         Response.find({ user: uid, origin: req.origin, status: "complete" }).select("survey.slug points").lean(),
     ]);
     const map = status && !Array.isArray(status) ? status : {};
+    const missingOf = await withRequest(req, async () => { profileController.request = req; return profileController.missingAll(); });
     const out = [];
     for (const p of profiles) {
         const slug = slugOf(p.slug);
         const completion = Number(map[p.slug] ?? map[slug]) || 0;
         const reward = rewards.find((r) => r.key === `profile:${slug}`);
         const resp = responses.find((r) => slugOf(r?.survey?.slug) === slug);
-        const missing = completion >= 100 ? [] : await withRequest(req, async () => { profileController.request = req; return profileController.missing(slug); });
+        const missing = completion >= 100 ? [] : (missingOf[p.slug] || missingOf[slug] || []);
         let paid = "no";
         if (reward && reward.isActive !== false && reward.isDeleted !== true) paid = "profile";
         else if (reward) paid = "payment switched off or deleted";

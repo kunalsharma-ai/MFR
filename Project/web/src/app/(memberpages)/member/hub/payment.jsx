@@ -125,7 +125,7 @@ export default function PaymentMethods() {
 
   if (!sorted.length) return <p className="k-note">{t("c.loading")}</p>;
   return (
-    <ul className="pm-list">
+    <ul className="pay-list">
       {sorted.map((o) => {
         const m = o.value;
         const fields = FIELDS[m] || [];
@@ -133,10 +133,10 @@ export default function PaymentMethods() {
         const isPrimary = primary === m;
         const isEditing = editing === m;
         return (
-          <li key={m} className={`pm-card${filled ? " on" : ""}${isPrimary ? " is-primary" : ""}${isEditing ? " is-editing" : ""}`}>
-            <div className="pm-head">
-              <span className="pm-logo" aria-hidden="true"><Icon name={ICONS[m] || "wallet"} size={18} /></span>
-              <span className="pm-name">
+          <li key={m} className={`pay-card${filled ? " on" : ""}${isPrimary ? " is-primary" : ""}${isEditing ? " is-editing" : ""}`}>
+            <div className="pay-head">
+              <span className="pay-logo" aria-hidden="true"><Icon name={ICONS[m] || "wallet"} size={18} /></span>
+              <span className="pay-name">
                 <b>{o.label}</b>
                 <small className={filled ? "ok" : ""}>
                   {isPrimary ? "Primary method" : filled ? "Added" : "Not added yet"}
@@ -144,7 +144,7 @@ export default function PaymentMethods() {
               </span>
               <button
                 type="button"
-                className={`pm-star${isPrimary ? " on" : ""}`}
+                className={`pay-star${isPrimary ? " on" : ""}`}
                 aria-pressed={isPrimary}
                 aria-label={isPrimary ? `${o.label} is your primary method` : `Make ${o.label} your primary method`}
                 title={isPrimary ? "Primary method" : filled ? "Make primary" : "Add the details first"}
@@ -155,14 +155,14 @@ export default function PaymentMethods() {
             </div>
 
             {isEditing ? (
-              <form className="pm-form" onSubmit={(e) => { e.preventDefault(); save(m); }}>
+              <form className="pay-form" onSubmit={(e) => { e.preventDefault(); save(m); }}>
                 {fields.map((f, i) => (
-                  <label key={f.key} className="pm-field">
+                  <label key={f.key} className="pay-field">
                     <span>{f.label}</span>
                     <input value={payment[f.key] || ""} onChange={change(f.key)} placeholder={f.placeholder} autoFocus={i === 0} autoComplete="off" />
                   </label>
                 ))}
-                <div className="pm-actions">
+                <div className="pay-actions">
                   <button type="submit" className="h-btn h-btn-primary" disabled={saving}>{saving ? t("c.saving") : t("c.save")}</button>
                   <button type="button" className="h-btn h-btn-ghost" onClick={() => cancel(m)} disabled={saving}>{t("c.cancel")}</button>
                 </div>
@@ -170,13 +170,13 @@ export default function PaymentMethods() {
             ) : (
               <>
                 {filled ? (
-                  <dl className="pm-values">
+                  <dl className="pay-values">
                     {fields.map((f) => (
                       <div key={f.key}><dt>{f.label}</dt><dd>{masked(payment[f.key])}</dd></div>
                     ))}
                   </dl>
                 ) : null}
-                <div className="pm-actions">
+                <div className="pay-actions">
                   <button type="button" className="h-btn h-btn-soft" onClick={() => edit(m)}>
                     <Icon name={filled ? "sliders" : "plus"} size={14} /> {filled ? t("c.edit") : "Add details"}
                   </button>

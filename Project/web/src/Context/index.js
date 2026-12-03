@@ -9,13 +9,17 @@ import { QueryProvider } from "./query";
 
 export { useQuery, QueryProvider } from "./query";
 export { useTelemetry, TelemetryProvider } from "./telemetry"
-export { useMember, MemberProvider } from "./member";
+export { useMember, useMemberNetwork, MemberProvider } from "./member";
 
 
 
 export function ContextProviders({ children }) {
 
-  const queryClient = new QueryClient();
+  // Made once per page load. A new QueryClient on every render threw the whole cache away whenever this provider
+  // re-rendered, so every screen fetched again and showed its loading state (Kunal, 3 Dec 2026: repeated requests).
+  const [queryClient] = React.useState(() => new QueryClient({
+    defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 1 } },
+  }));
 
   return <React.Suspense fallback={ <></> }>
     <QueryClientProvider client={ queryClient }>

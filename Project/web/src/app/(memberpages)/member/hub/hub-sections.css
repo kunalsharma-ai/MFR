@@ -743,35 +743,35 @@ a.k-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .ma-close .k-title { margin: 0; }
 .ma-close .k-note { flex: 1 1 260px; margin: 0; }
 .ma-legacy > :not(.k-title) { min-width: 0; }
-/* My Account payment methods (issue #171): hub tokens, so the cards read in light, dark and night */
-.pm-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
-.pm-card { display: grid; gap: 10px; align-content: start; padding: 12px; border-radius: var(--r-m); background: var(--card-2); border: 1px solid var(--border); color: var(--text); transition: border-color .2s, box-shadow .2s; }
-.pm-card.on { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); }
-.pm-card.is-primary { border-color: var(--primary); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent); }
-.pm-card.is-editing { grid-column: 1 / -1; }
-.pm-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.pm-logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--on-primary); background: linear-gradient(135deg, var(--primary), var(--secondary)); }
-.pm-card:not(.on) .pm-logo { background: var(--card); color: var(--muted); border: 1px solid var(--border-2); }
-.pm-name { display: grid; min-width: 0; }
-.pm-name b { font-size: .9rem; color: var(--text); }
-.pm-name small { font-size: .74rem; color: var(--muted); }
-.pm-name small.ok { color: var(--success); font-weight: 600; }
-.pm-star { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-2); background: var(--card); color: var(--faint); cursor: pointer; transition: color .2s, background-color .2s; }
-.pm-star:hover { color: var(--primary); }
-.pm-star.on { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
-.pm-star:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.pm-values { margin: 0; display: grid; gap: 4px; }
-.pm-values > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 8px; background: var(--card); }
-.pm-values dt { font-size: .74rem; color: var(--muted); }
-.pm-values dd { margin: 0; font: 600 .82rem var(--font-num, var(--font)); color: var(--text); letter-spacing: .04em; }
-.pm-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
-.pm-field { display: grid; gap: 4px; }
-.pm-field span { font-size: .76rem; font-weight: 600; color: var(--muted); }
-.pm-field input { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--card); color: var(--text); font: 500 .86rem var(--font); }
-.pm-field input::placeholder { color: var(--faint); }
-.pm-field input:focus { outline: 2px solid color-mix(in srgb, var(--primary) 50%, transparent); outline-offset: 1px; border-color: var(--primary); }
-.pm-actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
-.pm-actions .h-btn { min-height: 36px; padding: 4px 14px; font-size: .8rem; display: inline-flex; align-items: center; gap: 6px; }
+/* My Account payment methods (issue #171): hub tokens. Prefix pay-, not pm-: the Prize Machine owns .pm-* and its .pm-head picked up this grid (issue #181), so the cards read in light, dark and night */
+.pay-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.pay-card { display: grid; gap: 10px; align-content: start; padding: 12px; border-radius: var(--r-m); background: var(--card-2); border: 1px solid var(--border); color: var(--text); transition: border-color .2s, box-shadow .2s; }
+.pay-card.on { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); }
+.pay-card.is-primary { border-color: var(--primary); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent); }
+.pay-card.is-editing { grid-column: 1 / -1; }
+.pay-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.pay-logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--on-primary); background: linear-gradient(135deg, var(--primary), var(--secondary)); }
+.pay-card:not(.on) .pay-logo { background: var(--card); color: var(--muted); border: 1px solid var(--border-2); }
+.pay-name { display: grid; min-width: 0; }
+.pay-name b { font-size: .9rem; color: var(--text); }
+.pay-name small { font-size: .74rem; color: var(--muted); }
+.pay-name small.ok { color: var(--success); font-weight: 600; }
+.pay-star { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-2); background: var(--card); color: var(--faint); cursor: pointer; transition: color .2s, background-color .2s; }
+.pay-star:hover { color: var(--primary); }
+.pay-star.on { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
+.pay-star:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.pay-values { margin: 0; display: grid; gap: 4px; }
+.pay-values > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 8px; background: var(--card); }
+.pay-values dt { font-size: .74rem; color: var(--muted); }
+.pay-values dd { margin: 0; font: 600 .82rem var(--font-num, var(--font)); color: var(--text); letter-spacing: .04em; }
+.pay-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.pay-field { display: grid; gap: 4px; }
+.pay-field span { font-size: .76rem; font-weight: 600; color: var(--muted); }
+.pay-field input { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--card); color: var(--text); font: 500 .86rem var(--font); }
+.pay-field input::placeholder { color: var(--faint); }
+.pay-field input:focus { outline: 2px solid color-mix(in srgb, var(--primary) 50%, transparent); outline-offset: 1px; border-color: var(--primary); }
+.pay-actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.pay-actions .h-btn { min-height: 36px; padding: 4px 14px; font-size: .8rem; display: inline-flex; align-items: center; gap: 6px; }
 
 .av { display: grid; justify-items: center; gap: 10px; }
 

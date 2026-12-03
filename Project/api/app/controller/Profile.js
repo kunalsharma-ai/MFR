@@ -1,16 +1,6 @@
 import mongoose from "mongoose";
 import { CrudController } from "../utils/index.js";
-import { Profile as profileModel } from "../model/index.js";
-
-// An answer that was cleared (saved as [] / null / "") is no answer: it neither counts as filled nor makes the questions
-// under it applicable (Kunal, 30 Nov 2026: chained questions go when their parent question is hidden or emptied).
-const ANSWERED = [
-  { $ne: ["$answer", null] },
-  { $ne: ["$answer", ""] },
-  { $ne: ["$answer", []] },
-  { $ne: ["$answer", [""]] },
-  { $ne: ["$answer", [null]] },
-];
+import { Profile as profileModel, Question as questionModel, Option as optionModel, Answers as answerModel } from "../model/index.js";
 
 // question types the forms show as a list of options (the console's names too, see web ps/questionTypes.js); a checkbox
 // with no options is a single tick box and can be answered
@@ -20,13 +10,49 @@ const OPTION_TYPES = ["select", "multiselect", "radio", "select-single", "single
 const tidy = (expr) => ({ $toLower: { $trim: { input: { $toString: { $ifNull: [expr, ""] } } } } });
 // the questions a member can be asked: switched on and not deleted (the same as POST /api/v1/question)
 const ASKABLE = { isActive: { $ne: false }, isDeleted: { $ne: true } };
+const tidyJs = (v) => String(v ?? "").trim().toLowerCase();
+// An answer that was cleared (saved as [] / null / "") is no answer: it neither counts as filled nor makes the questions
+// under it applicable (Kunal, 30 Nov 2026: chained questions go when their parent question is hidden or emptied).
+const answered = (a) => !(a === null || a === undefined || a === "" || (Array.isArray(a) && (a.length === 0 || (a.length === 1 && (a[0] === "" || a[0] === null)))));
+
+// Speed (3 Dec 2026, signed-in pages slow): the stages used to look up the Question bank, the member's answers (twice) and
+// the options once per question of every profile, inside the aggregation. The Question lookup matched names with $expr
+// $in, which cannot use an index, so every profile scanned the whole Question collection; every question row also loaded
+// all the member's answers again. These are now read once per call, with indexes, and handed to the same stages as
+// values, so the counting rules are unchanged.
+async function completionInputs({ origin, userID, category }) {
+  const profiles = await profileModel.find({ isActive: true, isDeleted: false, origin, ...(category ? { category } : {}) }).select("pages").lean();
+  const names = [...new Set(profiles.flatMap((p) => (Array.isArray(p.pages) ? p.pages : []).filter(Array.isArray).flatMap((pg) => pg.slice(1).map(tidyJs))))].filter(Boolean);
+  const [qs, answers] = await Promise.all([
+    names.length ? questionModel.find({ origin, ...ASKABLE, name: { $in: names } }).lean() : [],
+    userID ? answerModel.find({ user: userID, origin }).select("+answer question").sort({ _id: 1 }).lean() : [],
+  ]);
+  // one copy per name: the member's own segment first, then the newest (as the $sort + $group did)
+  const own = (q) => ([].concat(q.category ?? []).includes(category) ? 0 : 1);
+  const t = (d) => (d ? new Date(d).getTime() : 0);
+  qs.sort((a, b) => own(a) - own(b) || t(b.updatedAt) - t(a.updatedAt) || String(b._id).localeCompare(String(a._id)));
+  const questions = [];
+  const seen = new Set();
+  for (const q of qs) if (!seen.has(q.name)) { seen.add(q.name); questions.push(q); }
+  const withOptions = questions.length
+    ? await optionModel.distinct("question", { origin, isDeleted: { $ne: true }, isActive: { $ne: false }, question: { $in: questions.map((q) => q.name) } })
+    : [];
+  // the member's first saved record per (tidied) name, as the per-question lookup's first element was
+  const answerOf = {};
+  for (const a of answers) {
+    const k = tidyJs(a.question);
+    if (!(k in answerOf)) answerOf[k] = { answer: a.answer };
+  }
+  const answeredNames = [...new Set(answers.filter((a) => answered(a.answer)).map((a) => tidyJs(a.question)))];
+  return { questions, withOptions, answers: Object.entries(answerOf).map(([q, v]) => ({ q, answer: v.answer })), answeredNames };
+}
 
 class ProfileController extends CrudController {
   
   // The stages that work out, for every question of every active profile, whether it applies to this member
   // (isApplicable) and whether the member answered it (isFilled). status() turns them into a % per profile; missing()
   // lists the questions that still keep one profile below 100 % (issue #146).
-  completionStages() {
+  async completionStages() {
     const userID = this?.request?.user?._id?.toString();
     // One database holds every brand: profiles, questions and answers are read for this brand only.
     const origin = this?.request?.origin;
@@ -35,6 +61,7 @@ class ProfileController extends CrudController {
     // (and more slugs in common); grouped by slug, a Consumer's Basic also counted every Professional Basic question,
     // which that member is never asked, so it never reached 100 % and was never paid.
     const category = String(this?.request?.user?.category || "").trim().toLowerCase();
+    const input = await completionInputs({ origin, userID, category });
     return [
 
       {
@@ -86,52 +113,30 @@ class ProfileController extends CrudController {
       // of the member's own segment first, as POST /api/v1/question answers). A deleted or switched-off question left on
       // a page, or a second copy of a name saved for another segment, kept the profile below 100 % for good.
       {
-        $lookup: {
-          from: "Question",
-          let: { names: "$questionNames" },
-          pipeline: [
-            { $match: { origin, ...ASKABLE, $expr: { $in: ["$name", "$$names"] } } },
-            { $addFields: { _own: { $cond: [{ $in: [category, { $cond: [{ $isArray: "$category" }, "$category", ["$category"]] }] }, 0, 1] } } },
-            { $sort: { _own: 1, updatedAt: -1, _id: -1 } },
-            { $group: { _id: "$name", doc: { $first: "$$ROOT" } } },
-            { $replaceRoot: { newRoot: "$doc" } }
-          ],
-          as: "questions"
+        $addFields: {
+          questions: { $filter: { input: { $literal: input.questions }, as: "q", cond: { $in: ["$$q.name", "$questionNames"] } } }
         }
       },
 
       { $unwind: "$questions" },
 
+      // the member's saved record for this question (an answer saved under a name with capitals or spaces still belongs to it)
       {
-        $lookup: {
-          from: "Answer",
-          let: { qName: "$questions.name" },
-          pipeline: [
-            {
-              $match: {
-                user: userID,
-                origin,
-                // an answer saved under a name with capitals or spaces still belongs to the question
-                $expr: { $eq: [tidy("$question"), "$$qName"] }
-              }
-            },
-            { $project: { _id: 0, answer: 1 } }
-          ],
-          as: "answerDoc"
+        $addFields: {
+          answerDoc: {
+            $map: {
+              input: { $filter: { input: { $literal: input.answers }, as: "a", cond: { $eq: ["$$a.q", "$questions.name"] } } },
+              as: "a",
+              in: { answer: "$$a.answer" }
+            }
+          }
         }
       },
       // Issue #160: an option question with no options in the question bank cannot be answered (the form does not show
       // it), so it does not count: it used to keep the profile below 100 % and the form said "Almost there" for good
       {
-        $lookup: {
-          from: "Option",
-          let: { qName: "$questions.name" },
-          pipeline: [
-            { $match: { origin, isDeleted: { $ne: true }, isActive: { $ne: false }, $expr: { $eq: ["$question", "$$qName"] } } },
-            { $limit: 1 },
-            { $project: { _id: 1 } }
-          ],
-          as: "optionDoc"
+        $addFields: {
+          optionDoc: { $cond: [{ $in: ["$questions.name", { $literal: input.withOptions }] }, [1], []] }
         }
       },
       {
@@ -185,18 +190,8 @@ class ProfileController extends CrudController {
       },
 
       {
-        $lookup: {
-          from: "Answer",
-          pipeline: [
-            { $match: { user: userID, origin, $expr: { $and: ANSWERED } } },
-            { $project: { _id: 0, question: 1 } }
-          ],
-          as: "allUserAnswers"
-        }
-      },
-      {
         $addFields: {
-          answeredNames: { $map: { input: "$allUserAnswers.question", as: "n", in: tidy("$$n") } }
+          answeredNames: { $literal: input.answeredNames }
         }
       },
 
@@ -254,7 +249,7 @@ class ProfileController extends CrudController {
 
   async status() {
     let temp = await profileModel.aggregate([
-      ...this.completionStages(),
+      ...(await this.completionStages()),
       {
         $group: {
           _id: "$slug",
@@ -331,12 +326,25 @@ class ProfileController extends CrudController {
   // celebrating a profile the server does not count as complete (and so does not pay).
   async missing(slug) {
     const rows = await profileModel.aggregate([
-      ...this.completionStages(),
+      ...(await this.completionStages()),
       { $match: { slug: String(slug || ""), isApplicable: true, isFilled: false } },
       { $project: { _id: 0, name: "$questions.name", order: { $indexOfArray: ["$questionNames", "$questions.name"] } } },
       { $sort: { order: 1 } },
     ]);
     return [...new Set(rows.map((r) => r.name))];
+  }
+
+  // missing() for every profile at once ({ slug: [names] }), for the profile-status page: one pass instead of one per profile
+  async missingAll() {
+    const rows = await profileModel.aggregate([
+      ...(await this.completionStages()),
+      { $match: { isApplicable: true, isFilled: false } },
+      { $project: { _id: 0, slug: 1, name: "$questions.name", order: { $indexOfArray: ["$questionNames", "$questions.name"] } } },
+      { $sort: { slug: 1, order: 1 } },
+    ]);
+    const out = {};
+    for (const r of rows) (out[r.slug] ||= new Set()).add(r.name);
+    return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
   }
 }
 

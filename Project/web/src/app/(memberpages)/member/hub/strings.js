@@ -75,6 +75,7 @@ export const en = {
   "c.pts": "pts",
   "c.of": "of",
   "c.loading": "Loading…",
+  "c.loadFailed": "Couldn't load this. Check your connection and try again.",
   "c.retry": "Try again",
   "c.errorTitle": "Something went wrong.",
   "c.viewAll": "View all",
