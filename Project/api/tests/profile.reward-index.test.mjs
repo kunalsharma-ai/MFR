@@ -46,3 +46,25 @@ test("without the extra index the same profile is paid", async () => {
     const basic = (await H.call("GET", "/api/v1/me/profile-status", null, m.token)).json.data.find((x) => x.slug === "basic");
     assert.equal(basic.paid, "profile");
 });
+
+test("the clean-up job drops a stray unique index (dry run first), keeps the declared ones, and runs again safely", async () => {
+    const { run } = await import("../app/jobs/drop-stray-unique-indexes.js");
+    await Reward.deleteMany({}); // the earlier tests left rewards that this index would refuse
+    await Reward.collection.createIndex({ user: 1, "reference.id": 1 }, { unique: true, name: "user_1_reference.id_1" });
+    const dry = await run({ dryRun: true, only: ["reward"] });
+    assert.deepEqual(dry.map((r) => [r.index, r.dropped]), [["user_1_reference.id_1", false]]);
+    assert.ok((await Reward.collection.indexes()).some((i) => i.name === "user_1_reference.id_1"), "dry run drops nothing");
+    const real = await run({ only: ["Reward"] });
+    assert.deepEqual(real.map((r) => [r.index, r.dropped]), [["user_1_reference.id_1", true]]);
+    const names = (await Reward.collection.indexes()).map((i) => i.name);
+    assert.ok(!names.includes("user_1_reference.id_1"));
+    assert.ok(names.includes("user_1_key_1_origin_1"), "the declared unique index stays");
+    assert.deepEqual(await run({ only: ["reward"] }), [], "nothing left the second time");
+    assert.deepEqual(await checkRewardIndexes(Reward), []);
+});
+
+test("across every collection the job finds nothing to drop on a database built from the code", async () => {
+    const { run } = await import("../app/jobs/drop-stray-unique-indexes.js");
+    await Promise.all(Object.values(Models).filter((M) => M?.init).map((M) => M.init().catch(() => {})));
+    assert.deepEqual(await run({ dryRun: true }), []);
+});
