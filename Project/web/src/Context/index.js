@@ -9,7 +9,7 @@ import { QueryProvider } from "./query";
 
 export { useQuery, QueryProvider } from "./query";
 export { useTelemetry, TelemetryProvider } from "./telemetry"
-export { useMember, MemberProvider } from "./member";
+export { useMember, useMemberNetwork, MemberProvider } from "./member";
 
 
 

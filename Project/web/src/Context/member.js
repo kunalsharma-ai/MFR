@@ -15,7 +15,11 @@ function notLoggedIn(pathname, router) {
 async function loadUserInfo() {
   try {
     let temp = await api.get(`/api/v1/me`);
-    if (temp.status === "error") throw new Error(temp.message);
+    if (temp.status === "error") {
+      const e = new Error(temp.message);
+      e.network = temp.code === "network" || temp.code === "bad_response";
+      throw e;
+    }
     if ("data" in temp)
       return {
         ...temp.data,
@@ -24,7 +28,9 @@ async function loadUserInfo() {
         lastname: temp?.data?.name?.last,
       };
   } catch (error) {
-    throw new Error(error.message);
+    const e = new Error(error.message);
+    e.network = Boolean(error.network);
+    throw e;
   }
 }
 class ValidUser {
@@ -112,6 +118,7 @@ class ValidUser {
 export function MemberProvider({ children }) {
   const [isLoading, setIsLoading] = React.useState(true);
   const [reload, setReload] = useState(1);
+  const [networkDown, setNetworkDown] = useState(false);
   const [me, setMe] = useState(null);
   // false until the first check of the member is done: a member page is not shown before that, so a first-time member never sees the
   // dashboard for a moment before being sent to the consent page. Later checks (Reload, another page) never hide a page.
@@ -123,7 +130,7 @@ export function MemberProvider({ children }) {
   const [categories, setCategories] = useState([]);
   const [router, pathname] = [useRouter(), usePathname()];
   function Reload() {
-    setReload(reload + 1);
+    setReload((n) => n + 1);
   }
   function update(data) {
     if (!Boolean(data)) updateMe(null);
@@ -168,10 +175,20 @@ export function MemberProvider({ children }) {
         let user = new ValidUser(resp, router);
 
         const stay = await user.allowAccess(pathname);
+        setNetworkDown(false);
         updateMe(resp);
         if (stay) setReady(true);
       })
       .catch((err) => {
+        if (err?.network) {
+          // No answer from the API (offline, network changed): that is not "signed out". A member already loaded
+          // stays on screen; on a first load the member area shows "connection lost, try again" instead of an
+          // endless loading screen (member/layout.jsx).
+          setNetworkDown(true);
+          setReady(true);
+          return;
+        }
+        setNetworkDown(false);
         setMe(null);
         setReady(true); // not signed in: the page shows as before and handles it itself
       })
@@ -183,6 +200,8 @@ export function MemberProvider({ children }) {
     if (isLoading) return () => {};
 
     api.get(`/api/v1/me/profile`).then((resp) => {
+      // a failed read (no answer, an error) keeps what is on screen; it never turns a signed-out visitor into a member
+      if (!me || !resp || resp.status === "error" || !resp.data) return;
       update({
         ...me,
         ...resp.data,
@@ -202,14 +221,22 @@ export function MemberProvider({ children }) {
         qualityScoreTotal,
       }
     : null;
+  // for the member area's "connection lost" screen: down when /me got no answer and no member is loaded yet
+  const network = { down: networkDown && !member, retry: Reload };
 
   const waiting = hydrated && !ready && typeof pathname === "string" && pathname.startsWith("/member");
   return (
-    <MemberContext.Provider value={member}>
-      {waiting ? <LoadingOverlay /> : children}
-    </MemberContext.Provider>
+    <NetworkContext.Provider value={network}>
+      <MemberContext.Provider value={member}>
+        {waiting ? <LoadingOverlay /> : children}
+      </MemberContext.Provider>
+    </NetworkContext.Provider>
   );
 }
+
+// Read by member/layout.jsx (useMember() stays the member object or null, as every screen expects).
+const NetworkContext = createContext({ down: false, retry: () => {} });
+export const useMemberNetwork = () => useContext(NetworkContext);
 
 export function useMember() {
   return useContext(MemberContext);
