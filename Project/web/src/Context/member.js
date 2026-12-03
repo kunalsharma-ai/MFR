@@ -3,6 +3,7 @@ import React, { createContext, useContext, useEffect, useLayoutEffect, useState 
 import { useRouter, usePathname } from "next/navigation";
 import { api } from "@/util";
 import LoadingOverlay from "@/componentsMHO/LoadingOverlay";
+import { clearSynced } from "@/app/(memberpages)/member/hub/sync";
 const MemberContext = createContext();
 function notLoggedIn(pathname, router) {
   if (typeof pathname !== "string") return;
@@ -132,6 +133,7 @@ export function MemberProvider({ children }) {
     await api.delete("/api/v1/me");
 
     if (typeof window === "undefined") return;
+    clearSynced(); // the member hub's stored dashboard data (hub/sync.js)
     localStorage.clear();
     Reload();
     router.replace("/");

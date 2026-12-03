@@ -7,20 +7,16 @@
 // Nothing here writes data. Every number the hub shows comes from one of these reads; when a read fails the
 // hook returns error=true and the screen shows an error state instead of a made-up value.
 
-import { useQuery as useRQ } from "@tanstack/react-query";
 import { useMember } from "@/Context";
+import { useSynced } from "./sync";
 import { api } from "@/util";
 import { useRewardsTick, fetchRewardBalance } from "@/hooks/useRewardsRefresh";
 import { isCore, learnPrimary } from "../(member pages)/profiles/ps/profileRules.js";
 import { locale } from "./prefs";
 
-// Every query here waits for the member (enabled: Boolean(member?._id)). On a fresh page load the member arrives a
-// moment after the first render, and a disabled query reports isLoading false with no data, so screens would read
-// fields of undefined. Report that wait as loading instead.
-function useQuery(opts) {
-  const q = useRQ(opts);
-  return !opts.enabled && q.data === undefined && !q.isError ? { ...q, isLoading: true } : q;
-}
+// Every read here waits for the member. Until the member is known (a moment after the first render on a fresh page
+// load) useSynced reports isLoading, so screens never read fields of undefined. Reads are react-api-state stores
+// (./sync.js): the last copy shows at once from localStorage and the API answer replaces it in the background.
 
 const ok = (r) => r && r.status !== "error";
 const fail = (r) => {
@@ -41,10 +37,7 @@ export function memberTypeOf(member) {
 export function usePoints() {
   const member = useMember();
   const tick = useRewardsTick();
-  return useQuery({
-    queryKey: ["hub", "points", member?._id, tick],
-    enabled: Boolean(member?._id),
-    queryFn: async () => {
+  return useSynced("points", async () => {
       const r = await fetchRewardBalance(member);
       if (!ok(r) || !r.data) fail(r);
       const d = r.data;
@@ -53,19 +46,14 @@ export function usePoints() {
         threshold: Number(d.threshold) || 15000,
         rate: Number(d.conversionRate) || 0.001,
       };
-    },
-    staleTime: 30_000,
-  });
+    }, { memberId: member?._id, deps: [tick], staleTime: 30_000 });
 }
 
 // the reward ledger: completed surveys + paid profiles, newest first (POST /api/v1/rewards)
 export function useLedger() {
   const member = useMember();
   const tick = useRewardsTick();
-  return useQuery({
-    queryKey: ["hub", "ledger", member?._id, tick],
-    enabled: Boolean(member?._id),
-    queryFn: async () => {
+  return useSynced("ledger", async () => {
       const r = await api.post("/api/v1/rewards", {});
       if (!ok(r)) fail(r);
       return (Array.isArray(r.data) ? r.data : []).map((x) => ({
@@ -73,21 +61,16 @@ export function useLedger() {
         kind: x.category === "survey" || x.source === "survey" ? "survey" : x.category === "profile" ? "profile" : "reward",
         name: x.name || x.slug || "",
         points: Number(x.points) || 0,
-        at: x.createdAt ? new Date(x.createdAt) : null,
+        at: x.createdAt || null, // kept as text in storage, a Date on screen (select)
       }));
-    },
-    staleTime: 30_000,
-  });
+    }, { memberId: member?._id, deps: [tick], staleTime: 30_000, select: (rows) => rows.map((x) => ({ ...x, at: x.at ? new Date(x.at) : null })) });
 }
 
 // survey participation summary (GET /api/v1/me/statistics)
 export function useStats() {
   const member = useMember();
   const tick = useRewardsTick(); // issue #108: a finished survey shows in the counts right away
-  return useQuery({
-    queryKey: ["hub", "stats", member?._id, tick],
-    enabled: Boolean(member?._id),
-    queryFn: async () => {
+  return useSynced("stats", async () => {
       const r = await api.get("/api/v1/me/statistics");
       if (!ok(r)) fail(r);
       const d = Array.isArray(r.data) ? r.data[0] || {} : r.data || {};
@@ -99,18 +82,13 @@ export function useStats() {
         dropout: Number(d.abdoned) || 0,
         points: Number(d.points) || 0,
       };
-    },
-    staleTime: 60_000,
-  });
+    }, { memberId: member?._id, deps: [tick], staleTime: 60_000 });
 }
 
 // open survey invitations by source (GET /api/v1/me/survey)
 export function useOpportunities() {
   const member = useMember();
-  return useQuery({
-    queryKey: ["hub", "opps", member?._id],
-    enabled: Boolean(member?._id),
-    queryFn: async () => {
+  return useSynced("opps", async () => {
       const r = await api.get("/api/v1/me/survey");
       if (!ok(r)) fail(r);
       const d = r.data || {};
@@ -120,19 +98,14 @@ export function useOpportunities() {
         short: Number(d?.[s]?.short) || 0,
       });
       return { internal: pick("internal"), external: pick("external") };
-    },
-    staleTime: 60_000,
-  });
+    }, { memberId: member?._id, staleTime: 60_000 });
 }
 
 // profile topics with % complete for this member (POST /api/v1/profile)
 export function useProfiles() {
   const member = useMember();
   const tick = useRewardsTick();
-  return useQuery({
-    queryKey: ["hub", "profiles", member?.category, tick],
-    enabled: Boolean(member?.category),
-    queryFn: async () => {
+  return useSynced(`profiles:${member?.category || ""}`, async () => {
       const r = await api.post("/api/v1/profile", { category: member.category });
       if (!ok(r)) fail(r);
       const list = learnPrimary(Array.isArray(r.data) ? r.data : []).map((p) => ({
@@ -148,18 +121,13 @@ export function useProfiles() {
       const coreAvg = core.length ? Math.round(core.reduce((n, p) => n + p.status, 0) / core.length) : 0;
       const next = core.find((p) => p.status < 100) || list.find((p) => p.status < 100) || null;
       return { list, core, coreDone, coreAvg, overall: all, next, done: list.filter((p) => p.status >= 100).length };
-    },
-    staleTime: 60_000,
-  });
+    }, { memberId: member?._id, enabled: Boolean(member?.category), deps: [tick], staleTime: 60_000 });
 }
 
 // invitations the member sent (GET /api/v1/me/invite) and people who joined with their link (POST /api/v1/user)
 export function useReferrals() {
   const member = useMember();
-  return useQuery({
-    queryKey: ["hub", "referrals", member?._id],
-    enabled: Boolean(member?._id),
-    queryFn: async () => {
+  return useSynced("referrals", async () => {
       const [inv, joined] = await Promise.all([
         api.get("/api/v1/me/invite"),
         api.post("/api/v1/user", { referredBy: member._id }),
@@ -175,9 +143,7 @@ export function useReferrals() {
           }))
         : [];
       return { invited, joined: people, joinedKnown: ok(joined) };
-    },
-    staleTime: 60_000,
-  });
+    }, { memberId: member?._id, staleTime: 60_000, persist: false }); // other people's names and emails: never stored
 }
 
 /* ---------------- derived ---------------- */
