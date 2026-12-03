@@ -24,6 +24,8 @@ import { SELF_EDITABLE, pick, omit, requireAdmin } from "../../utils/access.js";
 // (member/aboutYou.js; the list is set per brand from the MADP console). The member screen shows the same lock; this
 // is the rule on the server, so a direct survey link or an API call cannot open a survey or a locked profile early.
 import * as AboutYou from "../../member/aboutYou.js";
+// a profile photo is at most 200 KB (checked against the stored file)
+import { guardProfilePhoto } from "../../member/profilePhoto.js";
 
 Date.prototype.resetTime = function (type = "start") {
     if (type === "end") {
@@ -115,6 +117,7 @@ router
             // The Quality Score is no longer sent by the browser: completed profiles and surveys raise it on the server,
             // once each (member/profileCredit.js, POST /me/quality/settle). A qualityScore in the body is ignored.
             if (!Object.keys(body).length) throw new Error("Nothing to update.");
+            await guardProfilePhoto(body);
             // the consent kit's "marketing" id is the marketing e-mail opt-in: keep User.marketingOptIn in step
             let termsBefore = null;
             if (Array.isArray(body.terms)) {
