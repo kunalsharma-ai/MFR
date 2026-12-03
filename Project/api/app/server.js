@@ -33,7 +33,8 @@ import { runDeployChecks } from "./utils/deployChecks.js";
                 methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
             }),
             // The panel admin API (/api/v1/admin) parses its own bodies (bigger limit, raw bytes kept for MADP's signature)
-            express.json({ type: (req) => !req.url.startsWith("/api/v1/admin/") && /json/i.test(req.headers["content-type"] || "") }),
+            // The member help desk (/api/v1/helpdesk) also reads its own JSON: a ticket may carry a 2 MB screenshot.
+            express.json({ type: (req) => !req.url.startsWith("/api/v1/admin/") && !req.url.startsWith("/api/v1/helpdesk/") && /json/i.test(req.headers["content-type"] || "") }),
             express.urlencoded({
                 extended: true
             }),

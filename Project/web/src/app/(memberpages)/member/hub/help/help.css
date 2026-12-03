@@ -273,6 +273,47 @@ html[data-hub-theme] .hp-chip .hi { color: color-mix(in srgb, var(--c1) 55%, var
 .hp-sent-ic { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #10b981, #22c1ee); box-shadow: 0 0 0 12px color-mix(in srgb, #10b981 15%, transparent); animation: hp-pop .6s var(--spring) both; }
 @keyframes hp-pop { from { transform: scale(.3); opacity: 0; } }
 
+/* ------------------------------------------- MADP help desk (HelpDesk.jsx) ------------------------------------------- */
+.hp-raise[aria-busy="true"] { min-height: 320px; }
+.hp-desk-new { color: #fff; background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; font-weight: 700; }
+.hp-st.st-waiting { background: #ffc233; color: #0e1530; }
+.hp-raise-r .hp-st { background: var(--card-2); border: 1px solid var(--border-2); color: var(--text); }
+.hp-raise-r .hp-st.st-waiting { background: #ffc233; border-color: transparent; color: #0e1530; }
+.hp-raise-r .hp-st.st-resolved { background: color-mix(in srgb, #10b981 18%, var(--card)); color: var(--text); }
+.hp-field select {
+  width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-2); background: var(--card-2); color: var(--text); font: 15px/1.5 inherit; font-family: inherit;
+}
+.hp-field select:focus { outline: 0; border-color: #ec4899; box-shadow: 0 0 0 4px color-mix(in srgb, #ec4899 18%, transparent); }
+.hp-desk-hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+.hp-desk-faq { display: grid; gap: var(--s2); }
+.hp-desk-faq > small { color: var(--muted); font-size: 13px; }
+.hp-desk-vote { margin: var(--s2) 0 0; font-size: 13px; color: var(--muted); }
+.hp-desk-vote .h-link { background: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; padding: 0 4px; }
+.hp-desk-wait { color: var(--muted); }
+.hp-desk-ticket { display: grid; gap: var(--s3); }
+.hp-desk-ticket .h-h2 { margin: 0; }
+.hp-desk-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.hp-desk-back { background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; padding: 0; }
+.hp-desk-flip { display: inline-flex; transform: scaleX(-1); }
+.hp-desk-msgs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); max-height: 460px; overflow-y: auto; }
+.hp-desk-msgs li { display: flex; gap: var(--s2); align-items: flex-start; animation: hp-pop .35s var(--spring) both; }
+.hp-desk-msgs li > div { min-width: 0; max-width: 85%; padding: 10px 14px; border-radius: 16px; background: var(--card-2); border: 1px solid var(--border); }
+.hp-desk-msgs li > div p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.hp-desk-msgs li small { color: var(--faint); font-size: 12px; }
+.hp-desk-msgs li.me { flex-direction: row-reverse; }
+.hp-desk-msgs li.me > div { background: color-mix(in srgb, #ec4899 10%, var(--card)); border-color: color-mix(in srgb, #ec4899 25%, transparent); }
+.hp-desk-who { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #ec4899, #f97316); }
+.hp-desk-msgs li.team .hp-desk-who { background: linear-gradient(135deg, #2f6bff, #22c1ee); }
+.hp-desk-shot { display: block; max-width: 100%; max-height: 240px; margin-top: 8px; border-radius: 10px; }
+.hp-desk-ask { display: grid; gap: var(--s2); padding: var(--s4); border-radius: var(--r-m); background: var(--card-2); border: 1px solid var(--border); }
+.hp-desk-solved { background: color-mix(in srgb, #10b981 10%, var(--card)); }
+.hp-desk-reply { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); align-items: end; }
+@media (max-width: 767px) {
+  .hp-desk-reply { grid-template-columns: 1fr; }
+  .hp-desk-msgs li > div { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .hp-desk-msgs li { animation: none; } }
+
 /* ------------------------------------------------- responsive ------------------------------------------------- */
 @media (max-width: 1099px) {
   .hp-hero { padding: var(--s6); }
