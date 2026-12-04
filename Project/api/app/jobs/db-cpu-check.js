@@ -7,6 +7,8 @@
 //                                                     grouped by collection and query shape, the slowest total first
 //   node app/jobs/db-cpu-check.js --profile=60 --slowms=20   the same, with a lower limit than 50 ms
 //   node app/jobs/db-cpu-check.js --create-indexes    builds the declared indexes that are missing (adds only, drops nothing)
+//   node app/jobs/db-cpu-check.js --kill-slow=30      stops reads (find, distinct, aggregate, count) on this database that
+//                                                     have run longer than 30 s. Never writes or index builds.
 //
 // Uses the API's own database (process.env.mongodb). It reads statistics only, except --profile (switches the profiler on
 // for the time given) and --create-indexes. Why (4 Dec 2026): the live database CPU was spiking; this shows which
@@ -24,6 +26,8 @@ const arg = (name, dflt) => {
 const seconds = Math.max(3, Number(arg("seconds", 10)) || 10);
 const profileFor = Number(arg("profile", 0)) || 0;
 const createIndexes = arg("create-indexes", false) === true;
+const killAfter = Number(arg("kill-slow", 0)) || 0;
+const READS = new Set(["find", "distinct", "aggregate", "count", "getMore"]);
 const slowArg = Number(arg("slowms", 50));
 const SLOW_MS = Number.isFinite(slowArg) && slowArg >= 0 ? slowArg : 50;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -83,6 +87,18 @@ async function main() {
         .sort((a, b) => (b.microsecs_running || 0) - (a.microsecs_running || 0))
         .slice(0, 15)
         .map((o) => ({ ns: o.ns, op: o.op, ms: Math.round((o.microsecs_running || 0) / 1000), plan: o.planSummary, client: o.clientMetadata?.driver?.name, command: short(o.command) }));
+
+    // stuck reads: stop them (only reads on this database, only past the limit given)
+    if (killAfter > 0) {
+        report.killed = [];
+        for (const o of cur.inprog || []) {
+            const name = Object.keys(o.command || {})[0];
+            const read = o.op === "query" || o.op === "getmore" || (o.op === "command" && READS.has(name));
+            if (!read || !String(o.ns || "").startsWith(`${db.databaseName}.`) || (o.microsecs_running || 0) < killAfter * 1e6) continue;
+            try { await admin.command({ killOp: 1, op: o.opid }); report.killed.push({ opid: o.opid, ns: o.ns, command: name, ms: Math.round(o.microsecs_running / 1000) }); }
+            catch (e) { report.killed.push({ opid: o.opid, ns: o.ns, error: e.message }); }
+        }
+    }
 
     // 2. a sample: which collections took the time, how many documents were read per document returned
     const a = await serverSample(admin);

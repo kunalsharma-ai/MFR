@@ -2,6 +2,9 @@ import fs from "fs"
 
 import { CrudController, fsLogger, Mutate } from "../utils/index.js";
 import { Option as modelOption } from "../model/index.js";
+import { epoch } from "../utils/cacheEpoch.js";
+const SUMMARY_MS = 60 * 1000;
+const summaryCache = new Map();
 
 class Option extends CrudController {
     fixUserIssue() {
@@ -76,9 +79,15 @@ class Option extends CrudController {
         this.fixUserIssue();
         return await super.delete(id);
     }
+    // option count per question (GET /api/v1/question, which is public). It groups the whole option bank, so the answer is
+    // kept for a minute per brand and dropped as soon as an option is saved here (DB CPU, 4 Dec 2026).
     async summary(){
+        const origin = this.request?.origin;
+        const hit = summaryCache.get(origin);
+        if (hit && hit.epoch === epoch("Option") && Date.now() - hit.at < SUMMARY_MS) return hit.data;
+        const seen = epoch("Option");
         let temp=Mutate(await modelOption.aggregate([
-            { $match: { origin: this.request?.origin } },
+            { $match: { origin } },
             {
                 $group:{
                     _id:"$question",
@@ -91,6 +100,7 @@ class Option extends CrudController {
             a[c._id]=c.count;
             return a;
         },{})
+        if (seen === epoch("Option")) summaryCache.set(origin, { at: Date.now(), epoch: seen, data: temp });
         return temp;
     }
 }

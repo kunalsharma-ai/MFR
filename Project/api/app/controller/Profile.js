@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { CrudController } from "../utils/index.js";
-import { Profile as profileModel, Question as questionModel, Option as optionModel, Answers as answerModel } from "../model/index.js";
+import { Profile as profileModel, Question as questionModel, Answers as answerModel } from "../model/index.js";
+import { namesWithOptions } from "../member/optionPresence.js";
 
 // question types the forms show as a list of options (the console's names too, see web ps/questionTypes.js); a checkbox
 // with no options is a single tick box and can be answered
@@ -54,9 +55,9 @@ async function completionInputs({ origin, userID, category }) {
   const questions = [];
   const seen = new Set();
   for (const q of qs) if (!seen.has(q.name)) { seen.add(q.name); questions.push(q); }
-  const withOptions = new Set(questions.length
-    ? await optionModel.distinct("question", { origin, isDeleted: { $ne: true }, isActive: { $ne: false }, question: { $in: questions.map((q) => q.name) } })
-    : []);
+  // only option questions need it (the others count without options); see member/optionPresence.js for why not distinct
+  const optionQuestions = questions.filter((q) => OPTION_TYPES.includes(String(q.type ?? "").toLowerCase())).map((q) => q.name);
+  const withOptions = optionQuestions.length ? await namesWithOptions(origin, optionQuestions) : new Set();
   // the parent chain of every question ($graphLookup on Question by name, any segment, askable only): one indexed read
   // per level instead of one lookup per question row
   const parentsOf = new Map(); // name -> the parent values of every askable Question with that name
