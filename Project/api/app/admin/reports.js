@@ -8,6 +8,7 @@
 // professional, patient, care giver on MHO) with a readable label.
 import { User, Response, Survey, Reward, Redemption, PointsHold, TeenRegistration, SupportTicket, SupportComment, Task, TaskEntry, StreakDay, Profile, Answers } from "../model/index.js";
 import { tiers, tierOf } from "../engagement/quality.js";
+import { getSettings as getQualitySettings } from "../engagement/qualitySettings.js";
 import { STATUS } from "../teen/rules.js";
 import { AdminError } from "./http.js";
 
@@ -197,7 +198,8 @@ const REPORTS = {
             { $project: { s: seg, c: { $toLower: { $ifNull: [{ $arrayElemAt: ["$address.country", 0] }, ""] } }, q: { $ifNull: ["$qualityScore", 100] } } },
             { $group: { _id: { s: "$s", c: "$c", b: { $min: [3, { $floor: { $divide: ["$q", 50] } }] } }, n: { $sum: 1 }, flagged: { $sum: { $cond: [{ $lt: ["$q", 60] }, 1, 0] } }, scores: { $push: "$q" } } },
         ]);
-        const t = tiers();
+        await getQualitySettings(origin); // the brand's tiers from MADP, if set
+        const t = tiers(origin);
         const out = new Map();
         for (const r of rows) {
             const k = `${r._id.s}|${r._id.c}`;
@@ -205,7 +207,7 @@ const REPORTS = {
             row.members += r.n;
             row[["score0to49", "score50to99", "score100to149", "score150to200"][r._id.b]] += r.n;
             row.flaggedBelow60 += r.flagged;
-            for (const q of r.scores) { const k2 = tierOf(q).tier?.key; if (k2) row[`tier_${k2}`] += 1; }
+            for (const q of r.scores) { const k2 = tierOf(q, origin).tier?.key; if (k2) row[`tier_${k2}`] += 1; }
             out.set(k, row);
         }
         return [...out.values()].sort((a, b) => b.members - a.members).slice(0, 500);

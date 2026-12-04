@@ -5,7 +5,7 @@
 // surveys, completing profiles, a verified email, being active); it does not claim to be the formula.
 import mongoose from "mongoose";
 import { User, Response, Survey, QualitySnapshot, QualityEvent, MemberPreference } from "../model/index.js";
-import { config } from "./config.js";
+import { getSettings, cachedSettings } from "./qualitySettings.js";
 import { monthKey, dayKey, addDays } from "./time.js";
 import { activeDays } from "./streak.js";
 import { profileProgress } from "./lifecycle.js";
@@ -14,11 +14,13 @@ const oid = (id) => new mongoose.Types.ObjectId(String(id));
 export const SCALE = 200;
 const DEFAULT_SCORE = 100;
 
-export function tiers() {
-    return [...(config().quality?.tiers || [])].sort((a, b) => a.min - b.min);
+// Scale, starting score and tiers are the brand's quality settings from MADP (engagement/qualitySettings.js, contract
+// 1.7.0); without them 0-200, start 100 and the engagement config's tiers, as before.
+export function tiers(origin) {
+    return [...cachedSettings(origin).tiers].sort((a, b) => a.min - b.min);
 }
-export function tierOf(score) {
-    const list = tiers();
+export function tierOf(score, origin) {
+    const list = tiers(origin);
     let i = 0;
     list.forEach((t, k) => { if (score >= t.min) i = k; });
     const tier = list[i] || null;
@@ -26,10 +28,10 @@ export function tierOf(score) {
     return { tier, index: i, next, toNext: next ? Math.max(0, next.min - score) : 0 };
 }
 
-async function scoreOf(user) {
+async function scoreOf(user, origin) {
     const u = await User.findById(user._id).select("qualityScore").lean();
     const s = Number(u?.qualityScore);
-    return Number.isFinite(s) ? s : DEFAULT_SCORE;
+    return Number.isFinite(s) ? s : cachedSettings(origin).startScore ?? DEFAULT_SCORE;
 }
 
 // keeps one row per month: the first and the latest score seen in it
@@ -78,7 +80,7 @@ async function locked(user, origin, score) {
     const list = await Survey.find({ origin, isActive: true, isDeleted: false, status: "active", category: user.category, minQualityScore: { $gt: score } }).select("minQualityScore").lean();
     const by = new Map();
     for (const s of list) {
-        const t = tierOf(s.minQualityScore).tier;
+        const t = tierOf(s.minQualityScore, origin).tier;
         const k = t?.key || "higher";
         const cur = by.get(k) || { tier: k, label: t?.label || "", min: s.minQualityScore, surveys: 0 };
         cur.surveys += 1;
@@ -89,7 +91,8 @@ async function locked(user, origin, score) {
 }
 
 export async function qualityView(user, origin) {
-    const score = await scoreOf(user);
+    const qs = await getSettings(origin);
+    const score = await scoreOf(user, origin);
     await snapshot(user, origin, score);
     const [b, history, pref, more, events] = await Promise.all([
         breakdown(user, origin),
@@ -100,19 +103,19 @@ export async function qualityView(user, origin) {
         // a completed profile or survey carries its name.
         QualityEvent.find({ user: oid(user._id), origin }).sort({ createdAt: -1 }).limit(30).select("rule delta from to note actor createdAt").lean(),
     ]);
-    const t = tierOf(score);
+    const t = tierOf(score, origin);
     const seen = pref?.quality?.seenScore;
     let celebrate = null;
     if (seen == null) {
         await markSeen(user, origin, score); // first visit: nothing to celebrate yet
     } else if (score > seen) {
-        const was = tierOf(seen);
+        const was = tierOf(seen, origin);
         celebrate = { from: seen, to: score, tierUp: was.index < t.index ? t.tier : null };
     }
     return {
-        score, scale: SCALE,
+        score, scale: qs.scale,
         tier: t.tier, next: t.next, toNext: t.toNext,
-        tiers: tiers(),
+        tiers: tiers(origin),
         factors: b.factors, tips: b.tips,
         history: history.reverse().map((h) => ({ month: h.month, score: h.score })),
         events: events.map((e) => ({
@@ -125,7 +128,7 @@ export async function qualityView(user, origin) {
 }
 
 export async function markSeen(user, origin, score) {
-    const s = score ?? (await scoreOf(user));
+    const s = score ?? (await scoreOf(user, origin));
     await MemberPreference.updateOne(
         { user: oid(user._id), origin },
         { $set: { "quality.seenScore": s, "quality.seenAt": new Date() }, $setOnInsert: { user: oid(user._id), origin, isActive: true, isDeleted: false } },

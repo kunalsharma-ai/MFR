@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { mongooseModel } from "../utils/index.js";
+import { startScoreFor } from "../utils/qualityStart.js";
 import dns from "dns";
 import bcrypt from "bcryptjs";
 import { promisify } from "util"
@@ -381,6 +382,14 @@ export default mongooseModel(
         [{ origin: 1, updatedAt: 1, _id: 1 }]
     ],
     {
+        pre: {
+            // a new member starts at the brand's starting quality score when MADP set one (engagement/qualitySettings.js)
+            validate: function () {
+                if (!this.isNew || this.qualityScore !== 100) return;
+                const start = startScoreFor(this.origin);
+                if (start !== null && start !== 100) this.qualityScore = start;
+            }
+        },
         virtuals: {
             fullName: function () {
                 return [this.name.salutation, this.name.first, this.name.middle, this.name.last]
