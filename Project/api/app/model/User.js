@@ -378,7 +378,9 @@ export default mongooseModel(
             }
         ],
         // changed-since feed for MADP (routes/api/Changes.js, issue #128)
-        [{ origin: 1, updatedAt: 1, _id: 1 }]
+        [{ origin: 1, updatedAt: 1, _id: 1 }],
+        // DB CPU (4 Dec 2026): the referral cards count and list a member's referrals; without it each read scanned every member
+        [{ referredBy: 1, origin: 1 }]
     ],
     {
         virtuals: {
