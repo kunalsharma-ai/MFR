@@ -124,7 +124,10 @@ router.get("/points/holds", handle((req) => points.listHolds(req.adminOrigin, re
 router.post("/points/holds", handle((req) => points.createHold(req.adminOrigin, req.body || {})));
 router.post("/points/holds/:id/release", handle((req) => points.releaseHold(req.adminOrigin, req.params.id)));
 // Quality (module 9) and referral fraud (module 10)
-router.get("/quality/tiers", handle(() => quality.tierList()));
+router.get("/quality/tiers", handle((req) => quality.tierList(req.adminOrigin)));
+// Quality score settings set from MADP's Quality thresholds screen (admin.quality_settings, contract 1.7.0)
+router.get("/quality/settings", handle((req) => quality.settings(req.adminOrigin)));
+router.put("/quality/settings", handle((req) => quality.updateSettings(req.adminOrigin, req.body || {}, req.adminActor)));
 router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));
 router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrigin, req.params.id)));
 router.post("/members/:id/quality", handle((req) => quality.changeScore(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));

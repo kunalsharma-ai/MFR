@@ -4,6 +4,7 @@ import cors from "cors";
 import fileUpload from "express-fileupload";
 import pureIP from "express-pureip";
 import mongoose from "mongoose";
+import { warmQualitySettings } from "./engagement/qualitySettings.js";
 import appRoute from "./routes/index.js";
 import compression from "compression";
 import { setOrigin, expressRoute, fsLogger } from "./utils/index.js";
@@ -15,6 +16,8 @@ import { runDeployChecks } from "./utils/deployChecks.js";
         db: process.env.mongodb ?? "mongodb://db/mfr"
     }
     await mongoose.connect(env.db);
+    // starting quality score of every brand that MADP set, so new members start there (engagement/qualitySettings.js)
+    await warmQualitySettings().catch((e) => console.error("quality settings not loaded", e));
     if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)
         fsLogger.Log("WARNING: JWT_SECRET is missing or shorter than 32 characters. Use a long random secret in production.");
     runDeployChecks();

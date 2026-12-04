@@ -74,7 +74,7 @@ const purge = (id, body, opts) => admin("POST", `/api/v1/admin/members/${id}/pur
 
 test("discovery declares admin.members.delete on contract 1.3.0", async () => {
     const r = await admin("GET", "/api/v1/contract");
-    assert.equal(r.json.data.version, "1.6.0");
+    assert.equal(r.json.data.version, "1.7.0");
     assert.ok(r.json.data.capabilities.includes("admin.members.delete"));
 });
 

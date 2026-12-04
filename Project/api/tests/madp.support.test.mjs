@@ -126,10 +126,10 @@ test("statuses in the words of MADP's rules", () => {
     assert.equal(S.redemptionStatus("guardian_pending"), "processing");
 });
 
-test("contract discovery is 1.6.0 and declares both support capabilities", async () => {
+test("contract discovery is 1.7.0 and declares both support capabilities", async () => {
     const r = await call("/api/v1/contract");
     assert.equal(r.status, 200);
-    assert.equal(r.body.data.version, "1.6.0");
+    assert.equal(r.body.data.version, "1.7.0");
     for (const c of ["admin.support.status", "admin.support.actions"]) assert.ok(r.body.data.capabilities.includes(c), c);
 });
 

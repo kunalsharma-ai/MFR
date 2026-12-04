@@ -19,8 +19,7 @@ import { registerReconciler, entries as ledgerEntries, balances as ledgerBalance
 
 export { DEFAULT_PROFILE_POINTS } from "./profilePoints.js";
 import { profilePoints } from "./profilePoints.js";
-const QUALITY_MAX = 200;
-const QUALITY_DEFAULT = 100;
+import { getSettings as qualitySettings } from "../engagement/qualitySettings.js";
 const slugOf = (s) => String(s ?? "").trim().toLowerCase();
 const oid = (id) => new mongoose.Types.ObjectId(String(id));
 
@@ -112,20 +111,28 @@ async function seedCredited(uid, origin) {
 async function creditQuality(uid, origin, keys, names = {}) {
     const counted = await seedCredited(uid, origin);
     if (!counted) return 0;
+    // the brand's quality settings from MADP (engagement/qualitySettings.js): points per profile and per survey, the
+    // scale and the starting score. Without them +1 each, 0-200 and 100, as before. An item worth 0 is still marked as
+    // counted, so raising the number later never pays old completions.
+    const qs = await qualitySettings(origin);
+    const QUALITY_MAX = qs.scale;
+    const QUALITY_DEFAULT = qs.startScore;
     let n = 0;
     for (const k of keys.filter((x) => !counted.includes(x))) {
+        const add = k.startsWith("survey:") ? qs.perSurvey : qs.perProfile;
         // one atomic update per item: the filter only matches while the item is not counted yet
         const after = await User.findOneAndUpdate(
             { _id: uid, origin, qualityCredited: { $ne: k } },
             [{
                 $set: {
-                    qualityScore: { $min: [QUALITY_MAX, { $add: [{ $ifNull: ["$qualityScore", QUALITY_DEFAULT] }, 1] }] },
+                    qualityScore: { $min: [QUALITY_MAX, { $add: [{ $ifNull: ["$qualityScore", QUALITY_DEFAULT] }, add] }] },
                     qualityCredited: { $concatArrays: [{ $ifNull: ["$qualityCredited", []] }, [k]] },
                 },
             }],
             { new: true, projection: { qualityScore: 1 } },
         ).lean();
         if (!after) continue;
+        if (!add) continue;
         n += 1;
         // Issue #107: the Quality page's Score history lists each change, so every +1 is logged (QualityEvent)
         const to = Number(after.qualityScore) || 0;
@@ -133,7 +140,7 @@ async function creditQuality(uid, origin, keys, names = {}) {
         const slug = survey ? k.slice(7) : k;
         await QualityEvent.create({
             origin, user: uid, rule: survey ? "survey_complete" : "profile_complete",
-            delta: to >= QUALITY_MAX ? 0 : 1, from: to >= QUALITY_MAX ? to : to - 1, to,
+            delta: to >= QUALITY_MAX ? 0 : add, from: to >= QUALITY_MAX ? to : to - add, to,
             note: String(names[slug] || slug).slice(0, 120), survey: slug.slice(0, 80), actor: "system",
         }).catch((e) => console.error("quality event not logged:", e.message));
     }
