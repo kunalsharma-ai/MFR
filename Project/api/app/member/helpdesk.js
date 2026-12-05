@@ -2,14 +2,17 @@
 // The member's browser only talks to this backend (/api/v1/helpdesk). This backend adds the signed-in member's id,
 // e-mail and first name and calls MADP's Ticket API (/api/v1/support/intake/...) server to server, signed with the
 // panel's ticket key: x-madp-origin is the panel code, x-madp-actor is "panel", and x-madp-signature is the hex
-// HMAC-SHA256 over the Panel API Contract's canonical string. The key is only in the server's environment:
+// HMAC-SHA256 over the Panel API Contract's canonical string.
+// Where MADP is, the panel code and the key come from MADP itself: MADP sends them over the panel token it already
+// uses (admin.support.link, contract 1.8.0, admin/supportLink.js, kept in SupportLink per brand). Nothing has to be
+// set on this server. Older set-ups that put these in the server's environment keep working until MADP links:
 //   MADP_SUPPORT_URL    MADP's address, e.g. https://madp.example.com (no path)
-//   MADP_SUPPORT_KEY    the panel ticket key from MADP Support settings -> Panel ticket keys (shown once)
+//   MADP_SUPPORT_KEY    the panel ticket key from MADP Support settings
 //   MADP_SUPPORT_PANEL  this panel's code in MADP (default below)
-// Without URL and key the help desk is off and the member's Support page keeps the panel's own tickets.
+// With neither, the help desk is off and the member's Support page keeps the panel's own tickets.
 import crypto from "node:crypto";
 import mongoose from "mongoose";
-import { User, Response, Redemption } from "../model/index.js";
+import { SupportLink, User, Response, Redemption } from "../model/index.js";
 
 export const DEFAULT_PANEL = "mfr";
 const INTAKE = "/api/v1/support/intake";
@@ -31,6 +34,30 @@ export function config(env = process.env) {
     const key = String(env.MADP_SUPPORT_KEY || "").trim();
     const panel = String(env.MADP_SUPPORT_PANEL || DEFAULT_PANEL).trim().toLowerCase();
     return { url, key, panel, enabled: Boolean(url && key && /^https?:\/\//.test(url)) };
+}
+
+// The link MADP set, per brand, read again after LINK_TTL_MS (a new link on this replica is used at once).
+const LINK_TTL_MS = 30_000;
+const links = new Map();
+
+/** Drop the remembered link of one brand (or all), so the next call reads it again. */
+export function forget(origin) {
+    if (origin === undefined) links.clear();
+    else links.delete(origin);
+}
+
+/** The help desk settings for one brand: the link MADP set over the panel token, else the environment values. */
+export async function configFor(origin, env = process.env) {
+    // No brand, or no database right now: the environment values (the old way), never a guess.
+    if (!origin || mongoose.connection.readyState !== 1) return { ...config(env), source: "env" };
+    let hit = links.get(origin);
+    if (!hit || Date.now() - hit.at > LINK_TTL_MS) {
+        hit = { at: Date.now(), doc: await SupportLink.findOne({ origin }).select("+key").lean() };
+        links.set(origin, hit);
+    }
+    const d = hit.doc;
+    if (d?.madpUrl && d.key && d.panelCode) return { url: String(d.madpUrl).replace(/\/+$/, ""), key: d.key, panel: d.panelCode, enabled: true, source: "madp" };
+    return { ...config(env), source: "env" };
 }
 
 /** The canonical string of the Panel API Contract (signing.ts in @madp/panel-contract). */
@@ -119,27 +146,33 @@ export function attachment(a) {
     return { name: String(a.name || "screenshot").replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "screenshot", type, data };
 }
 
-export const status = () => ({ enabled: config().enabled });
+export const status = async (req) => {
+    const c = await configFor(req?.origin);
+    return { enabled: c.enabled };
+};
+
+/** A call to MADP with this brand's settings. */
+const ask = async (req, method, path, opts = {}) => madp(method, path, opts, await configFor(req.origin));
 
 export async function topics(req) {
     memberIdOf(req);
-    return (await madp("GET", "/topics", { query: { language: lang(req.query.language) } })).data;
+    return (await ask(req, "GET", "/topics", { query: { language: lang(req.query.language) } })).data;
 }
 
 export async function faq(req) {
     memberIdOf(req);
     const topic = text(req.query.topic, 20);
-    return (await madp("GET", "/faq", { query: { q: text(req.query.q, 200) || "", language: lang(req.query.language), topic } })).data;
+    return (await ask(req, "GET", "/faq", { query: { q: text(req.query.q, 200) || "", language: lang(req.query.language), topic } })).data;
 }
 
 export async function faqView(req) {
     memberIdOf(req);
-    return (await madp("POST", `/faq/${uuid(req.params.id)}/view`, { body: {} })).data;
+    return (await ask(req, "POST", `/faq/${uuid(req.params.id)}/view`, { body: {} })).data;
 }
 
 export async function faqFeedback(req) {
     memberIdOf(req);
-    return (await madp("POST", `/faq/${uuid(req.params.id)}/feedback`, { body: { helpful: req.body?.helpful === true } })).data;
+    return (await ask(req, "POST", `/faq/${uuid(req.params.id)}/feedback`, { body: { helpful: req.body?.helpful === true } })).data;
 }
 
 /** The member's recent surveys and reward requests for the form's pickers. */
@@ -176,35 +209,35 @@ export async function createTicket(req) {
         attachment: attachment(b.attachment),
         ...(b.website ? { website: String(b.website).slice(0, 200) } : {}),
     };
-    return (await madp("POST", "/tickets", { body, idempotencyKey: key })).data;
+    return (await ask(req, "POST", "/tickets", { body, idempotencyKey: key })).data;
 }
 
 export async function listTickets(req) {
     const id = memberIdOf(req);
-    return (await madp("GET", `/members/${encodeURIComponent(id)}/tickets`)).data;
+    return (await ask(req, "GET", `/members/${encodeURIComponent(id)}/tickets`)).data;
 }
 
 export async function unread(req) {
     const id = memberIdOf(req);
-    return (await madp("GET", `/members/${encodeURIComponent(id)}/unread`)).data;
+    return (await ask(req, "GET", `/members/${encodeURIComponent(id)}/unread`)).data;
 }
 
 export async function thread(req) {
     const id = memberIdOf(req);
-    return (await madp("GET", `/tickets/${ticketNo(req.params.no)}`, { query: { member_id: id } })).data;
+    return (await ask(req, "GET", `/tickets/${ticketNo(req.params.no)}`, { query: { member_id: id } })).data;
 }
 
 export async function reply(req) {
     const id = memberIdOf(req);
     const message = text(req.body?.message, 1000);
     if (!message) throw new HelpdeskError(422, "validation", "Please write a message", ["message"]);
-    return (await madp("POST", `/tickets/${ticketNo(req.params.no)}/messages`, { body: { member_id: id, message, attachment: attachment(req.body?.attachment) } })).data;
+    return (await ask(req, "POST", `/tickets/${ticketNo(req.params.no)}/messages`, { body: { member_id: id, message, attachment: attachment(req.body?.attachment) } })).data;
 }
 
 export async function feedback(req) {
     const id = memberIdOf(req);
     if (typeof req.body?.solved !== "boolean") throw new HelpdeskError(422, "validation", "solved is yes or no", ["solved"]);
-    return (await madp("POST", `/tickets/${ticketNo(req.params.no)}/feedback`, { body: { member_id: id, solved: req.body.solved } })).data;
+    return (await ask(req, "POST", `/tickets/${ticketNo(req.params.no)}/feedback`, { body: { member_id: id, solved: req.body.solved } })).data;
 }
 
 export async function clarify(req) {
@@ -213,10 +246,10 @@ export async function clarify(req) {
     const body = { member_id: id, intent_code: String(b.intent_code || "").slice(0, 10) };
     if (["points", "rewards", "survey", "account", "other"].includes(b.about)) body.about = b.about;
     if (typeof b.recent === "boolean") body.recent = b.recent;
-    return (await madp("POST", `/tickets/${ticketNo(req.params.no)}/clarify`, { body })).data;
+    return (await ask(req, "POST", `/tickets/${ticketNo(req.params.no)}/clarify`, { body })).data;
 }
 
 export async function screenshot(req) {
     const id = memberIdOf(req);
-    return madp("GET", `/tickets/${ticketNo(req.params.no)}/attachments/${uuid(req.params.id)}`, { query: { member_id: id }, raw: true });
+    return ask(req, "GET", `/tickets/${ticketNo(req.params.no)}/attachments/${uuid(req.params.id)}`, { query: { member_id: id }, raw: true });
 }

@@ -1,6 +1,6 @@
 // Member Help desk (/api/v1/helpdesk): Help Centre search, Raise a ticket, My tickets, replies and "Did this solve
 // it?", answered by MADP's automated support through app/member/helpdesk.js. Members only; the panel's own
-// /api/v1/support tickets are unchanged and stay in use while MADP_SUPPORT_URL / MADP_SUPPORT_KEY are not set.
+// /api/v1/support tickets are unchanged and stay in use until MADP links this panel (admin.support.link).
 import express from "express";
 import * as H from "../../member/helpdesk.js";
 
@@ -20,7 +20,7 @@ const send = (fn) => async (req, res) => {
     }
 };
 
-router.get("/status", send(() => H.status()));
+router.get("/status", send(H.status));
 router.get("/topics", send(H.topics));
 router.get("/faq", send(H.faq));
 router.post("/faq/:id/view", send(H.faqView));

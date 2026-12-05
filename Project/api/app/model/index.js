@@ -66,3 +66,4 @@ export { default as AdStat } from "./AdStat.js";
 export { default as AdUnique } from "./AdUnique.js";
 export { default as SupportAutoAction } from "./SupportAutoAction.js";
 export { default as QualitySetting } from "./QualitySetting.js";
+export { default as SupportLink } from "./SupportLink.js";

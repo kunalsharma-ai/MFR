@@ -28,7 +28,7 @@ test("every declared admin group has routes in admin/routes.js", () => {
         "admin.draws": "/draws", "admin.offers": "/offers", "admin.engagement": "/engagement/", "admin.teens": "/teens",
         "admin.data_requests": "/data-requests", "admin.token": "/token/renew",
         "admin.support.status": "/support/members/", "admin.support.actions": "/support/actions",
-        "admin.quality_settings": "/quality/settings"
+        "admin.quality_settings": "/quality/settings", "admin.support.link": "/support/link"
     };
     for (const c of CAPABILITIES.filter((x) => x !== "contract.discovery")) {
         assert.ok(prefix[c], `no route check for ${c}`);
