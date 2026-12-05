@@ -31,6 +31,7 @@ import * as token from "./token.js";
 import * as aboutYou from "./aboutyou.js";
 import * as trash from "./trash.js";
 import * as support from "./support.js";
+import * as supportLink from "./supportLink.js";
 import * as ads from "../ads/ads.js";
 
 const router = express.Router();
@@ -228,6 +229,10 @@ router.get("/reports/:name", handle((req) => reports.run(req.adminOrigin, req.pa
 // rules read, and one approved fix at a time with an idempotency key.
 router.get("/support/members/:id/snapshot", handle((req) => support.snapshot(req.adminOrigin, req.params.id, req.query)));
 router.post("/support/actions", handle((req) => support.action(req.adminOrigin, req.body || {}, req.adminActor)));
+// Where the member help desk sends tickets (admin.support.link, contract 1.8.0): set by MADP over this same token, so
+// the server needs no MADP_SUPPORT_* environment values.
+router.get("/support/link", handle((req) => supportLink.get(req.adminOrigin)));
+router.put("/support/link", handle((req) => supportLink.put(req.adminOrigin, req.body || {}, req.adminActor)));
 
 // The token MADP calls with: its lifetime, and renewing it (admin.token, utils/appToken.js)
 router.get("/token", handle((req) => token.info(req)));

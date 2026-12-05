@@ -74,7 +74,7 @@ router
     .use("/api/v1/response", isAuthenticated, meResponse)
     .use("/api/v1/rewards", isAuthenticated, rewardsRouter)
     .use("/api/v1/support", isAuthenticated, supportRouter)
-    // Help desk answered by MADP's automated support (member/helpdesk.js); off until MADP_SUPPORT_URL/KEY are set
+    // Help desk answered by MADP's automated support (member/helpdesk.js); off until MADP links it over the panel token
     .use("/api/v1/helpdesk", isAuthenticated, helpdeskRouter)
     .use("/api/v1/project", requireAdmin, projectRouter)
     .use("/api/v1/batch", requireAdmin, batchRouter)
