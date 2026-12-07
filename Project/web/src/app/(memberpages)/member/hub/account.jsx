@@ -16,13 +16,16 @@ import { useHub } from "./store";
 import { useEngage } from "./engage/data";
 import { play } from "./sound";
 import { locale } from "./prefs";
-import { Payment } from "../(member pages)/myaccount/legacy.jsx";
+import PaymentMethods from "./payment.jsx";
 
-const MAX = 5 * 1024 * 1024;
+import PhotoCropper from "./photo-cropper.jsx";
+import { PHOTO_MAX_BYTES, SOURCE_MAX_BYTES } from "./photo";
 
-/* Profile photo: preview → upload (existing POST /api/v1/upload/image) → save (existing PUT /api/v1/me {profilePicture}) */
+/* Profile photo: pick → crop (photo-cropper.jsx: square, shrunk to a small WebP) → preview → upload (existing
+   POST /api/v1/upload/image) → save (existing PUT /api/v1/me {profilePicture}; the API refuses a photo over 200 KB) */
 export function AvatarStudio({ member }) {
-  const [phase, setPhase] = React.useState("idle"); // idle | preview | uploading | success | removed | error
+  const [phase, setPhase] = React.useState("idle"); // idle | crop | preview | uploading | success | removed | error
+  const [source, setSource] = React.useState(null); // object URL of the photo the member picked (for the crop step)
   const [preview, setPreview] = React.useState(null);
   const [file, setFile] = React.useState(null);
   const [msg, setMsg] = React.useState("");
@@ -30,36 +33,45 @@ export function AvatarStudio({ member }) {
   const current = member?.profilePicture && !String(member.profilePicture).includes("/images/logo/user.png") ? member.profilePicture : null;
   const initials = `${member?.firstname?.[0] || ""}${member?.lastname?.[0] || ""}`.toUpperCase() || "M";
   React.useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
+  React.useEffect(() => () => source && URL.revokeObjectURL(source), [source]);
+  function fail(text) { setPhase("error"); setMsg(text); play("error"); }
   function pick(e) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    if (!f.type.startsWith("image/")) { setPhase("error"); setMsg(t("av.notImage")); play("error"); return; }
-    if (f.size > MAX) { setPhase("error"); setMsg(t("av.tooBig")); play("error"); return; }
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
-    setPhase("preview");
+    if (!f.type.startsWith("image/")) return fail(t("av.notImage"));
+    if (f.size > SOURCE_MAX_BYTES) return fail(t("av.tooBigSource"));
+    setSource(URL.createObjectURL(f));
+    setPhase("crop");
     setMsg("");
   }
+  function cropped(blob) {
+    const ext = blob.type === "image/webp" ? "webp" : "jpg";
+    setFile(new File([blob], `profile.${ext}`, { type: blob.type }));
+    setPreview(URL.createObjectURL(blob));
+    setPhase("preview");
+    setMsg(t("av.ready", { kb: Math.max(1, Math.round(blob.size / 1024)) }));
+  }
+  function reset() { setPhase("idle"); setPreview(null); setFile(null); setSource(null); setMsg(""); }
   async function save() {
     if (!file) return;
+    if (file.size > PHOTO_MAX_BYTES) return fail(t("av.overLimit"));
     setPhase("uploading");
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", file, file.name);
       const up = await api.post("/api/v1/upload/image", fd);
       const url = up?.file?.url;
       if (up?.status !== "success" || !url) throw new Error("upload");
       const r = await api.put("/api/v1/me", { profilePicture: url });
-      if (r?.status === "error") throw new Error("save");
+      if (r?.status === "error") throw Object.assign(new Error("save"), { server: r?.code === "photo_too_large" ? t("av.overLimit") : r?.message });
       setPhase("success");
       setMsg(t("av.success"));
+      setSource(null);
       play("complete");
       member?.Reload?.();
     } catch (e) {
-      setPhase("error");
-      setMsg(t("av.error"));
-      play("error");
+      fail(e?.server || t("av.error"));
     }
   }
   async function remove() {
@@ -68,6 +80,7 @@ export function AvatarStudio({ member }) {
     if (r?.status === "error") { setPhase("error"); setMsg(t("av.error")); return; }
     setPreview(null);
     setFile(null);
+    setSource(null);
     setPhase("removed");
     setMsg(t("av.removed"));
     member?.Reload?.();
@@ -85,11 +98,20 @@ export function AvatarStudio({ member }) {
         <button type="button" className="av-cam" onClick={() => input.current?.click()} aria-label={current ? t("av.replace") : t("av.upload")}><Icon name="camera" size={18} /></button>
       </div>
       <input ref={input} type="file" accept="image/*" hidden onChange={pick} />
+      {phase === "crop" && source ? (
+        <PhotoCropper
+          src={source}
+          onCancel={() => { if (file) { setPhase("preview"); } else reset(); }}
+          onDone={cropped}
+          onError={(text) => { setSource(null); setFile(null); setPreview(null); fail(text); }}
+        />
+      ) : null}
       <div className="av-actions">
         {phase === "preview" ? (
           <>
             <button type="button" className="h-btn h-btn-primary" onClick={save}><Icon name="check" size={16} /> {t("av.use")}</button>
-            <button type="button" className="h-btn h-btn-ghost" onClick={() => { setPhase("idle"); setPreview(null); setFile(null); }}>{t("c.cancel")}</button>
+            {source ? <button type="button" className="h-btn h-btn-soft" onClick={() => setPhase("crop")}><Icon name="sliders" size={16} /> {t("av.adjust")}</button> : null}
+            <button type="button" className="h-btn h-btn-ghost" onClick={reset}>{t("c.cancel")}</button>
           </>
         ) : phase === "uploading" ? <span className="av-tag">{t("av.uploading")}</span> : (
           <>
@@ -187,8 +209,8 @@ export function AccountPage() {
             <Ring pct={c?.pct ?? 0} size={96} stroke={8}><b>{c ? `${c.pct}%` : "…"}</b><small>{t("hdr.profile")}</small></Ring>
           </Link>
           {quality ? (
-            <Link href="/member/quality" className="ma-health-ring" aria-label={`${t("nav.quality")} ${quality.ten} / 10`}>
-              <Ring pct={quality.pct} size={96} stroke={8}><b>{quality.ten.toFixed(1)}</b><small>/10</small></Ring>
+            <Link href="/member/quality" className="ma-health-ring" aria-label={`${t("nav.quality")} ${quality.raw}`}>
+              <Ring pct={quality.pct} size={96} stroke={8}><b>{quality.raw}</b></Ring>
             </Link>
           ) : null}
         </div>
@@ -255,9 +277,9 @@ export function AccountPage() {
         {type === "teen" ? <Reveal className="ma-guardian"><GuardianStatus member={member} /></Reveal> : null}
 
         <Reveal className="ma-wallet">
-          <section aria-labelledby="mw-title" className="ma-legacy">
+          <section aria-labelledby="mw-title">
             <h2 className="k-title" id="mw-title"><Icon name="wallet" size={18} /> {t("ma.payments")}</h2>
-            <Payment />
+            <PaymentMethods />
           </section>
         </Reveal>
 

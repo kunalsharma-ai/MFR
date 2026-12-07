@@ -63,7 +63,7 @@ test("B2B sign-up works end to end", async () => {
     assert.equal(items.find((i) => i.id === "pro-terms")?.accepted, true);
 
     // 6. a completed B2B profile is paid once and adds +1
-    await Profile.create({ name: "Work life", slug: "work-life", category: "b2b", pages: [["wl1"]], origin: H.ORIGIN });
+    await Profile.create({ name: "Work life", slug: "work-life", category: "b2b", pages: [["Work", "wl1"]], origin: H.ORIGIN });
     await Question.create({ name: "wl1", label: "wl1", type: "radio", category: ["b2b"], origin: H.ORIGIN });
     await Answers.create({ user: id, question: "wl1", answer: ["yes"], origin: H.ORIGIN });
     const q0 = (await User.findById(id).lean()).qualityScore;

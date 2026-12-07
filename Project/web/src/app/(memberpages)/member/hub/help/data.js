@@ -4,7 +4,8 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useMember } from "@/Context";
 import { api } from "@/util";
-import { memberTypeOf, usePoints, qualityOf, fmt, money } from "../data";
+import { memberTypeOf, usePoints, fmt, money } from "../data";
+import { qualityFrom } from "../store";
 import { TOPICS, GUIDES, FAQS, SYNONYMS } from "./content";
 
 const ok = (r) => r && r.status !== "error";
@@ -89,7 +90,7 @@ export function useHelpContext() {
       rate,
       fmt,
       money: (pts) => (rate ? money(pts, rate) : null),
-      quality: qualityOf(member),
+      quality: qualityFrom(member, null), // the same whole-number score and fixed scale as every other screen
       streakBonuses: Array.isArray(cfg.streakBonuses) ? cfg.streakBonuses : [],
       rewardsOpen: Boolean(features.data?.rewardsOpen),
       pollPoints: cfg.dailyPoll?.enabled ? Number(cfg.dailyPoll.points) || null : null,

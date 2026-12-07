@@ -185,7 +185,7 @@ function factorsOf(hub) {
 function Gauge({ q }) {
   const angle = q ? -120 + (q.pct / 100) * 240 : -120;
   return (
-    <div className="qs-gauge" role="img" aria-label={q ? `${t("qs.title")} ${q.ten} / 10` : t("c.loading")}>
+    <div className="qs-gauge" role="img" aria-label={q ? `${t("qs.title")} ${q.raw}` : t("c.loading")}>
       <svg viewBox="0 0 240 170" aria-hidden="true">
         <defs>
           <linearGradient id="qsG" x1="0" x2="1"><stop offset="0" stopColor="#ef4444" /><stop offset=".45" stopColor="#f59e0b" /><stop offset="1" stopColor="#10b981" /></linearGradient>
@@ -199,7 +199,7 @@ function Gauge({ q }) {
         <g className="qs-needle" style={{ transform: `rotate(${angle}deg)` }}><path d="M120 120 L116 118 L120 56 L124 118 Z" /><circle cx="120" cy="120" r="8" /></g>
       </svg>
       <div className="qs-read">
-        <b>{q ? <Counter value={q.ten} format={(n) => n.toFixed(1)} /> : "…"}<small>/10</small></b>
+        <b>{q ? <Counter value={q.raw} /> : "…"}</b>
         {q ? <span className={`qs-band b-${q.band}`}>{q.tier?.label || t(`qs.${q.band}`)}</span> : null}
       </div>
     </div>
@@ -227,15 +227,15 @@ export function QualityPage() {
         crumbs={crumbs(t("nav.quality"))}
         eyebrow={t("qs.eyebrow")}
         title={t("qs.title")}
-        sub={q ? t("q2.sub", { ten: q.ten.toFixed(1), raw: fmt(q.raw), scale: fmt(q.scale) }) : t("c.loading")}
+        sub={q ? t("q2.sub", { raw: fmt(q.raw), scale: fmt(q.scale) }) : t("c.loading")}
         status={
           <ol className="qs-why">
-            <li><span>1</span><b>{t("q2.what")}</b><small>{q ? `${q.ten.toFixed(1)} / 10 · ${q.tier?.label || t(`qs.${q.band}`)}` : "…"}</small></li>
+            <li><span>1</span><b>{t("q2.what")}</b><small>{q ? `${fmt(q.raw)} · ${q.tier?.label || t(`qs.${q.band}`)}` : "…"}</small></li>
             <li><span>2</span><b>{t("q2.why")}</b><small>{t("q2.whyShort", { n: strengths.length, m: factors.length })}</small></li>
             <li><span>3</span><b>{t("q2.how")}</b><small>{t("q2.howShort", { n: tips.length })}</small></li>
           </ol>
         }
-        score={q ? q.ten : null}
+        score={q ? q.raw : null}
       />
       <div className="qs-grid">
         <Reveal className="qs-breakdown">
@@ -299,7 +299,7 @@ export function ActivityPage() {
   const [filter, setFilter] = React.useState("all");
   const events = [
     ...hub.ledger.map((r) => ({ id: `l-${r.id}`, kind: r.kind, at: r.at, title: r.points ? `+${fmt(r.points)} ${t("c.points")}` : t(`ac.${r.kind}`), sub: `${t(`ac.${r.kind}`)}${r.name ? ` · ${r.name}` : ""}`, pts: r.points })),
-    ...(hub.quality?.history || []).map((h) => ({ id: `q-${h.month}`, kind: "quality", at: new Date(`${h.month}-01T12:00:00`), title: t("a2.qualityTitle", { n: (Math.round((h.score / hub.quality.scale) * 100) / 10).toFixed(1) }), sub: t("a2.qualitySub") })),
+    ...(hub.quality?.history || []).map((h) => ({ id: `q-${h.month}`, kind: "quality", at: new Date(`${h.month}-01T12:00:00`), title: t("a2.qualityTitle", { n: fmt(Math.round(Number(h.score) || 0)) }), sub: t("a2.qualitySub") })),
     ...(alerts.data || []).map((a) => ({ id: `n-${a.id}`, kind: "notice", at: a.at, title: a.subtitle || a.title, sub: a.title })),
     // each Quality Score change (issue #107), e.g. +1 for a completed profile
     ...(hub.eq?.data?.events || []).map((e, i) => ({ id: `qe-${i}-${e.at}`, kind: "quality", at: e.at ? new Date(e.at) : null, title: `${Number(e.delta) > 0 ? "+" : ""}${Number(e.delta) || 0} ${t("nav.quality")}`, sub: t("qt.ev.score", { from: fmt(e.from), to: fmt(e.to) }) })),

@@ -52,7 +52,7 @@ for (const [code, origin, n] of [["t2o", T2O, 3], ["mfr", MFR, 2], ["mho", MHO, 
     const names = ["q1", "q2", "q3", "q4"].slice(0, n);
     await db.collection("Question").insertMany(names.map((name, i) => ({ ...base(origin), name, label: `${name} ${tag}`, type: "radio", category: ["b2c"], parent: i === 1 ? "q1" : null })));
     await db.collection("Option").insertMany(names.flatMap((q) => Array.from({ length: n }, (_, i) => ({ ...base(origin), question: q, value: `v${i}`, label: `Option ${i} ${tag}` }))));
-    await db.collection("Profile").insertOne({ ...base(origin), slug: "about-you", name: `About you ${tag}`, category: ["b2c"], pages: [names] });
+    await db.collection("Profile").insertOne({ ...base(origin), slug: "about-you", name: `About you ${tag}`, category: ["b2c"], pages: [["About you", ...names]] });
     await db.collection("Survey").insertOne({ ...base(origin), slug: "grocery", name: `Grocery ${tag}`, category: "b2c", source: "demo", points: 100, loi: 10, status: "active" });
     const user = (await db.collection("User").insertOne({ ...base(origin), name: { first: `Asha${tag}`, last: "Demo" }, mail: `asha.${code}@example.invalid`, category: "b2c", dob: new Date("1990-01-01"), gender: "Female", address: [{ country: "india" }] })).insertedId;
     await db.collection("Answer").insertOne({ ...base(origin), user: String(user), question: "q1", answer: "v0" });

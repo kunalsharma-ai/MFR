@@ -14,7 +14,7 @@ const { Profile, Question, User, MemberSession, TeenRegistration } = Models;
 
 test("#106 #107 a profile is paid and logged the moment it is completed", async () => {
     await Question.create({ name: "q-basic-1", label: "Q1", type: "radio", category: ["b2c"], origin: H.ORIGIN });
-    await Profile.create({ name: "basic", slug: "basic", category: "b2c", pages: [["q-basic-1"]], points: 40, origin: H.ORIGIN });
+    await Profile.create({ name: "basic", slug: "basic", category: "b2c", pages: [["Basic", "q-basic-1"]], points: 40, origin: H.ORIGIN });
     const m = await H.member({ category: "b2c" });
     // a read right before the save used to leave the next reads with the old, unpaid result for 3 seconds
     await H.call("POST", "/api/v1/rewards", {}, m.token);

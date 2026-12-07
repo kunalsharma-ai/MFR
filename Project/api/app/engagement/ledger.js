@@ -52,7 +52,8 @@ async function baseEntries(user, origin) {
         Reward.find({ user: u, isActive: true, isDeleted: false, origin }).lean(),
     ]);
     // a profile completed as a survey is counted once, from its response (same rule as /api/v1/rewards)
-    const surveySlugs = new Set(responses.map((r) => slugOf(r?.survey?.slug)));
+    // a 0-point response does not stand in for the profile reward (issue #172)
+    const surveySlugs = new Set(responses.filter((r) => Number(r.points) > 0).map((r) => slugOf(r?.survey?.slug)));
     const fromSurveys = responses.map((r) => ({
         id: String(r._id),
         source: "survey",

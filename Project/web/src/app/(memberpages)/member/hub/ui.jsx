@@ -12,10 +12,13 @@ export const reduced = () =>
 /* Animated number: counts from the last shown value to the new one. */
 export function Counter({ value, duration = 1100, format = (n) => new Intl.NumberFormat().format(Math.round(n)), className = "" }) {
   const [shown, setShown] = React.useState(0);
+  // `from` follows the number on screen, so a new value that arrives mid-count starts from what is shown.
   const from = React.useRef(0);
   React.useEffect(() => {
     const to = Number(value) || 0;
-    if (reduced()) {
+    // A hidden tab pauses animation frames, which could leave a count stuck part way (the header showed an old
+    // quality score next to the Quality page's real one). Hidden tabs and reduced motion jump to the final value.
+    if (reduced() || (typeof document !== "undefined" && document.hidden)) {
       setShown(to);
       from.current = to;
       return undefined;
@@ -26,12 +29,15 @@ export function Counter({ value, duration = 1100, format = (n) => new Intl.Numbe
     const step = (now) => {
       const p = Math.min(1, (now - start) / duration);
       const e = 1 - Math.pow(1 - p, 3);
-      setShown(a + (to - a) * e);
+      const v = p < 1 ? a + (to - a) * e : to;
+      from.current = v;
+      setShown(v);
       if (p < 1) raf = requestAnimationFrame(step);
-      else from.current = to;
     };
     raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    // a safety net: whatever happens to animation frames, the final value is on screen shortly after the count ends
+    const done = setTimeout(() => { cancelAnimationFrame(raf); from.current = to; setShown(to); }, duration + 400);
+    return () => { cancelAnimationFrame(raf); clearTimeout(done); };
   }, [value, duration]);
   return (
     <span className={`h-num ${className}`}>

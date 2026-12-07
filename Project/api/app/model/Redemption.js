@@ -27,5 +27,7 @@ export default mongooseModel(
         [{ reference: 1 }, { unique: true }],
         [{ user: 1, origin: 1 }, { unique: true, partialFilterExpression: { open: true } }],
         [{ status: 1, createdAt: 1 }],
+        // the points ledger reads a member's redemptions on every points read (the unique index above only covers open ones)
+        [{ user: 1, origin: 1, status: 1 }],
     ]
 );
