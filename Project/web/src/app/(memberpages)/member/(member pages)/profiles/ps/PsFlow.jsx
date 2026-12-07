@@ -48,6 +48,13 @@ const isNone = (o) => lower(o?.value) === "none_of_the_above" || lower(o?.label)
 // Questions the member cannot change here: the ones the database marks (isEditable: false, e.g. date of birth, gender) and the country, which
 // is taken from the member's IP address at sign-up (the state, city and zip code follow it).
 const SIGNUP_LOCKED = new Set(["country"]);
+// Issue #213: the phone numbers and the middle name are account details (My Account), not Basic profile answers, so the
+// Basic profile does not ask them. If the server still counts one as missing, the save names it as not shown (#162).
+const BASIC_SLUGS = new Set(["basic", "teen-basic"]);
+const ACCOUNT_FIELDS = new Set(["middlename", "phone", "phone-whatsapp", "alternate-phone", "alternate-phone-whatsapp"]);
+export const withoutAccountFields = (pages, slug) => (BASIC_SLUGS.has(String(slug || "").toLowerCase())
+  ? pages.map((p) => (Array.isArray(p) ? [p[0], ...p.slice(1).filter((n) => !ACCOUNT_FIELDS.has(n))] : p)).filter((p) => !Array.isArray(p) || p.length > 1)
+  : pages);
 const isLockedDef = (def) => def?.isEditable === false || SIGNUP_LOCKED.has(def?.name);
 // "2002-04-10T00:00:00.000Z" -> "10 Apr 2002" (UTC, so the day never shifts with the time zone)
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T|$)/;
@@ -271,7 +278,7 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   const extraCat = /minor/.test(String(user?.category || "")) ? "minor" : "b2c";
   // Issue #162: the question bank keeps names trimmed and in lower case; a page that names one otherwise saved the answer
   // under a name the server never reads, so the profile never completed
-  const pages = React.useMemo(() => withAdditions((survey.pages || []).map((p) => (Array.isArray(p) ? [p[0], ...p.slice(1).map((n) => String(n ?? "").trim().toLowerCase())] : p)), extraCat, survey.slug), [survey.pages, survey.slug, extraCat]);
+  const pages = React.useMemo(() => withoutAccountFields(withAdditions((survey.pages || []).map((p) => (Array.isArray(p) ? [p[0], ...p.slice(1).map((n) => String(n ?? "").trim().toLowerCase())] : p)), extraCat, survey.slug), survey.slug), [survey.pages, survey.slug, extraCat]);
   const th = React.useMemo(() => themeOfProfile(survey), [survey]);
   const vars = React.useMemo(() => themeVars(th, false), [th]);
   const wasDone = progressOf(survey).done;
