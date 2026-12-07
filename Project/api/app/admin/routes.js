@@ -49,6 +49,8 @@ router.post("/members/merges/:id/undo", handle((req) => merge.undo(req.adminOrig
 router.get("/members/:id", handle((req) => members.detail(req.adminOrigin, req.params.id, req.query)));
 router.get("/members/:id/ledger", handle((req) => members.ledger(req.adminOrigin, req.params.id)));
 router.put("/members/:id", handle((req) => members.update(req.adminOrigin, req.params.id, req.body || {})));
+// E-mail, phone, date of birth and address on the member's request (admin.members.contact, contract 1.9.0)
+router.put("/members/:id/contact", handle((req) => members.updateContact(req.adminOrigin, req.params.id, req.body || {})));
 router.post("/members/:id/status", handle((req) => members.setStatus(req.adminOrigin, req.params.id, req.body?.action, req.body?.reason)));
 // Archive of console content (audiences, surveys, messages, help, rewards, offers, draws, tasks, stories)
 router.get("/trash", handle((req) => trash.list(req.adminOrigin, req.query)));
