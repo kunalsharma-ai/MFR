@@ -235,6 +235,9 @@ router
                 responseController.request = req;
                 data = Mutate(await responseController.surveySummary());
                 if (data.length === 1) data = data[0]
+                // Issue #197: a member with no survey responses got [] (no counts at all), shown as null.
+                // Send zeros instead so every count has a value.
+                else if (!data.length) data = { _id: req.user?._id, total: 0, available: 0, complete: 0, disqualified: 0, abdoned: 0, internal: 0, external: 0, points: 0, totalRewards: 0 };
                 return { message, data }
             },
             responseController
