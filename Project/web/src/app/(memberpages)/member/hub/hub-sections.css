@@ -1081,3 +1081,31 @@ a.k-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .st-sessions .st-session .h-btn { grid-column: 1 / -1; justify-self: start; min-height: 34px; padding-block: 6px; }
 .st-sessions .st-session.is-current { outline: 1px solid color-mix(in srgb, var(--success) 35%, transparent); }
 .st-sessions > .h-btn { justify-self: start; }
+
+/* My Account edits: name once (issue #199), location (issue #200) */
+.ma-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.ma-name-row .ma-name { margin: 0; min-width: 0; }
+.ma-name-edit { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer; transition: background .15s, transform .15s; }
+.ma-name-edit:hover { background: rgba(255, 255, 255, .26); transform: translateY(-1px); }
+.ma-name-edit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ma-form { display: grid; gap: 10px; min-width: 0; }
+.ma-name-form { padding: 14px; border-radius: var(--r-s, 14px); background: var(--card); color: var(--text); border: 1px solid var(--border); box-shadow: 0 12px 30px -18px rgba(0, 0, 0, .45); max-width: 640px; }
+.ma-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ma-form-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ma-form-grid .full { grid-column: 1 / -1; }
+.ma-form-grid label { display: grid; gap: 4px; min-width: 0; }
+.ma-form-grid label > span { font-size: .72rem; font-weight: 700; color: var(--muted); }
+.ma-form-grid input:not([type="checkbox"]), .ma-form-grid select { width: 100%; min-width: 0; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--card-2); color: var(--text); font: 500 .88rem var(--font); }
+.ma-form-grid input:disabled { opacity: .55; }
+.ma-form-grid input:focus-visible, .ma-form-grid select:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.ma-form-grid .ma-form-check { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 40px; font-size: .82rem; color: var(--text); }
+.ma-form-warn { margin: 0; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; font-size: .78rem; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--warning, #f59e0b) 16%, transparent); border: 1px solid color-mix(in srgb, var(--warning, #f59e0b) 40%, transparent); }
+.ma-form-warn .hi { color: var(--warning, #f59e0b); flex: none; }
+.ma-form .ma-err { margin: 0; }
+.ma-form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ma-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ma-sec-head .k-title { margin: 0; }
+.ma-sec-edit { min-height: 34px; padding-inline: 12px; font-size: .8rem; }
+@media (max-width: 720px) {
+  .ma-form-grid, .ma-form-grid.two { grid-template-columns: minmax(0, 1fr); }
+}
