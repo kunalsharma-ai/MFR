@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,283965,e=>{"use strict";e.s(["default",()=>a]);var t=e.i(843476),u=e.i(271645),r=e.i(618566);let a=function(){let e=(0,r.useRouter)();return u.default.useEffect(()=>{e.replace("/admin/dashboard")},[]),(0,t.jsx)(t.Fragment,{})}}]);

@@ -27,7 +27,8 @@ class SupportController extends CrudController {
             ticketNo: ticket.ticketNo,
             message: data.message,
             attachments: data.attachments,
-            type: "reply"
+            type: "reply",
+            ...(data.author ? { author: data.author } : {}),
         })
     }
     async conversation(ticket) {

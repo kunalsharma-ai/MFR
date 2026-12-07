@@ -77,3 +77,4 @@ test("#200 location follows the sign-up rules", async () => {
     const u2 = await User.findById(m.id).lean();
     assert.equal(u2.address[0].zipcode, undefined);
 });
+
