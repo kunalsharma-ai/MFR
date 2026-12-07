@@ -30,7 +30,6 @@ import { play } from "./sound";
 import { surveyTopic, profileTopic, artOf, profileArt } from "./topics";
 import GateBanner from "./v9/gate.jsx";
 import { useParentStatus } from "./v9/parentStore";
-import MemberAd from "@/ads/MemberAd";
 
 const PERMITTED = ["invited", "dropout"]; // the statuses a member can start or resume
 const HIGH = 50; // more than 50 points = top reward (profileRules.isHighReward)
@@ -223,7 +222,7 @@ export default function SurveysPage() {
           <p className="sx-none"><Icon name="search" size={18} /> {t("sx.noneInFilter")} <button type="button" className="h-link" onClick={() => setFilter("all")}>{t("sx.showAll")}</button></p>
         ) : (
           <>
-            <ul className="sx-grid tc-grid">{rows.slice(0, shown).map((r, i) => <React.Fragment key={`${r.kind}-${r.slug}`}><SurveyCard row={r} type={type} locked={locked} onStart={start} i={i % 12} />{i === 2 ? <MemberAd slot="member.surveys" as="li" teen={type === "teen"} /> : null}</React.Fragment>)}</ul>
+            <ul className="sx-grid tc-grid">{rows.slice(0, shown).map((r, i) => <SurveyCard key={`${r.kind}-${r.slug}`} row={r} type={type} locked={locked} onStart={start} i={i % 12} />)}</ul>
             {rows.length > shown ? (
               <div className="tc-more"><span>{t("v7.showing", { n: Math.min(shown, rows.length), m: rows.length })}</span><button type="button" className="h-btn h-btn-ghost" onClick={() => { setShown((n) => n + 12); play("tap"); }}>{t("v7.showMore")} <Icon name="chevron" size={14} /></button></div>
             ) : null}

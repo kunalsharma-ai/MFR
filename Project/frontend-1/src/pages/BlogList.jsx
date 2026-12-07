@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import BlogCover from '../components/BlogCover.jsx';
@@ -8,7 +8,6 @@ import { CoverWall } from '../components/HeroScenes.jsx';
 import { PAGES } from '../data/pages.js';
 import { BLOG_META as BLOGS, BLOG_CATEGORIES } from '../data/blogs/meta.js';
 import { SITE_URL } from '../data/site.js';
-import { AdInfeedCard, AdSlot, adInfeedPositions } from 'mfr-ads';
 
 const page = PAGES.blog;
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'Blogs', path: page.path }];
@@ -47,8 +46,6 @@ export default function BlogList() {
     '@type': 'ItemList',
     itemListElement: BLOGS.map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE_URL}/blog/${b.slug}`, name: b.title })),
   };
-  // sponsored cards go before these grid positions, only in the full list (not inside a search or topic filter)
-  const adSpots = cat === 'All' && !q ? adInfeedPositions('blog.infeed') : [];
   return (
     <>
       <PageSeo page={page} crumbs={crumbs} extraLd={[itemList]} />
@@ -111,7 +108,6 @@ export default function BlogList() {
           </div>
         </section>
       ) : null}
-      <AdSlot id="blog.note" />
 
       <section className="section bx-index" aria-labelledby="bx-index-title">
         <div className="container">
@@ -142,9 +138,7 @@ export default function BlogList() {
 
           <ul className="bx-grid" key={cat + q}>
             {list.map((b, i) => (
-              <Fragment key={b.slug}>
-              {adSpots.includes(i) ? <AdInfeedCard id="blog.infeed" n={adSpots.indexOf(i)} /> : null}
-              <li className="bx-card" style={{ '--i': Math.min(i, 12), '--cc': catOf(b.category).c }}>
+              <li key={b.slug} className="bx-card" style={{ '--i': Math.min(i, 12), '--cc': catOf(b.category).c }}>
                 <Link to={`/blog/${b.slug}`}>
                   <div className="bx-card-img">
                     <BlogCover slug={b.slug} title={b.title} />
@@ -162,7 +156,6 @@ export default function BlogList() {
                   </div>
                 </Link>
               </li>
-              </Fragment>
             ))}
           </ul>
           {!list.length ? <p className="muted center">No blogs match your search.</p> : null}

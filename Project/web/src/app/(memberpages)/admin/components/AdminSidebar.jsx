@@ -35,11 +35,6 @@ const sidebarItems = [
     label: "Support",
     link: "/admin/support",
   },
-  {
-    icon: "icon-chart",
-    label: "Ads",
-    link: "/admin/ads",
-  },
   // todo:
   //  {
   //     icon: "icon-speech",
