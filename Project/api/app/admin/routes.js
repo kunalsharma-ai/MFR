@@ -32,6 +32,7 @@ import * as aboutYou from "./aboutyou.js";
 import * as trash from "./trash.js";
 import * as support from "./support.js";
 import * as supportLink from "./supportLink.js";
+import * as chat from "./chat.js";
 
 const router = express.Router();
 // Keep the exact bytes: the signature covers them. Bank imports can be several MB.
@@ -144,6 +145,18 @@ router.get("/tickets/:id", handle((req) => tickets.get(req.adminOrigin, req.para
 router.post("/tickets/:id/reply", handle((req) => tickets.reply(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
 router.post("/tickets/:id/status", handle((req) => tickets.setStatus(req.adminOrigin, req.params.id, req.body?.status, req.adminActor)));
 router.put("/tickets/:id", handle((req) => tickets.update(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+// Member chat (admin.chat, declared under contract 1.9.0): the team answers members' Messages-page chat from MADP (see chat.js and
+// docs/MEMBER_CHAT_API.md). A reply never e-mails unless the email_chat_reply switch is on.
+router.get("/chat/summary", handle((req) => chat.summary(req.adminOrigin)));
+router.get("/chat/changes", handle((req) => chat.changes(req.adminOrigin, req.query)));
+router.get("/chat/threads", handle((req) => chat.list(req.adminOrigin, req.query)));
+router.post("/chat/threads", handle((req) => chat.start(req.adminOrigin, req.body || {}, req.adminActor)));
+router.get("/chat/members/:id", handle((req) => chat.forMember(req.adminOrigin, req.params.id, req.query)));
+router.get("/chat/threads/:id", handle((req) => chat.get(req.adminOrigin, req.params.id, req.query)));
+router.post("/chat/threads/:id/reply", handle((req) => chat.reply(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.post("/chat/threads/:id/read", handle((req) => chat.read(req.adminOrigin, req.params.id)));
+router.post("/chat/threads/:id/status", handle((req) => chat.setStatus(req.adminOrigin, req.params.id, req.body?.status)));
+router.put("/chat/threads/:id", handle((req) => chat.update(req.adminOrigin, req.params.id, req.body || {})));
 router.get("/messages", handle((req) => messages.list(req.adminOrigin, req.query)));
 router.post("/messages", handle((req) => messages.create(req.adminOrigin, req.body || {}, req.adminActor)));
 router.get("/messages/:id", handle((req) => messages.get(req.adminOrigin, req.params.id)));

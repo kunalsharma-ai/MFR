@@ -63,3 +63,5 @@ export { default as Tombstone } from "./Tombstone.js";
 export { default as SupportAutoAction } from "./SupportAutoAction.js";
 export { default as QualitySetting } from "./QualitySetting.js";
 export { default as SupportLink } from "./SupportLink.js";
+export { default as ChatThread } from "./ChatThread.js";
+export { default as ChatMessage } from "./ChatMessage.js";

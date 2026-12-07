@@ -26,6 +26,7 @@ export const CAPABILITIES = [
     "admin.experts",
     "admin.tickets",
     "admin.messages",
+    "admin.chat",
     "admin.help",
     "admin.content",
     "admin.switches",

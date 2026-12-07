@@ -35,6 +35,8 @@ const BLOCKED = [
     ["PATCH", /^\/api\/v1\/me\/survey/],
     ["PUT", /^\/api\/v1\/rewards\/?$/],
     ["GET", /^\/api\/v1\/engagement\/privacy\/export/],
+    // the team chat: an admin must not write to the team as the member, or mark the team's replies read for them
+    ["POST", /^\/api\/v1\/chat\//],
 ];
 // MyHealthOpinions answers are special-category health data: an admin session there reads no answers at all.
 const HEALTH_BLOCKED = [

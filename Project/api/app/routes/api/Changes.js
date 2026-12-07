@@ -5,11 +5,13 @@
 //   GET /api/v1/changes/deletions  ?cursor=&since=&limit<=1000  members deleted for good, and answer resets
 //   GET /api/v1/changes/rewards    ?cursor=&since=&limit<=1000  reward rows (points credited, and status changes)
 //   GET /api/v1/changes/responses  ?cursor=&since=&limit<=1000  survey responses (outcome and points)
+//   GET /api/v1/changes/chat       ?cursor=&since=&limit<=1000&kind=messages|threads  member chat with the team
 // Every answer is { status: "success", data: { items, cursor, more } }. Store `cursor` and send it back next time;
 // `more` is true when another page is ready now. Only the tenant of the request (its Host) is ever read.
 import express from "express";
 import mongoose from "mongoose";
 import { requireAdmin } from "../../utils/access.js";
+import { changes as chatChanges } from "../../admin/chat.js";
 import {
     Answers as answerModel, Response as responseModel, Reward as rewardsModel, Tombstone as tombstoneModel, User as userModel
 } from "../../model/index.js";
@@ -57,5 +59,14 @@ router
     .get("/responses", requireAdmin, feed("responses", (filter, n) =>
         // Deleted responses are changes a reader must see, so the soft-delete flag is read, not filtered.
         responseModel.find(filter).select(RESPONSE_FIELDS).sort(PAGE_SORT).limit(n).lean()));
+
+// Member chat (Messages page): the same feed MADP reads over the signed admin API, for app-token integrations.
+router.get("/chat", requireAdmin, async (req, res) => {
+    try {
+        return res.json({ status: "success", data: await chatChanges(req.origin, req.query) });
+    } catch (e) {
+        return res.status(e?.status || 500).json({ status: "error", message: e?.status ? e.message : "Could not read changes" });
+    }
+});
 
 export default router;

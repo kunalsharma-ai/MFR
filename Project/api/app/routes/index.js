@@ -14,6 +14,7 @@ import userRouter from "./api/User.js";
 import projectRouter from "./api/ProjectLaunch.js";
 import supportRouter from "./api/Support.js";
 import helpdeskRouter from "./api/Helpdesk.js";
+import chatRouter from "./api/Chat.js";
 import meResponse from "./api/Response.js";
 import llmRouter from "./api/llm.js"
 import rewardsRouter from "./api/Rewards.js";
@@ -37,7 +38,7 @@ import contentRouter from "./api/Content.js";
 import { alerts as alertsRouter, help as helpRouter } from "./api/Inbox.js";
 // Fixes this build carries, so anyone can open /api/v1/version and see whether a fix is live (issue #172: QA kept
 // testing a server that did not have #166 yet). Add a short name when a fix needs a redeploy to be seen.
-const LIVE_FIXES = ["profile-segment-165", "profile-status-172", "profile-zero-reward-175", "db-cpu-completion-188", "option-exists-189"];
+const LIVE_FIXES = ["profile-segment-165", "profile-status-172", "profile-zero-reward-175", "db-cpu-completion-188", "option-exists-189", "member-chat"];
 const router = express.Router();
 router
     // every answer gets the browser security headers; member routes run in their own request context (so two
@@ -80,6 +81,7 @@ router
     .use("/api/v1/engagement-public", engagementPublicRouter)
     .use("/api/v1/engagement", engagementRouter)
     .use("/api/v1/alerts", isAuthenticated, alertsRouter)
+    .use("/api/v1/chat", isAuthenticated, chatRouter)
     .use("/api/v1/help", isAuthenticated, helpRouter)
     .use("/api/v1/content", contentRouter)
     // MADP changed-since feeds (issue #128): members, answers, deletions, rewards, responses. Admin / app token only.

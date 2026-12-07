@@ -9,7 +9,7 @@
 // still in flight when a page is read cannot land behind the cursor.
 
 export const SETTLE_MS = 5_000;
-export const MAX_LIMIT = { members: 500, answers: 1000, deletions: 1000, rewards: 1000, responses: 1000 };
+export const MAX_LIMIT = { members: 500, answers: 1000, deletions: 1000, rewards: 1000, responses: 1000, chat: 1000 };
 const DEFAULT_LIMIT = 200;
 
 // Member fields a feed reader gets. The guardian's own details (name, e-mail, phone, date of birth) are never

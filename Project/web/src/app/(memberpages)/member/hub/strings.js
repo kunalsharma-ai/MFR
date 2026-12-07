@@ -11,6 +11,7 @@ import { v3 } from "./strings-v3.js";
 import { v7 } from "./strings-v7.js";
 import { v8 } from "./v8/strings.js";
 import { v12 } from "./v12/strings.js";
+import { chat } from "./chat/strings.js";
 
 export const en = {
   // shell
@@ -472,6 +473,8 @@ for (const [k, v] of Object.entries(v7)) if (!(k in en)) en[k] = v;
 for (const [k, v] of Object.entries(v8)) if (!(k in en)) en[k] = v;
 // v12 (round 12): Teen card tags and explanations, only adds keys
 for (const [k, v] of Object.entries(v12)) if (!(k in en)) en[k] = v;
+// Messages with team chat (Dec 2026), only adds keys
+for (const [k, v] of Object.entries(chat)) if (!(k in en)) en[k] = v;
 
 const DICTS = { en };
 let active = "en";
