@@ -77,6 +77,7 @@ router
             // Set only while an admin is signed in as this member, so the member site can show the banner.
             data.adminSession = req.adminSession ? { expiresAt: req.adminSession.expiresAt } : null;
             data.firstname = data.name.first;
+            data.middlename = data.name.middle || ""; // issue #196
             data.lastname = data.name.last;
             return { message, data };
         },
@@ -91,6 +92,7 @@ router
             data.whatsapp = data.phone;
             let temp = Mutate(await answerController.getAnswers({ user: req.user._id, question: { $in: [...req.body.questions] } }))
             temp.firstname = data.name.first;
+            temp.middlename = data.name.middle || ""; // issue #196
             temp.lastname = data.name.last;
             return { message, data: { ...data, ...temp } };
         },
@@ -450,6 +452,7 @@ router
             const answers = Mutate(await answerController.getAnswers({ user: req.user._id }));
             const data = { ...answers, ...user, ...req.user, navbar: navbarFor(user.role) };
             data.firstname = data.name?.first;
+            data.middlename = data.name?.middle || ""; // issue #196
             data.lastname = data.name?.last;
             return { message: "", data };
         },
