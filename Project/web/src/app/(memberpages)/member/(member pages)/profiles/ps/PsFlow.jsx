@@ -137,7 +137,7 @@ const optionFn = (endpoint, name, parentValue, parent) => async () => {
 };
 
 /* ------------------------------------------------------------------------------------------------ question card */
-function QuestionCard({ it, value, form, err, pos, total, secLabel, dir, onAnswer, onNext, onBack, showBack, nextLabel, specify, onSpecify, busy }) {
+function QuestionCard({ it, value, form, err, pos, total, secLabel, dir, onAnswer, onNext, onBack, showBack, nextLabel, specify, onSpecify, busy, finishing }) {
   const { t } = useI18n();
   const { def, opts } = it;
   const multi = def.type === "multiselect";
@@ -196,8 +196,11 @@ function QuestionCard({ it, value, form, err, pos, total, secLabel, dir, onAnswe
       )}
       <p className="q-err" role="alert">{err || ""}</p>
       <div className="q-nav">
-        <button type="button" className="btn btn-ghost" onClick={onBack} style={{ visibility: showBack ? "visible" : "hidden" }}><IArrow back /> {t("q.back")}</button>
-        <button type="button" className="btn" onClick={onNext} disabled={busy}>{nextLabel} <IArrow /></button>
+        <button type="button" className="btn btn-ghost" onClick={onBack} disabled={finishing} style={{ visibility: showBack ? "visible" : "hidden" }}><IArrow back /> {t("q.back")}</button>
+        {/* #212: the last answer's save (and the points refresh after it) takes a moment: show it is working */}
+        <button type="button" className={`btn${finishing ? " is-loading" : ""}`} onClick={onNext} disabled={busy || finishing} aria-busy={finishing || undefined}>
+          {finishing ? <><span className="btn-spin" aria-hidden="true" /> {t("q.finishing")}</> : <>{nextLabel} <IArrow /></>}
+        </button>
       </div>
     </div>
   );
@@ -421,7 +424,9 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   const ownOnly = (data) => Object.fromEntries(Object.entries(data || {}).filter(([k]) => own.has(k)));
   // Issue #146: the save names this profile, and the API answers whether it now counts it as complete (and paid it)
   const saveUrl = survey?.slug ? `${endpage}${endpage.includes("?") ? "&" : "?"}profile=${encodeURIComponent(String(survey.slug).toLowerCase())}` : endpage;
+  const [finishing, setFinishing] = React.useState(false);
   const save = useMutation({
+    onMutate: () => setFinishing(true),
     mutationFn: async (data) => {
       const r = await api.patch(saveUrl, { ...ownOnly(data), respID: survey.respID, _hidden: [...unseenRef.current] });
       // Issue #162: still incomplete only because of questions this form cannot show (not on its pages, or hidden here):
@@ -436,7 +441,7 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
     onSuccess: (r) => {
       // Issue #142: the API answers a refused save with { status: "error" } (not a thrown error), so check it here: never
       // show "complete" for answers the server did not keep. The answers stay on the screen and the member can try again.
-      if (!r || r.status === "error") { ui("error"); setErr(r?.message || t("q.saveFailed")); return; }
+      if (!r || r.status === "error") { setFinishing(false); ui("error"); setErr(r?.message || t("q.saveFailed")); return; }
       qc.invalidateQueries({ queryKey: ["profiles"] });
       qc.invalidateQueries({ queryKey: ["answers-all", survey.slug] });
       // Issue #154: the save settled the profile on the server (points + Quality Score). Every screen that shows them
@@ -448,11 +453,12 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
       const incomplete = !editOne && r.data?.complete === false;
       // the API has just paid the profile's points: refresh the Prize Machine / balance before the pop-up shows them
       Promise.resolve(onSaved?.()).catch((e) => console.log(e)).finally(() => {
+        setFinishing(false);
         if (incomplete) return goToMissing(r.data.missing);
         if (editOne) { setEditOne(null); setMode("review"); } else if (wasDone) setMode("review"); else { ui("complete"); setParty(true); }
       });
     },
-    onError: (e) => { console.log(e); ui("error"); useToast(e); },
+    onError: (e) => { console.log(e); setFinishing(false); ui("error"); useToast(e); },
   });
   // a question the form can ask: on one of this profile's pages and not hidden for this member
   const canShow = (n) => { const k = String(n ?? "").trim().toLowerCase(); return allNames.includes(k) && !unseenRef.current.has(k); };
@@ -472,7 +478,7 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   // the member was sent back to a question they could not see and Finish never saved. Every shown question is already
   // checked on Next, so when the same field fails again the answers are saved and the server says what is still missing.
   const failedCheck = React.useRef("");
-  const submit = () => form.handleSubmit(
+  const submit = () => finishing || save.isPending ? undefined : form.handleSubmit(
     (data) => { failedCheck.current = ""; save.mutate(withHiddenCleared(data)); },
     (errors) => {
       const name = Object.keys(errors || {})[0];
@@ -671,7 +677,7 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
             <QuestionCard key={cur.name + ":" + pageIdx} it={cur} form={form} value={form.watch(cur.name)} err={err} dir={dir}
               pos={idx + 1} total={flow.length + (waiting ? 1 : 0)} secLabel={pages.length > 1 ? page[0] : survey.name}
               onAnswer={answer} onNext={onNext} onBack={onBack} showBack={idx > 0 || pageIdx > 0 || wasDone || true}
-              nextLabel={editOne ? (idx < flow.length - 1 || waiting ? t("q.next") : save.isPending ? "…" : t("q.update")) : lastQ ? (save.isPending ? "…" : "Finish") : t("q.next")} busy={save.isPending}
+              nextLabel={editOne ? (idx < flow.length - 1 || waiting ? t("q.next") : save.isPending ? "…" : t("q.update")) : lastQ ? (save.isPending ? "…" : "Finish") : t("q.next")} busy={save.isPending} finishing={finishing}
               specify={specifyOpen[cur.name] || specifyFor(cur) ? specifyFor(cur) : null}
               onSpecify={(v) => { form.setValue(`${cur.name}_specify`, v); setErr(""); }} />
           ) : (

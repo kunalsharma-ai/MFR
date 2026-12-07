@@ -55,6 +55,7 @@ export default {
   "q.update": "Update",
   "q.surveys": "All surveys",
   "q.finish": "Finish",
+  "q.finishing": "Saving your answers…",
   "q.save": "Save",
   "q.saveAll": "Save changes",
   "q.cancel": "Cancel",
