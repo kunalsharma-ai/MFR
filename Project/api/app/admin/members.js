@@ -6,6 +6,7 @@ import { memberType } from "../engagement/http.js";
 import * as Marketing from "../engagement/marketing.js";
 import { maskEmail, maskPhone, birthYear, ageYears } from "./mask.js";
 import { AdminError } from "./http.js";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 export const PAGE_SIZE = 50;
 export const GENDERS = ["Male", "Female", "Other"];
@@ -418,4 +419,102 @@ export async function marketingOptOut(origin, id, reason, actor) {
     if (!String(reason || "").trim()) throw new AdminError("reason_required", "Give a reason");
     return Marketing.setOptIn(u._id, origin, false, "admin", `madp:${actor || "admin"}`)
         .catch((e) => { throw new AdminError(e.code || "conflict", e.message, e.status || 409); });
+}
+
+// ---- contact details on the member's request (MADP Panel API Contract 1.9.0, admin.members.contact) ----------------
+// MADP checks the admin's permissions (members.edit and pii.view), the reason and writes the audit entry; this panel
+// checks the values again. A changed e-mail or phone is set to "unverified", so the member confirms it again; they still
+// sign in with the new e-mail and their password. The answer carries masked values only.
+export const CONTACT_FIELDS = ["email", "phone", "dob", "address"];
+const ADDRESS_PARTS = ["house", "street", "city", "state", "country", "zipcode"];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const sameDay = (a, b) => a && b && new Date(a).toISOString().slice(0, 10) === new Date(b).toISOString().slice(0, 10);
+const maskAddress = (a) => (a ? { city: a.city || null, country: a.country || null } : null);
+
+/** E.164 (+919876543210) from what the admin typed (+91 98765 43210, 919876543210...), or null when not a valid number. */
+export function normalPhone(v) {
+    const digits = String(v || "").replace(/[\s().-]/g, "");
+    if (!/^\+?\d{6,15}$/.test(digits)) return null;
+    const p = parsePhoneNumberFromString(digits.startsWith("+") ? digits : `+${digits}`);
+    return p && p.isValid() ? p.format("E.164") : null;
+}
+
+export async function updateContact(origin, id, body = {}) {
+    if (String(body.reason ?? "").trim().length < 5) throw new AdminError("reason_required", "A reason is required");
+    const unknown = Object.keys(body).filter((k) => !["reason", "ticket_no", ...CONTACT_FIELDS].includes(k));
+    if (unknown.length) throw new AdminError("field_not_editable", `${unknown.join(", ")} cannot be edited here`);
+    if (!CONTACT_FIELDS.some((k) => body[k] !== undefined)) throw new AdminError("no_fields", `Send one of: ${CONTACT_FIELDS.join(", ")}`);
+    const u = await load(origin, id);
+    const set = {};
+    const before = {};
+    const after = {};
+    const others = { origin, _id: { $ne: u._id }, isDeleted: { $ne: true } };
+
+    if (body.email !== undefined) {
+        const mail = String(body.email ?? "").trim().toLowerCase();
+        if (!EMAIL_RE.test(mail) || mail.length > 254) throw new AdminError("invalid_value", "Invalid value for email");
+        if (mail !== u.mail) {
+            if (await User.collection.findOne({ ...others, mail }, { projection: { _id: 1 } }))
+                throw new AdminError("email_in_use", "Another member of this panel already uses this e-mail", 409);
+            set.mail = mail;
+            set["isVerified.email"] = "unverified";
+            before.email = maskEmail(u.mail);
+            after.email = maskEmail(mail);
+            after["isVerified.email"] = "unverified";
+        }
+    }
+    if (body.phone !== undefined) {
+        const raw = String(body.phone ?? "").trim();
+        const phone = raw === "" ? "" : normalPhone(raw);
+        if (phone === null) throw new AdminError("invalid_value", "Invalid value for phone: give the number with its country code");
+        if (phone !== (u.phone || "")) {
+            if (phone && (await User.collection.findOne({ ...others, phone: { $in: [phone, phone.slice(1)] } }, { projection: { _id: 1 } })))
+                throw new AdminError("phone_in_use", "Another member of this panel already uses this phone number", 409);
+            set.phone = phone;
+            set["isVerified.phone"] = "unverified";
+            before.phone = maskPhone(u.phone);
+            after.phone = maskPhone(phone);
+            after["isVerified.phone"] = "unverified";
+        }
+    }
+    if (body.dob !== undefined) {
+        const s = String(body.dob ?? "");
+        const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T00:00:00.000Z`) : null;
+        const age = d && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s ? ageYears(d) : null;
+        if (age === null || age < 13 || age > 120) throw new AdminError("invalid_value", "Invalid value for dob: a date like 1990-04-21, age 13 to 120");
+        if (!sameDay(d, u.dob)) {
+            const wasTeen = u.dob ? ageYears(u.dob) < 18 : memberType(u) === "teen";
+            if (wasTeen !== age < 18)
+                throw new AdminError("dob_changes_age_group", "This date of birth moves the member across 18: use the teen path for that", 409);
+            set.dob = d;
+            before.birthYear = birthYear(u.dob);
+            after.birthYear = birthYear(d);
+        }
+    }
+    if (body.address !== undefined) {
+        const a = body.address;
+        if (!a || typeof a !== "object" || Array.isArray(a)) throw new AdminError("invalid_value", "Invalid value for address");
+        const extra = Object.keys(a).filter((k) => !ADDRESS_PARTS.includes(k));
+        if (extra.length) throw new AdminError("invalid_value", `Invalid address part: ${extra.join(", ")}`);
+        const a0 = Array.isArray(u.address) && u.address[0] ? u.address[0] : null;
+        const next = { ...(a0 || {}), tag: a0?.tag || "home" };
+        let changed = false;
+        for (const k of ADDRESS_PARTS) {
+            if (a[k] === undefined) continue;
+            const v = String(a[k] ?? "").trim().toLowerCase();
+            if (v.length > (k === "zipcode" ? 20 : 120)) throw new AdminError("invalid_value", `Invalid value for address ${k}`);
+            if (v !== String(a0?.[k] ?? "")) {
+                next[k] = v;
+                changed = true;
+            }
+        }
+        if (changed) {
+            if (a0) set["address.0"] = next;
+            else set.address = [next];
+            before.address = maskAddress(a0);
+            after.address = maskAddress(next);
+        }
+    }
+    if (Object.keys(set).length) await User.updateOne({ _id: u._id, origin }, { $set: set });
+    return { changed: Object.keys(after).filter((k) => !k.startsWith("isVerified.")).map((k) => (k === "birthYear" ? "dob" : k)), before, after };
 }
