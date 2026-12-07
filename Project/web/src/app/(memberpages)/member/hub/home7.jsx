@@ -137,7 +137,7 @@ export function ConsumerMoves({ hub, desk }) {
     <nav className="c7-moves" aria-label={t("v7.c.moves")}>
       {cards.map((x, i) => (
         <Link key={x.k} href={x.href} className={`c7-move m-${x.k}`} style={{ "--i": i }}>
-          <span className="c7-move-art" aria-hidden="true"><img src={E(x.art)} alt="" width="64" height="64" /></span>
+          <span className="c7-move-art" aria-hidden="true"><img src={E(x.art)} alt="" width="64" height="64" loading="lazy" decoding="async" /></span>
           <span className="c7-move-tx"><small>{x.t}</small><b>{x.v}</b><em>{x.s}</em></span>
           <span className="c7-move-bar" aria-hidden="true"><i style={{ "--w": `${x.p}%` }} /></span>
           <Icon name="arrow" size={18} className="c7-move-go" />
@@ -388,7 +388,7 @@ export function TeenQuests({ hub, desk }) {
         {quests.map((x, i) => (
           <li key={x.k} className={`q-${x.k}`} style={{ "--i": i }}>
             <Link href={x.href}>
-              <img src={E(x.art)} alt="" width="56" height="56" />
+              <img src={E(x.art)} alt="" width="56" height="56" loading="lazy" decoding="async" />
               <span className="t7-q-tx"><b>{x.t}</b><small>{x.s}</small></span>
               <span className="t7-q-v">{x.v}</span>
               <span className="t7-q-bar" aria-hidden="true"><i style={{ "--w": `${x.p}%` }} /></span>

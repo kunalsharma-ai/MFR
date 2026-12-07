@@ -7,5 +7,5 @@ export default function page() {
   return <MemberDashboard />;
 }
 
-// The Surveys page (approved design, unchanged) imports its history table from here.
-export { SurveyHistory } from "./legacy.jsx";
+// The old dashboard (./legacy.jsx) is no longer re-exported from here: the Surveys page renders its own history
+// (hub/history.jsx), and the re-export put the whole old dashboard into this page's download.

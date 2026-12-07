@@ -1,9 +1,13 @@
 "use client";
 import { api } from "@/util";
+import { readQuestion } from "@/util/questions";
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Page } from "@/util";
-import { Form } from "@/components";
+// one field straight from its file: the "@/components" barrel put the data table, date picker and the rest into
+// every page that uses this field (Dec 2026 performance audit)
+import FormDate from "@/components/Form/Date";
+const Form = { Date: FormDate };
 
 import { FormControl, Grid } from "@mui/material";
 import CheckboxElement from "./Checkbox";
@@ -17,9 +21,8 @@ export default function Question({ que, user, form, disabled, onQuestionStateCha
   const question = useQuery({
     queryKey: ["question", que],
     queryFn: async () => {
-      const resp = await api.post("/api/v1/question", {
-        name: que,
-      });
+      // sent together with the form's other questions in one request (Dec 2026 performance audit)
+      const resp = await readQuestion(que);
       if (resp.status === "error") throw new Error(resp.message);
       // Issue #149: two copies of one question used to count as none; the console's type names are read as ours
       if (resp.data instanceof Array && resp.data.length >= 1) {
