@@ -1,1 +1,0 @@
-(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,955061,e=>{"use strict";e.s(["default",()=>r]);var t=e.i(271645),u=e.i(618566);function r(){let e=(0,u.useRouter)();return t.default.useEffect(()=>{e.replace("/member/surveys")},[e]),null}}]);

@@ -1,1 +1,0 @@
-(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,295755,e=>{"use strict";e.s(["default",()=>c]);var r=e.i(843476),t=e.i(271645),o=e.i(936992);function c(e){let{error:c,reset:u}=e;return t.default.useEffect(()=>{console.error("[member] page error",c)},[c]),(0,r.jsx)(o.ErrorScreen,{onRetry:()=>u()})}}]);
