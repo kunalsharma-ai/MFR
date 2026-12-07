@@ -31,7 +31,11 @@ export function setRewardData({ uid, cat, profiles, completed, points, pointsOf 
   const rewarded = new Set(fromDb || (completed || list).filter((p) => Number(p.status) >= 100).map((p) => p.slug));
   const worth = (s) => Number(pointsOf[s]) || POINTS_PER_PROFILE;
   const pts = fromDb && Number.isFinite(Number(points.profilePoints)) ? Number(points.profilePoints) : [...rewarded].reduce((n, s) => n + worth(s), 0);
-  D = { uid: uid || 'anon', profiles: list.map((p) => ({ c: cat, s: p.slug, q: 0 })), rewarded, total: pts, profilePts: pts, ptsOf: pointsOf };
+  // Issue #184: the machine's REWARD POINTS and the completion pop-up show the member's whole balance (surveys, daily
+  // polls, challenges, referrals, streaks...), as the header does, not only the profile payments. The capsules still
+  // come from the profile payments.
+  const all = points && Number.isFinite(Number(points.totalPoints)) ? Math.max(Number(points.totalPoints), 0) : pts;
+  D = { uid: uid || 'anon', profiles: list.map((p) => ({ c: cat, s: p.slug, q: 0 })), rewarded, total: all, profilePts: pts, ptsOf: pointsOf };
   if (list.length) {
     const keys = [...rewarded].map((s) => cat + ':' + s);
     for (const n of ['seen', 'paid']) if (store.get(sname(n)) == null) store.set(sname(n), keys);

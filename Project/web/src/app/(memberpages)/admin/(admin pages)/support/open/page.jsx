@@ -122,6 +122,7 @@ function TicketBody({ ticket }) {
         mb: 2,
         p: 2,
         bgcolor: "white",
+        color: "#1a1f36", // dark text on this white card, whatever the page around it uses (issue #180)
       }}
     >
       <Grid size={12} container alignItems="center" mb={2}>
@@ -298,6 +299,9 @@ function TicketHistory({ ticket }) {
               sx={{
                 p: 2,
                 bgcolor: "white",
+                // issue #180: the accordion's text colour (cardtext, white on the orange header) was inherited by
+                // this white box, so a reply was white on white until selected
+                color: "#1a1f36",
                 border: "1px solid #e0e0e0",
                 borderRadius: 1,
               }}

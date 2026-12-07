@@ -116,7 +116,7 @@ function ConsumerHero({ hub, desk }) {
           <small>{t("v7.c.wallet")}</small>
           <b>{pts ? <Counter value={pts.total} /> : "…"} <em>{t("c.pts")}</em></b>
           <span className="c7-wallet-bar" aria-hidden="true"><i style={{ "--w": `${payPct}%` }} /></span>
-          <span className="c7-wallet-ft"><span>{pts ? t("v5.toPayoutPill", { n: payPct }) : "…"}</span>{quality ? <span><Icon name="quality" size={13} /> {quality.ten.toFixed(1)}/10</span> : null}</span>
+          <span className="c7-wallet-ft"><span>{pts ? t("v5.toPayoutPill", { n: payPct }) : "…"}</span>{quality ? <span><Icon name="quality" size={13} /> {quality.raw}</span> : null}</span>
         </Link>
       </div>
     </section>
@@ -137,7 +137,7 @@ export function ConsumerMoves({ hub, desk }) {
     <nav className="c7-moves" aria-label={t("v7.c.moves")}>
       {cards.map((x, i) => (
         <Link key={x.k} href={x.href} className={`c7-move m-${x.k}`} style={{ "--i": i }}>
-          <span className="c7-move-art" aria-hidden="true"><img src={E(x.art)} alt="" width="64" height="64" /></span>
+          <span className="c7-move-art" aria-hidden="true"><img src={E(x.art)} alt="" width="64" height="64" loading="lazy" decoding="async" /></span>
           <span className="c7-move-tx"><small>{x.t}</small><b>{x.v}</b><em>{x.s}</em></span>
           <span className="c7-move-bar" aria-hidden="true"><i style={{ "--w": `${x.p}%` }} /></span>
           <Icon name="arrow" size={18} className="c7-move-go" />
@@ -170,7 +170,7 @@ export function ConsumerSide({ hub }) {
   return (
     <div className="c7-side">
       <Link href="/member/quality" className="c7-mini q">
-        <Ring pct={q ? q.pct : 0} size={84} stroke={8} label={q ? `${q.ten.toFixed(1)}/10` : ""}><b>{q ? q.ten.toFixed(1) : "–"}</b></Ring>
+        <Ring pct={q ? q.pct : 0} size={84} stroke={8} label={q ? String(q.raw) : ""}><b>{q ? q.raw : "–"}</b></Ring>
         <span><small>{t("nav.quality")}</small><b>{q ? (q.tier?.label || t(`qs.${q.band}`)) : t("c.loading")}</b><em>{t("v7.c.qHint")}</em></span>
       </Link>
       <Link href="/member/referrals" className="c7-mini r">
@@ -244,7 +244,7 @@ export function ProKpis({ hub, desk }) {
   const k = [
     { k: "bal", href: "/member/rewards", l: t("v7.p.k1"), v: pts ? <Counter value={pts.total} /> : "…", u: t("c.pts"), s: pts ? t("v5.toPayoutPill", { n: Math.min(100, Math.round((pts.total / pts.threshold) * 100)) }) : "", p: pts ? Math.min(100, (pts.total / pts.threshold) * 100) : 0 },
     { k: "pend", href: "/member/activity", l: t("v7.p.k2"), v: bal ? fmt(bal.pending || 0) : "…", u: t("c.pts"), s: t("v7.p.k2s"), p: null },
-    { k: "q", href: "/member/quality", l: t("hdr.quality"), v: q ? q.ten.toFixed(1) : "–", u: "/10", s: q ? (q.tier?.label || t(`qs.${q.band}`)) : "", p: q ? q.pct : 0 },
+    { k: "q", href: "/member/quality", l: t("hdr.quality"), v: q ? q.raw : "–", u: "", s: q ? (q.tier?.label || t(`qs.${q.band}`)) : "", p: q ? q.pct : 0 },
     { k: "prof", href: "/member/profiles", l: t("v7.p.k4"), v: c ? `${c.pct}%` : "…", u: "", s: c ? t("v7.p.k4s", { n: c.done, m: c.total }) : "", p: c ? c.pct : 0 },
     { k: "open", href: "/member/surveys", l: t("v7.p.k5"), v: desk.loading ? "…" : fmt(desk.openRows.length), u: "", s: desk.loading ? "" : t("v7.p.k5s", { n: fmt(desk.total) }), p: null },
   ];
@@ -316,14 +316,14 @@ export function ProReadiness({ hub }) {
           </ul>
         )}
       </section>
-      <Link href="/member/quality" className="h7 p7-gauge" aria-label={`${t("hdr.quality")} ${q ? q.ten.toFixed(1) : "–"}/10`}>
+      <Link href="/member/quality" className="h7 p7-gauge" aria-label={`${t("hdr.quality")} ${q ? q.raw : "–"}`}>
         <small>{t("hdr.quality")}</small>
         <svg viewBox="0 0 200 112" aria-hidden="true">
           <path d="M20 100 A80 80 0 0 1 180 100" className="g-bg" />
           <path d="M20 100 A80 80 0 0 1 180 100" className="g-fg" pathLength="100" style={{ strokeDasharray: `${q ? q.pct : 0} 100` }} />
           <g style={{ transform: `rotate(${a}deg)`, transformOrigin: "100px 100px" }} className="g-needle"><path d="M98 100 L100 38 L102 100 Z" /><circle cx="100" cy="100" r="6" /></g>
         </svg>
-        <b>{q ? q.ten.toFixed(1) : "–"}<em>/10</em></b>
+        <b>{q ? q.raw : "–"}</b>
         <span>{q ? (q.tier?.label || t(`qs.${q.band}`)) : t("c.loading")}</span>
       </Link>
     </aside>
@@ -379,7 +379,7 @@ export function TeenQuests({ hub, desk }) {
   const quests = [
     { k: "profile", href: "/member/profiles", art: "smile", t: t("v7.t.q1"), s: c ? (c.pct >= 100 ? t("v7.c.m1done") : t("v7.c.m1s", { n: c.remaining.length })) : "…", p: c ? c.pct : 0, v: c ? `${c.pct}%` : "…" },
     { k: "surveys", href: "/member/surveys", art: "game", t: t("v7.t.q2"), s: open == null ? "…" : open ? t("v7.t.q2s", { n: open }) : t("sx.titleNone"), p: hub.completed ? Math.min(100, hub.completed * 10) : 0, v: dots(hub.completed) },
-    { k: "quality", href: "/member/quality", art: "medal", t: t("v7.t.q3"), s: q ? (q.tier?.label || t(`qs.${q.band}`)) : "…", p: q ? q.pct : 0, v: q ? `${q.ten.toFixed(1)}` : "–" },
+    { k: "quality", href: "/member/quality", art: "medal", t: t("v7.t.q3"), s: q ? (q.tier?.label || t(`qs.${q.band}`)) : "…", p: q ? q.pct : 0, v: q ? String(q.raw) : "–" },
   ];
   return (
     <section className="h7 t7-quests" aria-labelledby="t7-q">
@@ -388,7 +388,7 @@ export function TeenQuests({ hub, desk }) {
         {quests.map((x, i) => (
           <li key={x.k} className={`q-${x.k}`} style={{ "--i": i }}>
             <Link href={x.href}>
-              <img src={E(x.art)} alt="" width="56" height="56" />
+              <img src={E(x.art)} alt="" width="56" height="56" loading="lazy" decoding="async" />
               <span className="t7-q-tx"><b>{x.t}</b><small>{x.s}</small></span>
               <span className="t7-q-v">{x.v}</span>
               <span className="t7-q-bar" aria-hidden="true"><i style={{ "--w": `${x.p}%` }} /></span>

@@ -1,6 +1,6 @@
 export * as Page from "./page";
 
-export { default as API, api } from "./api.js";
+export { default as API, api, forgetReads } from "./api.js";
 export { default as loadPDF } from "./loadPDF";
 export { default as submitWithAjax } from "./submitWithAjax";
 export { default as checkPasswordStrength } from "./checkPasswordStrength";

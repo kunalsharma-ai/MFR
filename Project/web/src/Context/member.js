@@ -3,6 +3,7 @@ import React, { createContext, useContext, useEffect, useLayoutEffect, useState 
 import { useRouter, usePathname } from "next/navigation";
 import { api } from "@/util";
 import LoadingOverlay from "@/componentsMHO/LoadingOverlay";
+import { clearSynced } from "@/app/(memberpages)/member/hub/sync";
 const MemberContext = createContext();
 function notLoggedIn(pathname, router) {
   if (typeof pathname !== "string") return;
@@ -14,7 +15,11 @@ function notLoggedIn(pathname, router) {
 async function loadUserInfo() {
   try {
     let temp = await api.get(`/api/v1/me`);
-    if (temp.status === "error") throw new Error(temp.message);
+    if (temp.status === "error") {
+      const e = new Error(temp.message);
+      e.network = temp.code === "network" || temp.code === "bad_response";
+      throw e;
+    }
     if ("data" in temp)
       return {
         ...temp.data,
@@ -23,7 +28,9 @@ async function loadUserInfo() {
         lastname: temp?.data?.name?.last,
       };
   } catch (error) {
-    throw new Error(error.message);
+    const e = new Error(error.message);
+    e.network = Boolean(error.network);
+    throw e;
   }
 }
 class ValidUser {
@@ -108,9 +115,12 @@ class ValidUser {
     return true;
   }
 }
+const LOAD_FRESH_MS = 60_000; // see the GET /me effect below
+
 export function MemberProvider({ children }) {
   const [isLoading, setIsLoading] = React.useState(true);
   const [reload, setReload] = useState(1);
+  const [networkDown, setNetworkDown] = useState(false);
   const [me, setMe] = useState(null);
   // false until the first check of the member is done: a member page is not shown before that, so a first-time member never sees the
   // dashboard for a moment before being sent to the consent page. Later checks (Reload, another page) never hide a page.
@@ -121,9 +131,10 @@ export function MemberProvider({ children }) {
   useLayoutEffect(() => setHydrated(true), []);
   const [categories, setCategories] = useState([]);
   const [router, pathname] = [useRouter(), usePathname()];
-  function Reload() {
-    setReload(reload + 1);
-  }
+  // the same function on every render (setReload never changes), so the network value below stays the same object
+  const Reload = React.useCallback(() => {
+    setReload((n) => n + 1);
+  }, []);
   function update(data) {
     if (!Boolean(data)) updateMe(null);
     else updateMe(data);
@@ -132,6 +143,7 @@ export function MemberProvider({ children }) {
     await api.delete("/api/v1/me");
 
     if (typeof window === "undefined") return;
+    clearSynced(); // the member hub's stored dashboard data (hub/sync.js)
     localStorage.clear();
     Reload();
     router.replace("/");
@@ -159,17 +171,38 @@ export function MemberProvider({ children }) {
       });
   }, []);
 
+  // GET /me ran again on every page change (and every ?profile= change), and each run also read /me/profile: moving
+  // around the member area sent both again and again (Kunal, 7 Dec 2026). Now a page change within LOAD_FRESH_MS of the
+  // last read only checks the access rules again with the member already loaded; Reload() always reads again.
+  const lastLoad = React.useRef({ at: 0, reload: 0, resp: null });
   useEffect(() => {
+    const last = lastLoad.current;
+    if (last.resp && last.reload === reload && Date.now() - last.at < LOAD_FRESH_MS) {
+      const user = new ValidUser(last.resp, router);
+      user.allowAccess(pathname).then((stay) => { if (stay) setReady(true); }).catch(() => {});
+      return;
+    }
     setIsLoading(true);
     loadUserInfo()
       .then(async (resp) => {
         let user = new ValidUser(resp, router);
 
         const stay = await user.allowAccess(pathname);
+        setNetworkDown(false);
+        lastLoad.current = { at: Date.now(), reload, resp };
         updateMe(resp);
         if (stay) setReady(true);
       })
       .catch((err) => {
+        if (err?.network) {
+          // No answer from the API (offline, network changed): that is not "signed out". A member already loaded
+          // stays on screen; on a first load the member area shows "connection lost, try again" instead of an
+          // endless loading screen (member/layout.jsx).
+          setNetworkDown(true);
+          setReady(true);
+          return;
+        }
+        setNetworkDown(false);
         setMe(null);
         setReady(true); // not signed in: the page shows as before and handles it itself
       })
@@ -181,6 +214,8 @@ export function MemberProvider({ children }) {
     if (isLoading) return () => {};
 
     api.get(`/api/v1/me/profile`).then((resp) => {
+      // a failed read (no answer, an error) keeps what is on screen; it never turns a signed-out visitor into a member
+      if (!me || !resp || resp.status === "error" || !resp.data) return;
       update({
         ...me,
         ...resp.data,
@@ -194,20 +229,26 @@ export function MemberProvider({ children }) {
         item?.name?.trim().toLowerCase() === me?.category?.trim().toLowerCase(),
     )?.qualityScoreScale ?? 0;
 
-  const member = me
-    ? {
-        ...me,
-        qualityScoreTotal,
-      }
-    : null;
+  // Memoized (Dec 2026 performance audit): this provider renders again on every page change (usePathname), and a new
+  // member object each time made every screen that reads useMember() (header, menu, the page) draw again for nothing.
+  const member = React.useMemo(() => (me ? { ...me, qualityScoreTotal } : null), [me, qualityScoreTotal]);
+  // for the member area's "connection lost" screen: down when /me got no answer and no member is loaded yet
+  const networkIsDown = networkDown && !member;
+  const network = React.useMemo(() => ({ down: networkIsDown, retry: Reload }), [networkIsDown, Reload]);
 
   const waiting = hydrated && !ready && typeof pathname === "string" && pathname.startsWith("/member");
   return (
-    <MemberContext.Provider value={member}>
-      {waiting ? <LoadingOverlay /> : children}
-    </MemberContext.Provider>
+    <NetworkContext.Provider value={network}>
+      <MemberContext.Provider value={member}>
+        {waiting ? <LoadingOverlay /> : children}
+      </MemberContext.Provider>
+    </NetworkContext.Provider>
   );
 }
+
+// Read by member/layout.jsx (useMember() stays the member object or null, as every screen expects).
+const NetworkContext = createContext({ down: false, retry: () => {} });
+export const useMemberNetwork = () => useContext(NetworkContext);
 
 export function useMember() {
   return useContext(MemberContext);

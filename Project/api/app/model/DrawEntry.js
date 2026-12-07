@@ -11,5 +11,5 @@ export default mongooseModel(
         tickets: { type: Number, required: true, min: 1 },
         points: { type: Number, required: true, min: 1 },
     },
-    [[{ draw: 1, user: 1, origin: 1 }, { unique: true }]]
+    [[{ draw: 1, user: 1, origin: 1 }, { unique: true }], [{ user: 1, origin: 1 }]]
 );

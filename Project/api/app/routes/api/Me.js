@@ -24,6 +24,8 @@ import { SELF_EDITABLE, pick, omit, requireAdmin } from "../../utils/access.js";
 // (member/aboutYou.js; the list is set per brand from the MADP console). The member screen shows the same lock; this
 // is the rule on the server, so a direct survey link or an API call cannot open a survey or a locked profile early.
 import * as AboutYou from "../../member/aboutYou.js";
+// a profile photo is at most 200 KB (checked against the stored file)
+import { guardProfilePhoto } from "../../member/profilePhoto.js";
 
 Date.prototype.resetTime = function (type = "start") {
     if (type === "end") {
@@ -40,7 +42,7 @@ import { Redemption, User, AdminSession } from "../../model/index.js";
 import mongoose from "mongoose";
 import { termsFor } from "../../member/terms.js";
 import { markHidden } from "../../member/profileHidden.js";
-import { settleProfiles, settleCompletion, DEFAULT_PROFILE_POINTS } from "../../member/profileCredit.js";
+import { settleProfiles, settleCompletion, explainProfiles, DEFAULT_PROFILE_POINTS } from "../../member/profileCredit.js";
 import { withRequest } from "../../utils/requestContext.js";
 import * as Sessions from "../../utils/memberSession.js";
 import * as Marketing from "../../engagement/marketing.js";
@@ -115,6 +117,7 @@ router
             // The Quality Score is no longer sent by the browser: completed profiles and surveys raise it on the server,
             // once each (member/profileCredit.js, POST /me/quality/settle). A qualityScore in the body is ignored.
             if (!Object.keys(body).length) throw new Error("Nothing to update.");
+            await guardProfilePhoto(body);
             // the consent kit's "marketing" id is the marketing e-mail opt-in: keep User.marketingOptIn in step
             let termsBefore = null;
             if (Array.isArray(body.terms)) {
@@ -178,6 +181,11 @@ router
     .get("/about-you", expressRoute(
         async req => ({ message: "", data: AboutYou.publicView(await AboutYou.aboutYouState(req)) }),
         profileController
+    ))
+    // Issue #172: per profile, how complete the server counts it, what it still waits for and whether it was paid
+    .get("/profile-status", expressRoute(
+        async req => ({ message: "", data: await explainProfiles(req) }),
+        userController
     ))
     .get("/points",
         expressRoute(

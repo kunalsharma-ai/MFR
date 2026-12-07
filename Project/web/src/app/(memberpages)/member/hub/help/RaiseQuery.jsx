@@ -2,6 +2,7 @@
 // "Still need help?": raise a query (a support ticket) and follow the member's own tickets.
 // Uses the existing support API: PUT /api/v1/support creates the ticket and e-mails the member and the support team;
 // replies are read on the existing ticket page (/member/support/open?ticket=…).
+// While MADP's automated help desk is switched on (GET /api/v1/helpdesk/status), HelpDesk.jsx takes this place instead.
 import React from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +12,7 @@ import { play } from "../sound";
 import { t } from "../strings";
 import { relDay } from "../data";
 import { useMyQueries } from "./data";
+import HelpDeskRaise, { useHelpdesk } from "./HelpDesk.jsx";
 
 const MAX_IMG = 5 * 1024 * 1024;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -52,7 +54,14 @@ function MyQueries() {
   );
 }
 
-export default function RaiseQuery({ topics, askTopic, onAskTopicUsed, type }) {
+export default function RaiseQuery(props) {
+  const desk = useHelpdesk();
+  if (desk === null) return <section className="hp-raise" id="raise" aria-busy="true" aria-label={t("c.loading")} />;
+  return desk ? <HelpDeskRaise askTopic={props.askTopic} onAskTopicUsed={props.onAskTopicUsed} type={props.type} /> : <PanelRaiseQuery {...props} />;
+}
+
+// The panel's own support tickets (unchanged; used while the help desk is off).
+function PanelRaiseQuery({ topics, askTopic, onAskTopicUsed, type }) {
   const qc = useQueryClient();
   const [topic, setTopic] = React.useState("");
   const [subject, setSubject] = React.useState("");

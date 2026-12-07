@@ -52,7 +52,9 @@ export default mongooseModel(
             }
         ],
         // changed-since feed for MADP (routes/api/Changes.js, issue #128)
-        [{ origin: 1, updatedAt: 1, _id: 1 }]
+        [{ origin: 1, updatedAt: 1, _id: 1 }],
+        // DB CPU (4 Dec 2026): read by member on every dashboard, points and history request; without it each read scanned the collection
+        [{ user: 1, origin: 1, status: 1 }]
     ],
     {
         methods: {

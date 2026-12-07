@@ -1,7 +1,10 @@
 "use client";
 import React from "react";
 import { Page, getCurrency } from "@/util";
-import { Form } from "@/components";
+// one field straight from its file: the "@/components" barrel put the data table, date picker and the rest into
+// every page that uses this field (Dec 2026 performance audit)
+import FormSelect from "@/components/Form/Select";
+const Form = { Select: FormSelect };
 import TextElement from "./Text";
 
 import { Grid } from "@mui/material";

@@ -1,5 +1,10 @@
 import mongoose from "mongoose";
 import { mongooseModel } from "../utils/index.js";
+import { bump } from "../utils/cacheEpoch.js";
+
+// any change to options: the "which questions have options" cache (member/optionPresence.js) is read again
+const changed = function () { bump("Option"); };
+const WRITES = ["save", "insertMany", "updateOne", "updateMany", "deleteOne", "deleteMany", "findOneAndUpdate", "findOneAndDelete", "findOneAndReplace", "replaceOne", "bulkWrite"];
 
 export default mongooseModel(
     "Option",
@@ -44,6 +49,9 @@ export default mongooseModel(
             {
                 unique: 1
             }
-        ]
-    ]
+        ],
+        // "does this question have a live option" (member/optionPresence.js) and the option lists by question
+        [{ question: 1, origin: 1 }]
+    ],
+    { post: Object.fromEntries(WRITES.map((w) => [w, changed])) }
 )

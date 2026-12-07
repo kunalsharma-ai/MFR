@@ -31,6 +31,8 @@ import * as token from "./token.js";
 import * as aboutYou from "./aboutyou.js";
 import * as trash from "./trash.js";
 import * as ads from "../ads/ads.js";
+import * as support from "./support.js";
+import * as supportLink from "./supportLink.js";
 
 const router = express.Router();
 // Keep the exact bytes: the signature covers them. Bank imports can be several MB.
@@ -123,7 +125,10 @@ router.get("/points/holds", handle((req) => points.listHolds(req.adminOrigin, re
 router.post("/points/holds", handle((req) => points.createHold(req.adminOrigin, req.body || {})));
 router.post("/points/holds/:id/release", handle((req) => points.releaseHold(req.adminOrigin, req.params.id)));
 // Quality (module 9) and referral fraud (module 10)
-router.get("/quality/tiers", handle(() => quality.tierList()));
+router.get("/quality/tiers", handle((req) => quality.tierList(req.adminOrigin)));
+// Quality score settings set from MADP's Quality thresholds screen (admin.quality_settings, contract 1.7.0)
+router.get("/quality/settings", handle((req) => quality.settings(req.adminOrigin)));
+router.put("/quality/settings", handle((req) => quality.updateSettings(req.adminOrigin, req.body || {}, req.adminActor)));
 router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));
 router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrigin, req.params.id)));
 router.post("/members/:id/quality", handle((req) => quality.changeScore(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
@@ -219,6 +224,15 @@ router.post("/data-requests/:id/decision", handle((req) => dataRequests.decide(r
 // Reports (step 5): aggregate counts per brand, no personal data
 router.get("/reports", handle(() => ({ reports: reports.NAMES })));
 router.get("/reports/:name", handle((req) => reports.run(req.adminOrigin, req.params.name, req.query)));
+
+// Automated support tickets (admin.support.status, admin.support.actions, contract 1.6.0): the member snapshot MADP's
+// rules read, and one approved fix at a time with an idempotency key.
+router.get("/support/members/:id/snapshot", handle((req) => support.snapshot(req.adminOrigin, req.params.id, req.query)));
+router.post("/support/actions", handle((req) => support.action(req.adminOrigin, req.body || {}, req.adminActor)));
+// Where the member help desk sends tickets (admin.support.link, contract 1.8.0): set by MADP over this same token, so
+// the server needs no MADP_SUPPORT_* environment values.
+router.get("/support/link", handle((req) => supportLink.get(req.adminOrigin)));
+router.put("/support/link", handle((req) => supportLink.put(req.adminOrigin, req.body || {}, req.adminActor)));
 
 // The token MADP calls with: its lifetime, and renewing it (admin.token, utils/appToken.js)
 router.get("/token", handle((req) => token.info(req)));

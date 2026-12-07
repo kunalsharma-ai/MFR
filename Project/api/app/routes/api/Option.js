@@ -46,7 +46,11 @@ router
         async req => {
             // Read all entries
             let message = "";
-            let data = await optionController.list({ question: qName(req.params.parent) })
+            // ?free=1: only the options that do not depend on the parent's answer. The member profile pages read a
+            // follow-up question before its parent is answered and used to download the whole list (every city) to
+            // keep those few; now the server filters (Dec 2026 performance audit).
+            const free = req.query?.free === "1";
+            let data = await optionController.readOptions({ question: qName(req.params.parent) }, { free })
             return { message, data };
         },
         optionController
@@ -55,7 +59,7 @@ router
         async req => {
             // Read all entries matching filter
             let message = "";
-            let data = await optionController.list({ question: qName(req.params.parent), ...req.body })
+            let data = await optionController.readOptions({ question: qName(req.params.parent), ...req.body })
             // Issue #157: a follow-up question showed nothing when no option names the parent's answer exactly. Two
             // things the question bank holds made that happen although the question has options:
             //   - the parent value is saved with other capitals or spaces than the answer ("Van" / "van ")
@@ -64,7 +68,7 @@ router
             // Those options are now found too. An answer the bank has no follow-up options for still gets none.
             const asked = [].concat(req.body?.parentValue ?? []).filter((v) => typeof v === "string" || typeof v === "number");
             if (!data.length && asked.length && Object.keys(req.body || {}).every((k) => k === "parentValue")) {
-                const all = Mutate(await optionController.list({ question: qName(req.params.parent) }));
+                const all = await optionController.readOptions({ question: qName(req.params.parent) });
                 data = matchParent(all, asked);
             }
             return { message, data };

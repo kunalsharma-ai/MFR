@@ -1,6 +1,6 @@
 "use client";
 // The member hub frame (v3, Nov 2026 premium redesign).
-//   Header: logo + panel badge, three live status gauges (profile %, Quality Points /10, points + level), language
+//   Header: logo + panel badge, three live status gauges (profile %, quality score as a whole number, points + level), language
 //           selector (globe, flag, language name, full list), notification bell with an animated unread dot, help,
 //           "more" menu (appearance, palette, sound, all sections) and the account menu.
 //   Navigation (v4, Kunal round 3): a fixed left menu that never moves while the page scrolls; only the main content
@@ -391,21 +391,21 @@ function StatusCluster({ hub }) {
   const lvPulse = useRise(level?.n ?? null, "levelup");
   return (
     <div className="hs" role="group" aria-label={t("hdr.status")}>
-      <Tip text={completion ? (completion.pct >= 100 ? t("hdr.profileDone") : t("hdr.profileTip", { n: completion.remaining.length })) : t("c.loading")}>
+      <Tip text={completion ? (completion.pct >= 100 ? t("hdr.profileDone") : t("hdr.profileTip", { n: completion.remaining.length })) : hub.profiles?.isError ? t("c.loadFailed") : t("c.loading")}>
         <Link href="/member/profiles" className={`hs-item hs-profile ${pPulse ? "is-pulse" : ""}`} aria-label={`${t("hdr.profile")} ${completion?.pct ?? 0}%`}>
           <MiniRing pct={completion?.pct}><Icon name="profile" size={13} /></MiniRing>
-          <span className="hs-tx"><small>{t("hdr.profile")}</small><b>{completion ? <><Counter value={completion.pct} />%</> : "…"}</b></span>
+          <span className="hs-tx"><small>{t("hdr.profile")}</small><b>{completion ? <><Counter value={completion.pct} />%</> : hub.profiles?.isError ? "–" : "…"}</b></span>
         </Link>
       </Tip>
       {quality ? (
         <Tip text={t("hdr.qualityTip", { raw: fmt(quality.raw), scale: fmt(quality.scale), tier: quality.tier?.label || t(`qs.${quality.band}`) })}>
-          <Link href="/member/quality" className={`hs-item hs-quality b-${quality.band} ${qPulse ? "is-pulse" : ""}`} aria-label={`${t("hdr.quality")} ${quality.ten} / 10`}>
+          <Link href="/member/quality" className={`hs-item hs-quality b-${quality.band} ${qPulse ? "is-pulse" : ""}`} aria-label={`${t("hdr.quality")} ${quality.raw}`}>
             <MiniRing pct={quality.pct}><Icon name="quality" size={13} /></MiniRing>
-            <span className="hs-tx"><small>{t("hdr.quality")}</small><b><Counter value={quality.ten} format={(n) => n.toFixed(1)} /><em>/10</em></b></span>
+            <span className="hs-tx"><small>{t("hdr.quality")}</small><b><Counter value={quality.raw} /></b></span>
           </Link>
         </Tip>
       ) : null}
-      <Tip text={pts ? t("hdr.pointsTip", { n: fmt(level.left ?? 0), lv: (level.n || 1) + 1 }) : t("c.loading")}>
+      <Tip text={pts ? t("hdr.pointsTip", { n: fmt(level.left ?? 0), lv: (level.n || 1) + 1 }) : hub.pointsError ? t("c.loadFailed") : t("c.loading")}>
         <button type="button" id="rw-pts" className={`hs-item hs-points ${ptPulse ? "is-pulse" : ""} ${lvPulse ? "is-level" : ""}`}
           onClick={() => {
             const machine = document.getElementById("rewards");
@@ -414,7 +414,7 @@ function StatusCluster({ hub }) {
           }}
           aria-label={`${fmt(pts?.total || 0)} ${t("c.points")}, ${t("lv.level", { n: level.n })}`}>
           <span className="hs-coin" aria-hidden="true"><Icon name="coin" size={16} /></span>
-          <span className="hs-tx"><small>{type === "teen" ? t("hdr.xp") : t("hdr.points")}</small><b>{pts ? <Counter value={pts.total} /> : "…"}</b></span>
+          <span className="hs-tx"><small>{type === "teen" ? t("hdr.xp") : t("hdr.points")}</small><b>{pts ? <Counter value={pts.total} /> : hub.pointsError ? "–" : "…"}</b></span>
           <span className="hs-lv" aria-hidden="true">L{level.n}</span>
           {ptPulse ? <span className="hs-float" aria-hidden="true">+</span> : null}
         </button>

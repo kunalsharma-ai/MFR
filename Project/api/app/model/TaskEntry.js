@@ -12,5 +12,6 @@ export default mongooseModel(
         text: { type: String, trim: true, maxlength: 500 },
         status: { type: String, enum: ["submitted", "approved", "rejected"], default: "approved" },
     },
-    [[{ task: 1, user: 1, origin: 1 }, { unique: true }], [{ task: 1, choice: 1 }]]
+    [[{ task: 1, user: 1, origin: 1 }, { unique: true }], [{ task: 1, choice: 1 }],
+        [{ user: 1, origin: 1, createdAt: -1 }]]
 );

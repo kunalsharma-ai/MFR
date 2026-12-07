@@ -10,7 +10,10 @@ import {
   Grid,
 } from "@mui/material";
 import { useMember } from "@/Context";
-import { Form } from "@/components";
+// one field straight from its file: the "@/components" barrel put the data table, date picker and the rest into
+// every page that uses this field (Dec 2026 performance audit)
+import FormPhone from "@/components/Form/Phone";
+const Form = { Phone: FormPhone };
 export default function CheckboxElement({ question, form, options, disabled }) {
   const isQuestionDisabled = disabled || !(question.isEditable ?? true);
   const errors = form?.formState?.errors;

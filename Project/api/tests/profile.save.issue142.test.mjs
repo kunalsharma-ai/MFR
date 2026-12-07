@@ -24,7 +24,9 @@ async function seed(primary) {
     await Profile.create({ name: "Educational", slug: "educational", category: "b2c", isPrimary: primary || undefined, sortOrder: 2, points: 50, origin: H.ORIGIN,
         pages: [["School", "education", "ed_degree", "ed_institution"], ["Plans", "ed_upgrade_plan"]] });
     await Profile.create({ name: "Home & pets", slug: "home-pet", category: "b2c", sortOrder: 3, points: 50, origin: H.ORIGIN, pages: [["Home", "household_pets", "pet_type"]] });
-    void Option;
+    // the option questions have options, as in the bank (#160: one without options is not asked, so it does not count)
+    for (const [question, value] of [["education", "Less than high school"], ["ed_degree", "ba"], ["ed_upgrade_plan", "Associates Degree Program"], ["household_size", "3"], ["household_pets", "dog"], ["pet_type", "indoor"]])
+        if (!(await Option.exists({ question, value, origin: H.ORIGIN }))) await Option.create({ question, value, label: value, origin: H.ORIGIN });
 }
 
 async function statusOf(token) {

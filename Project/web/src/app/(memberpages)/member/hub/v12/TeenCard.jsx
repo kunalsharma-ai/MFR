@@ -50,7 +50,7 @@ export default function TeenCard12(v) {
             {v.locked ? (
               <span className="c10-lock">
                 <i className="c10-chain a" /><i className="c10-chain b" />
-                <span className="c10-pad"><img src={E("lock")} alt="" width="54" height="54" /></span>
+                <span className="c10-pad"><img src={E("lock")} alt="" width="54" height="54" loading="lazy" decoding="async" /></span>
               </span>
             ) : null}
           </span>

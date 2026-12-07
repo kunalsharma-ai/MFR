@@ -5,7 +5,7 @@
 //   bumpRewards()      - call it after a profile was saved (profile page)
 //   useRewardsTick()   - add the returned number to the dependencies of the effect that loads /api/v1/me/points
 import { useSyncExternalStore } from "react";
-import { api } from "@/util";
+import { api, forgetReads } from "@/util";
 
 let tick = 0;
 const listeners = new Set();
@@ -28,6 +28,7 @@ export function bumpRewards() {
   }
   warned = false;
   bumps.push(now);
+  forgetReads(); // something was earned: the next reads go to the server, not to a kept answer
   tick += 1;
   listeners.forEach((fn) => fn());
 }
