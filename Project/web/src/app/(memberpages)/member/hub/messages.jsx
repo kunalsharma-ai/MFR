@@ -21,7 +21,12 @@ import "./chat/chat.css";
 const ticketState = (s) => (["resolved", "closed"].includes(s) ? "done" : s === "pending" ? "pending" : "progress");
 const SEG = { consumer: "c", professional: "p", teen: "t" };
 // a segment line when there is one, else the shared line
-const ts = (key, type, vars) => { const k = `${key}.${SEG[type]}`; const v = t(k, vars); return v === k ? t(key, vars) : v; };
+const ts = (key, type, vars) => {
+  // "a.b.d" has its segment line at "a.b.d.t"; "a.b" at "a.b.t"
+  const k = `${key}.${SEG[type]}`;
+  const v = t(k, vars);
+  return v === k ? t(key, vars) : v;
+};
 const TOPIC_ICON = { surveys: "surveys", points: "coin", rewards: "gift", profile: "profile", account: "user", other: "sparkles" };
 const hhmm = (d) => (d ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
 const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString();
@@ -180,7 +185,7 @@ function ChatWindow({ chat, type, member }) {
   };
   const pick = (k) => {
     setTopic(k);
-    setText(t(`cx.topicStart.${k}`));
+    setText(ts(`cx.topicStart.${k}`, type));
     setTimeout(() => { const el = input.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 30);
   };
   const first = member?.firstname || member?.name?.first || "";
@@ -209,7 +214,7 @@ function ChatWindow({ chat, type, member }) {
               {["surveys", "points", "rewards", "profile", "account", "other"].map((k, i) => (
                 <button key={k} type="button" className={`cx-topic k-${k} ${topic === k ? "on" : ""}`} style={{ "--i": i }} onClick={() => pick(k)}>
                   <span className="cx-topic-ic"><Icon name={TOPIC_ICON[k]} size={18} /></span>
-                  <span><b>{t(`cx.topic.${k}`)}</b><small>{t(`cx.topic.${k}.d`)}</small></span>
+                  <span><b>{ts(`cx.topic.${k}`, type)}</b><small>{ts(`cx.topic.${k}.d`, type)}</small></span>
                 </button>
               ))}
             </div>
