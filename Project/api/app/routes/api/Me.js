@@ -46,6 +46,7 @@ import { settleProfiles, settleCompletion, explainProfiles, DEFAULT_PROFILE_POIN
 import { withRequest } from "../../utils/requestContext.js";
 import * as Sessions from "../../utils/memberSession.js";
 import * as Marketing from "../../engagement/marketing.js";
+import { changeName, changeLocation } from "../../member/accountEdit.js";
 async function redeemedPoints(user, origin) {
     const r = await Redemption.aggregate([
         { $match: { user: new mongoose.Types.ObjectId(String(user)), origin, status: { $in: ["requested", "guardian_pending", "approved", "fulfilled"] } } },
@@ -77,6 +78,7 @@ router
             // Set only while an admin is signed in as this member, so the member site can show the banner.
             data.adminSession = req.adminSession ? { expiresAt: req.adminSession.expiresAt } : null;
             data.firstname = data.name.first;
+            data.middlename = data.name.middle || ""; // issue #196
             data.lastname = data.name.last;
             return { message, data };
         },
@@ -91,6 +93,7 @@ router
             data.whatsapp = data.phone;
             let temp = Mutate(await answerController.getAnswers({ user: req.user._id, question: { $in: [...req.body.questions] } }))
             temp.firstname = data.name.first;
+            temp.middlename = data.name.middle || ""; // issue #196
             temp.lastname = data.name.last;
             return { message, data: { ...data, ...temp } };
         },
@@ -233,6 +236,9 @@ router
                 responseController.request = req;
                 data = Mutate(await responseController.surveySummary());
                 if (data.length === 1) data = data[0]
+                // Issue #197: a member with no survey responses got [] (no counts at all), shown as null.
+                // Send zeros instead so every count has a value.
+                else if (!data.length) data = { _id: req.user?._id, total: 0, available: 0, complete: 0, disqualified: 0, abdoned: 0, internal: 0, external: 0, points: 0, totalRewards: 0 };
                 return { message, data }
             },
             responseController
@@ -438,6 +444,23 @@ router
         },
         userController
     ))
+// My Account: the member changes their own name once (issue #199) and their location (issue #200)
+router
+    .patch("/name", expressRoute(
+        async req => {
+            if (!req.user || !req.user._id) throw new Error("Invalid request");
+            const data = await changeName(req.user._id, req.origin, req.body || {});
+            return { message: "Your name has been updated.", data: { ...data, firstname: data.name.first, middlename: data.name.middle || "", lastname: data.name.last } };
+        },
+        userController
+    ))
+    .patch("/location", expressRoute(
+        async req => {
+            if (!req.user || !req.user._id) throw new Error("Invalid request");
+            return { message: "Your location has been updated.", data: await changeLocation(req.user._id, req.origin, req.body || {}) };
+        },
+        userController
+    ))
 router
     .route("/profile")
     // Issue #131: the member's account with every saved profile answer (question name -> answer) in one object.
@@ -450,6 +473,7 @@ router
             const answers = Mutate(await answerController.getAnswers({ user: req.user._id }));
             const data = { ...answers, ...user, ...req.user, navbar: navbarFor(user.role) };
             data.firstname = data.name?.first;
+            data.middlename = data.name?.middle || ""; // issue #196
             data.lastname = data.name?.last;
             return { message: "", data };
         },

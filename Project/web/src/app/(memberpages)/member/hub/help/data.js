@@ -37,7 +37,7 @@ export function useHelpFeatures() {
         qualityTiers: Boolean(ok(ql) && ql.data),
         referralsLive: Boolean(ok(rf) && rf.data),
         referralTiersOn: Boolean(ok(rf) && rf.data?.tiersOn),
-        leaderboard: Boolean(ok(rf) && rf.data?.leaderboard),
+        leaderboard: false, // issue #202: leaderboard removed from Referrals
         teenProgress: Boolean(ok(tp) && tp.data),
         teenTasks: Boolean(ok(tt) && tt.data),
         proExpertise: Boolean(ok(px) && px.data),

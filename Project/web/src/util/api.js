@@ -1,3 +1,4 @@
+import { teenNames } from "./teenWord.js";
 // Issue (3 Dec 2026, live: net::ERR_NETWORK_CHANGED / Failed to fetch): a call that got no answer
 export function networkFailure(error) {
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
@@ -91,7 +92,7 @@ export class API {
         return errorData;
       }
       try {
-        return await response.json();
+        return teenNames(endpoint, await response.json()); // issue #192: "Teen", never "Minor", in profile/survey names
       } catch {
         // a 200 that is not JSON (a proxy page while the API restarts): same shape as any other failed call
         const bad = { status: "error", code: "bad_response", message: "The server sent an answer we could not read. Please try again.", data: null };

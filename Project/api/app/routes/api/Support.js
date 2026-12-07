@@ -222,6 +222,8 @@ router
             let ticket = await ticketFor(req)
             // a member can add a reply but not change the ticket's status
             const body = req.isAdmin ? req.body : { message: req.body?.message, attachments: req.body?.attachments, status: ticket.status };
+            // issue #201: the member's ticket page shows who wrote each reply (you or the support team)
+            body.author = req.isAdmin ? (body.author?.kind ? body.author : { kind: "agent", name: "Support team" }) : { kind: "member" };
             let [message, data] = [
                 "",
                 await supportController.reply(ticket, body)

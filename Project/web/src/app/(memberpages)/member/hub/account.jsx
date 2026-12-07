@@ -17,6 +17,7 @@ import { useEngage } from "./engage/data";
 import { play } from "./sound";
 import { locale } from "./prefs";
 import PaymentMethods from "./payment.jsx";
+import { LocationEditor, NameEditor } from "./account-edit.jsx";
 
 import PhotoCropper from "./photo-cropper.jsx";
 import { PHOTO_MAX_BYTES, SOURCE_MAX_BYTES } from "./photo";
@@ -170,6 +171,7 @@ export function AccountPage() {
   const hub = useHub();
   const { member, type, completion: c, quality, level, pts } = hub;
   const acct = useEngage("account", "/account/summary");
+  const [editLoc, setEditLoc] = React.useState(false); // issue #200
   const since = member?.createdAt ? new Date(member.createdAt) : null;
   const verified = member?.isVerified?.email === "verified";
   const addr = Array.isArray(member?.address) ? member.address[0] || {} : {};
@@ -194,7 +196,10 @@ export function AccountPage() {
         <AvatarStudio member={member} />
         <div className="ma-id-copy">
           <nav className="hx-crumbs" aria-label={t("c.breadcrumb")}><ol><li><Link href="/member/dashboard">{t("nav.dashboard")}</Link></li><li><span aria-current="page">{t("nav.account")}</span></li></ol></nav>
-          <h1 className="ma-name" id="ma-name">{member?.fullname || member?.firstname}</h1>
+          <div className="ma-name-row">
+            <h1 className="ma-name" id="ma-name">{member?.fullname || member?.firstname}</h1>
+            <NameEditor member={member} teen={type === "teen"} />
+          </div>
           <p className="ma-badges">
             <span className={`hh-type t-${type}`}>{t(`type.${type}Member`)}</span>
             <span className={`ma-chip ${verified ? "ok" : "warn"}`}><Icon name={verified ? "check" : "mail"} size={14} /> {verified ? t("ma.verified") : t("ma.unverified")}</span>
@@ -250,12 +255,17 @@ export function AccountPage() {
 
         <Reveal className="ma-location">
           <section aria-labelledby="ml-title">
-            <h2 className="k-title" id="ml-title"><Icon name="pin" size={18} /> {t("ma.location")}</h2>
-            <ol className="ma-geo">
-              {[[t("ma.country"), countryName], [t("ma.state"), titleCase(addr.state)], [t("ma.city"), titleCase(addr.city)], [t("ma.zip"), String(addr.zipcode || "").toUpperCase()]].map(([l, v], i) => (
-                <li key={l} style={{ "--i": i }}><small>{l}</small><b className={v ? "" : "muted"}>{v || t("c.notSet")}</b></li>
-              ))}
-            </ol>
+            <div className="ma-sec-head">
+              <h2 className="k-title" id="ml-title"><Icon name="pin" size={18} /> {t("ma.location")}</h2>
+              {!editLoc ? <button type="button" className="h-btn h-btn-soft ma-sec-edit" onClick={() => setEditLoc(true)}><Icon name="sliders" size={16} /> {t("c.edit")}</button> : null}
+            </div>
+            {editLoc ? <LocationEditor addr={addr} member={member} onDone={() => setEditLoc(false)} /> : (
+              <ol className="ma-geo">
+                {[[t("ma.country"), countryName], [t("ma.state"), titleCase(addr.state)], [t("ma.city"), titleCase(addr.city)], [t("ma.zip"), String(addr.zipcode || "").toUpperCase()]].map(([l, v], i) => (
+                  <li key={l} style={{ "--i": i }}><small>{l}</small><b className={v ? "" : "muted"}>{v || t("c.notSet")}</b></li>
+                ))}
+              </ol>
+            )}
           </section>
         </Reveal>
 

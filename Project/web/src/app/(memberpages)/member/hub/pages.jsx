@@ -167,7 +167,7 @@ function derivedFactors(hub) {
   const p = hub.profiles.data;
   const verified = hub.member?.isVerified?.email === "verified";
   return [
-    { key: "finish", pct: s && s.started ? Math.round((s.complete / s.started) * 100) : 0, v: s && s.started ? `${Math.round((s.complete / s.started) * 100)}%` : "–", good: !s || !s.started || s.dropout <= s.complete / 4 },
+    { key: "finish", pct: s && s.started ? Math.round((s.complete / s.started) * 100) : 0, v: s && s.started ? `${Math.round((s.complete / s.started) * 100)}%` : "0%", good: !s || !s.started || s.dropout <= s.complete / 4 },
     { key: "profiles", pct: p && p.list.length ? Math.round((p.done / p.list.length) * 100) : 0, v: p ? `${p.done}/${p.list.length}` : "–", good: Boolean(p && p.coreDone === p.core.length) },
     { key: "verified", pct: verified ? 100 : 0, v: verified ? t("c.yes") : t("c.no"), good: verified },
   ];
@@ -177,8 +177,9 @@ function factorsOf(hub) {
   if (!Array.isArray(f) || !f.length) return derivedFactors(hub);
   return f.map((x) => {
     if (x.key === "verified") return { key: x.key, pct: x.value ? 100 : 0, v: x.value ? t("c.yes") : t("c.no"), good: Boolean(x.good) };
-    if (x.of != null) return { key: x.key, pct: x.of ? Math.round((x.value / x.of) * 100) : 0, v: `${x.value}/${x.of}`, good: Boolean(x.good) };
-    return { key: x.key, pct: Math.max(0, Math.min(100, Number(x.value) || 0)), v: `${x.value}${x.unit || ""}`, good: Boolean(x.good) };
+    const value = x.value ?? 0; // issue #197: a missing count shows as 0, never "null"
+    if (x.of != null) return { key: x.key, pct: x.of ? Math.round((value / x.of) * 100) : 0, v: `${value}/${x.of}`, good: Boolean(x.good) };
+    return { key: x.key, pct: Math.max(0, Math.min(100, Number(value) || 0)), v: `${value}${x.unit || ""}`, good: Boolean(x.good) };
   });
 }
 

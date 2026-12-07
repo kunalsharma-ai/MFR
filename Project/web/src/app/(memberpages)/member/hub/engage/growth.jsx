@@ -8,7 +8,7 @@ import Icon from "../icons.jsx";
 import { t } from "../strings";
 import { LoadingBlock, ErrorState, EmptyState, Reveal } from "../ui.jsx";
 import { fmt, relDay } from "../data";
-import { useEngage, useEngageMutation, usePreferences, useSavePreferences } from "./data";
+import { useEngage, useEngageMutation } from "./data";
 import { play } from "../sound";
 import "./engage.css";
 
@@ -249,34 +249,6 @@ export function ShareButtons({ link, name }) {
   );
 }
 
-function Leaderboard() {
-  const lb = useEngage("leaderboard", "/referrals/leaderboard");
-  const prefs = usePreferences();
-  const save = useSavePreferences();
-  if (lb.isLoading) return <LoadingBlock lines={3} h={120} />;
-  if (lb.isError || !lb.data) return null;
-  const d = lb.data;
-  const toggle = () => save.mutate({ leaderboard: { optIn: !d.optedIn } });
-  return (
-    <section className="eg-card eg-lb" aria-labelledby="lb-title">
-      <h2 className="h-h3" id="lb-title"><Icon name="chart" size={20} /> {t("lb.title", { m: new Date(`${d.month}-15`).toLocaleDateString(undefined, { month: "long" }) })}</h2>
-      <p className="h-sub">{t("lb.sub")}</p>
-      {d.top.length ? (
-        <ol className="eg-lb-list">
-          {d.top.map((r, i) => (
-            <li key={i} className={r.me ? "is-me" : ""}><span className="eg-lb-rank">{r.rank}</span><b>{r.name}{r.me ? ` (${t("rf.you")})` : ""}</b><span>{t("lb.count", { n: r.count })}</span></li>
-          ))}
-        </ol>
-      ) : <p className="h-sub">{t("lb.empty")}</p>}
-      {d.me && !d.top.some((r) => r.me) ? <p className="eg-goal-meta">{d.me.rank ? t("lb.mine", { r: d.me.rank, n: d.me.count }) : t("lb.notYet")}</p> : null}
-      <label className="eg-check">
-        <input type="checkbox" checked={d.optedIn} disabled={save.isPending || prefs.isLoading} onChange={toggle} />
-        <span>{t("lb.optIn")}</span>
-      </label>
-    </section>
-  );
-}
-
 export function ReferralExtras() {
   const r = useReferralData();
   if (r.isLoading) return <LoadingBlock lines={2} h={120} />;
@@ -285,7 +257,7 @@ export function ReferralExtras() {
   return (
     <div className="eg-rgrid">
       <Reveal><Tiers d={d} /></Reveal>
-      {d.leaderboard ? <Reveal delay={60}><Leaderboard /></Reveal> : null}
+      {/* Issue #202: the monthly leaderboard section was removed from Referrals. */}
     </div>
   );
 }

@@ -93,6 +93,7 @@ test("a member reads and replies to their own ticket but can't change its status
     assert.equal((await db.collection("SupportTicket").findOne({ ticketNo: "T-A1" })).status, "new");
     const conv = await call("GET", `/api/v1/support/${aT}/reply`, null, asha.token);
     assert.equal(conv.json.data.length, 1);
+    assert.equal(conv.json.data[0].author.kind, "member", "issue #201: the ticket page shows the member's own replies as theirs");
 });
 
 test("only an admin opens a ticket for someone else; admins keep full access", async () => {
@@ -105,6 +106,8 @@ test("only an admin opens a ticket for someone else; admins keep full access", a
     const reply = await call("PUT", `/api/v1/support/${bT}/reply`, { message: "<p>Done</p>", status: "closed" }, admin.token);
     assert.equal(reply.json.status, "success");
     assert.equal((await db.collection("SupportTicket").findOne({ ticketNo: "T-B1" })).status, "closed");
+    const bConv = await call("GET", `/api/v1/support/${bT}/reply`, null, admin.token);
+    assert.equal(bConv.json.data[0].author.kind, "agent", "issue #201: a reply from the team shows as the support team's");
     assert.equal((await call("DELETE", `/api/v1/support/${bT}`, null, admin.token)).json.status, "success");
 });
 
