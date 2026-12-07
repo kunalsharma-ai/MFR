@@ -363,11 +363,13 @@
 /* tiles */
 .ps .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .ps .tiles-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Issue #190: under 1280px three options in a row clipped their text; at most two per row there (phones keep one) */
+@media (max-width: 1279.98px) { .ps .tiles-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ps .tile { position: relative; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 12px 16px; text-align: start; cursor: pointer; border-radius: 16px; border: 1.5px solid var(--line); background: var(--w-surface); font-weight: 600; font-size: 16px; box-shadow: 0 1px 2px rgba(10, 27, 77, .05); transition: border-color .15s, background .15s, transform .15s var(--ease), box-shadow .15s; animation: ps-rise .3s calc(var(--i) * 35ms) var(--ease) both; }
 .ps .tile:hover { border-color: color-mix(in srgb, var(--w-a1) 60%, transparent); transform: translateY(-2px); box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--w-a1) 80%, transparent); }
 .ps .tile:active { transform: scale(.98); }
 .ps .tile-key { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; font: 700 13px var(--ff-h); color: var(--muted); background: color-mix(in srgb, var(--w-ink) 6%, transparent); }
-.ps .tile-label { flex: 1; line-height: 1.35; }
+.ps .tile-label { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .ps .tile-check { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--w-a1); color: #fff; transform: scale(0); transition: transform .3s var(--spring); }
 .ps .tile.on { border-color: var(--w-a1); background: color-mix(in srgb, var(--w-a1) 9%, var(--w-surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--w-a1) 18%, transparent); }
 .ps .tile.on .tile-key { background: var(--w-a1); color: #fff; }
