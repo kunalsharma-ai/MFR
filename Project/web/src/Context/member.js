@@ -115,6 +115,8 @@ class ValidUser {
     return true;
   }
 }
+const LOAD_FRESH_MS = 60_000; // see the GET /me effect below
+
 export function MemberProvider({ children }) {
   const [isLoading, setIsLoading] = React.useState(true);
   const [reload, setReload] = useState(1);
@@ -168,7 +170,17 @@ export function MemberProvider({ children }) {
       });
   }, []);
 
+  // GET /me ran again on every page change (and every ?profile= change), and each run also read /me/profile: moving
+  // around the member area sent both again and again (Kunal, 7 Dec 2026). Now a page change within LOAD_FRESH_MS of the
+  // last read only checks the access rules again with the member already loaded; Reload() always reads again.
+  const lastLoad = React.useRef({ at: 0, reload: 0, resp: null });
   useEffect(() => {
+    const last = lastLoad.current;
+    if (last.resp && last.reload === reload && Date.now() - last.at < LOAD_FRESH_MS) {
+      const user = new ValidUser(last.resp, router);
+      user.allowAccess(pathname).then((stay) => { if (stay) setReady(true); }).catch(() => {});
+      return;
+    }
     setIsLoading(true);
     loadUserInfo()
       .then(async (resp) => {
@@ -176,6 +188,7 @@ export function MemberProvider({ children }) {
 
         const stay = await user.allowAccess(pathname);
         setNetworkDown(false);
+        lastLoad.current = { at: Date.now(), reload, resp };
         updateMe(resp);
         if (stay) setReady(true);
       })

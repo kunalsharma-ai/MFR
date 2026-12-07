@@ -138,27 +138,76 @@ export class API {
     return await response.text();
   }
   get(endpoint, options = {}) {
-    return this.request('GET', endpoint, options);
+    return shareRead(this, 'GET', endpoint, options);
   }
 
   post(endpoint, body, options = {}) {
+    if (isReadPost(endpoint, body)) return shareRead(this, 'POST', endpoint, { ...options, body });
+    // many other POSTs here are reads too (survey lists, history filters), so a POST does not forget the kept answers;
+    // the POSTs that earn points (quality settle, a finished survey) end in bumpRewards(), which does
     return this.request('POST', endpoint, { ...options, body });
   }
 
   put(endpoint, body, options = {}) {
+    forgetReads();
     return this.request('PUT', endpoint, { ...options, body });
   }
 
   patch(endpoint, body, options = {}) {
+    forgetReads();
     return this.request('PATCH', endpoint, { ...options, body });
   }
 
   delete(endpoint, body, options = {}) {
+    forgetReads();
     return this.request('DELETE', endpoint, { ...options, body });
   }
   copy(endpoint, body = {}, options = {}) {
     return this.request('COPY', endpoint, { ...options, body });
   }
 }
+// ── one request for the same read (Kunal, 7 Dec 2026) ──────────────────────────────────────────────────────────────
+// Several parts of a member page ask for the same thing at the same moment (the header, the sidebar, the page and the
+// prize machine each read the points, the profile list or the rewards). The same read sent while one is on its way,
+// or within READ_SHARE_MS of its answer, gets that answer instead of a new request. Every caller gets its own copy, so
+// one screen changing the result never changes another's. A save (PUT, PATCH, DELETE) or bumpRewards()
+// forgets every kept answer, so a read after a save or after earning points always goes to the server.
+const READ_SHARE_MS = 2000;
+const reads = new Map(); // key -> { p: Promise, at: number | 0 while in flight }
+const copy = (v) => {
+  if (v === null || typeof v !== "object") return v;
+  try { return structuredClone(v); } catch { return JSON.parse(JSON.stringify(v)); }
+};
+const onlyKeys = (body, keys) => Boolean(body) && typeof body === "object" && !(body instanceof FormData) && Object.keys(body).every((k) => keys.includes(k));
+// POSTs that only read: the profile list, the member's own rewards, and answers to named questions
+function isReadPost(endpoint, body) {
+  const path = String(endpoint).split("?")[0].replace(/\/+$/, "");
+  if (path === "/api/v1/profile") return onlyKeys(body, ["category"]);
+  if (path === "/api/v1/rewards") return onlyKeys(body, ["user"]);
+  if (path === "/api/v1/me") return onlyKeys(body, ["questions"]) && Array.isArray(body.questions);
+  return false;
+}
+export function forgetReads() {
+  reads.clear();
+}
+function shareRead(client, method, endpoint, options) {
+  const { headers, body } = options || {};
+  if (typeof window === "undefined" || (headers && Object.keys(headers).length)) return client.request(method, endpoint, options);
+  const key = `${method} ${client.baseUrl}${endpoint} ${body ? JSON.stringify(body) : ""}`;
+  const hit = reads.get(key);
+  if (hit && (!hit.at || Date.now() - hit.at < READ_SHARE_MS)) return hit.p.then(copy);
+  const entry = { at: 0, p: null };
+  entry.p = client.request(method, endpoint, options).then((r) => {
+    // only a good answer is kept for others; a failed one is not handed on, the next caller asks again
+    if (reads.get(key) === entry) {
+      if (r && r.status !== "error") entry.at = Date.now();
+      else reads.delete(key);
+    }
+    return r;
+  });
+  reads.set(key, entry);
+  return entry.p.then(copy);
+}
+
 export default API
 export const api = new API("", null)
