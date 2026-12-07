@@ -289,7 +289,7 @@ export const EXTRA_D = {
         ],
       },
       {
-        h2: 'Minors and parental acknowledgement',
+        h2: 'Teens and parental acknowledgement',
         p: ['Where users under 18 are permitted to register, a parent or guardian email may be requested and an acknowledgement sent. Parents can ask for details, restrict participation or request deletion at any time. The full process is described in our [privacy policy](/privacy).'],
       },
       {

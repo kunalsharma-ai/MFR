@@ -1,3 +1,4 @@
+import { segmentLabel } from "@/util/teenWord"; // issue #192
 export default function SurveyStart({
   survey = {
     name: "SURVEY NAME",
@@ -109,7 +110,7 @@ export default function SurveyStart({
                     borderBottom: "1px solid #eaeaea",
                   }}
                 >
-                  {survey?.category}
+                  {segmentLabel(survey?.category)}
                 </td>
               </tr>
 
