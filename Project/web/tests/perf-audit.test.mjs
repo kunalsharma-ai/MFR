@@ -55,3 +55,17 @@ test("the old dashboard and the old Profiles design are not part of the Dashboar
   assert.match(profiles, /React\.lazy\(\(\) => import\("\.\/ClassicProfiles\.jsx"\)\)/);
   assert.doesNotMatch(profiles, /survey\/components\/Survey"/);
 });
+
+// Kunal's live capture (7 Dec 2026, after #193/#195): POST rewards and POST me/survey still went out twice per page.
+test("the paid-profiles read and the ledger send the same rewards body, so they go out once", () => {
+  const hook = src("hooks/useRewardsRefresh.js");
+  assert.match(hook, /api\.post\("\/api\/v1\/rewards", \{\}\)/);
+  assert.doesNotMatch(hook, /api\.post\("\/api\/v1\/rewards", \{\s*user:/);
+  assert.match(src("app/(memberpages)/member/hub/data.js"), /api\.post\("\/api\/v1\/rewards", \{\}\)/);
+});
+
+test("the open surveys come from the member's one survey list, not a second request", () => {
+  const s = src("app/(memberpages)/member/hub/surveys.jsx");
+  assert.equal((s.match(/api\.post\("\/api\/v1\/me\/survey"/g) || []).length, 1);
+  assert.match(s, /OPEN\.includes\(s\?\.participationStatus\) && \(!source \|\| s\?\.source === source\)/);
+});

@@ -37,20 +37,25 @@ const QUICK = 10; // minutes
 const slugOf = (x) => String(x?.slug || "").toLowerCase();
 const tx = (key, fallback) => { const s = t(key); return s === key ? fallback : s; };
 
+// One read of the member's surveys (Dec 2026): the open list ("active") used to be a second POST /api/v1/me/survey
+// { status: "active" }. The API answers that with the same rows filtered to invited + dropout (and the source), so the
+// open list is now taken from the full one here: one request instead of two on every member page.
+const OPEN = ["invited", "dropout"];
 function useSurveys(source) {
   const member = useMember();
   const tick = useRewardsTick();
-  const active = useQuery({
-    queryKey: ["sx-active", member?._id, source || "", tick],
-    queryFn: () => api.post("/api/v1/me/survey", { source, status: "active" }).then((r) => { if (r?.status === "error") throw new Error(r.message || "error"); return Array.isArray(r?.data) ? r.data : []; }),
-    enabled: Boolean(member?._id),
-  });
   const all = useQuery({
-    queryKey: ["my-surveys-all", member?._id, tick], // shared with useProfileGate
-    queryFn: () => api.post("/api/v1/me/survey", {}).then((r) => (Array.isArray(r?.data) ? r.data : [])),
+    queryKey: ["my-surveys-all", member?._id, tick],
+    queryFn: () => api.post("/api/v1/me/survey", {}).then((r) => { if (r?.status === "error") throw new Error(r.message || "error"); return Array.isArray(r?.data) ? r.data : []; }),
     enabled: Boolean(member?._id),
     retry: false,
   });
+  const active = React.useMemo(() => ({
+    data: all.data ? all.data.filter((s) => OPEN.includes(s?.participationStatus) && (!source || s?.source === source)) : undefined,
+    isLoading: all.isLoading,
+    isError: all.isError,
+    refetch: all.refetch,
+  }), [all.data, all.isLoading, all.isError, all.refetch, source]);
   return { active, all };
 }
 
