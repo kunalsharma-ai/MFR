@@ -131,7 +131,7 @@ html[data-motion="reduced"] .hub .tk, html[data-motion="reduced"] .hub .tk * { a
 .hub .gate10-count b { font-size: 14px; }
 .hub .gate10-main { min-width: 0; }
 .hub .gate10-eyebrow { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 4px 10px; border-radius: 99px; background: rgba(255, 183, 3, .16); color: #ffd36a; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-.hub.v8[data-type] .gate10 h2, .hub .gate10 h2 { margin: 0 0 4px; font-size: 22px; line-height: 1.25; font-weight: 800; color: #fff; -webkit-text-fill-color: #fff; background: none; }
+.hub.v8[data-type] .gate10 :is(h2, .h-h2), .hub .gate10 h2 { margin: 0 0 4px; font-size: 22px; line-height: 1.25; font-weight: 800; color: #fff; -webkit-text-fill-color: #fff; background: none; }
 .hub .gate10-sub { margin: 0 0 14px; max-width: 64ch; color: rgba(236, 233, 255, .82); font-size: 14px; }
 .hub .gate10-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
 .hub .gate10-steps a { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 12px 9px 9px; border-radius: 16px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); color: #fff; text-decoration: none; transition: transform .2s, background .2s, border-color .2s; }
