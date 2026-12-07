@@ -27,3 +27,6 @@ Project/services/email/config*.tar.gz
 *:Zone.Identifier
 **/*Identifier*
 
+
+# Next static export (built in CI / Docker, never committed)
+Project/web/out/
