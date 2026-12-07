@@ -22,7 +22,7 @@ import { t } from "../strings";
 import Icon from "../icons.jsx";
 
 const E = (n) => `/hub/3d/${n}.webp`;
-const Img = ({ n, className = "" }) => <img className={className} src={E(n)} alt="" width="128" height="128" decoding="async" draggable="false" />;
+const Img = ({ n, className = "" }) => <img className={className} src={E(n)} alt="" width="128" height="128" loading="lazy" decoding="async" draggable="false" />;
 
 const HERO = {
   dashboard: { consumer: "coin", professional: "chart", teen: "rocket" },

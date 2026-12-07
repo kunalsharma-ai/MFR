@@ -140,7 +140,7 @@ export default function SurveyHistory7({ type = "consumer" }) {
       case "loi": return <span className="shx-muted shx-num">{fmtLoi(loiMs(r))}</span>;
       case "status":
         if (r.source === "internal" && r.status === "dropout" && r.survey?.slug) return <Link href={`/survey?name=${encodeURIComponent(r.survey.slug)}`} className="shx-badge s-resume"><Icon name="play" size={12} /> {t("hs.resume")}</Link>;
-        return <span className={`shx-badge s-${r.status}`}><img src={`/hub/3d/${ART[r.status] || "question"}.webp`} alt="" width="14" height="14" />{t(`hs.s.${r.status}`) === `hs.s.${r.status}` ? r.status : t(`hs.s.${r.status}`)}</span>;
+        return <span className={`shx-badge s-${r.status}`}><img src={`/hub/3d/${ART[r.status] || "question"}.webp`} alt="" width="14" height="14" loading="lazy" decoding="async" />{t(`hs.s.${r.status}`) === `hs.s.${r.status}` ? r.status : t(`hs.s.${r.status}`)}</span>;
       case "rewards": return r.status === "complete" ? <span className="shx-pts"><i className="tc-coin" aria-hidden="true" />+{fmt(r.points || 0)} <em>{unit}</em></span> : <span className="shx-muted">–</span>;
       case "feedback": return <Stars value={r.rating} />;
       default: return null;

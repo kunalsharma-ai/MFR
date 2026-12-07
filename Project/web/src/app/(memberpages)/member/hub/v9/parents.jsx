@@ -242,7 +242,7 @@ function Sheet({ tone, world, title, sub, onClose, children, foot }) {
   return (
     <dialog ref={ref} className={`pc9-sheet t-${tone}`} aria-labelledby="pc9-sheet-t" onClose={onClose} onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <header className="pc9-sheet-h">
-        <img src={`/hub/worlds/${world}.webp`} alt="" width="64" height="64" />
+        <img src={`/hub/worlds/${world}.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" />
         <div><h3 id="pc9-sheet-t">{title}</h3><p>{sub}</p></div>
         <button type="button" className="pc9-x" onClick={onClose} aria-label={f("close")}><Icon name="close" size={18} /></button>
       </header>
@@ -365,7 +365,7 @@ function OnboardingSheet({ teen, onClose }) {
     const it = sec.intro || {};
     content = (
       <div className="pf9-intro">
-        <img src={`/hub/worlds/${it.art || "care"}.webp`} alt="" width="150" height="150" />
+        <img src={`/hub/worlds/${it.art || "care"}.webp`} alt="" width="150" height="150" loading="lazy" decoding="async" />
         <p className="pf9-kick">{it.kicker}</p>
         <h4>{it.title}</h4>
         <p>{it.body}</p>
@@ -441,7 +441,7 @@ function RewardsSheet({ teen, onClose }) {
       <ol className="rw9-journey">
         {steps.map(([h, s, art], i) => (
           <li key={h} style={{ "--i": i }}>
-            <span className="rw9-art"><img src={`/hub/3d/${art}.webp`} alt="" width="48" height="48" /><b>{i + 1}</b></span>
+            <span className="rw9-art"><img src={`/hub/3d/${art}.webp`} alt="" width="48" height="48" loading="lazy" decoding="async" /><b>{i + 1}</b></span>
             <strong>{f(h)}</strong><small>{f(s)}</small>
           </li>
         ))}
@@ -458,7 +458,7 @@ function RewardsSheet({ teen, onClose }) {
       {items.length ? (
         <ul className="rw9-items">
           {items.slice(0, 4).map((x, i) => (
-            <li key={x.key} style={{ "--i": i }}><img src={`/hub/3d/${x.kind === "learning" ? "book" : "gift"}.webp`} alt="" width="40" height="40" /><b>{x.title}</b><small>{fmt(x.points)} {f("rPts").toLowerCase()}{x.needsGuardian ? " · needs your yes" : ""}</small></li>
+            <li key={x.key} style={{ "--i": i }}><img src={`/hub/3d/${x.kind === "learning" ? "book" : "gift"}.webp`} alt="" width="40" height="40" loading="lazy" decoding="async" /><b>{x.title}</b><small>{fmt(x.points)} {f("rPts").toLowerCase()}{x.needsGuardian ? " · needs your yes" : ""}</small></li>
           ))}
         </ul>
       ) : null}

@@ -131,9 +131,10 @@ export function MemberProvider({ children }) {
   useLayoutEffect(() => setHydrated(true), []);
   const [categories, setCategories] = useState([]);
   const [router, pathname] = [useRouter(), usePathname()];
-  function Reload() {
+  // the same function on every render (setReload never changes), so the network value below stays the same object
+  const Reload = React.useCallback(() => {
     setReload((n) => n + 1);
-  }
+  }, []);
   function update(data) {
     if (!Boolean(data)) updateMe(null);
     else updateMe(data);
@@ -228,14 +229,12 @@ export function MemberProvider({ children }) {
         item?.name?.trim().toLowerCase() === me?.category?.trim().toLowerCase(),
     )?.qualityScoreScale ?? 0;
 
-  const member = me
-    ? {
-        ...me,
-        qualityScoreTotal,
-      }
-    : null;
+  // Memoized (Dec 2026 performance audit): this provider renders again on every page change (usePathname), and a new
+  // member object each time made every screen that reads useMember() (header, menu, the page) draw again for nothing.
+  const member = React.useMemo(() => (me ? { ...me, qualityScoreTotal } : null), [me, qualityScoreTotal]);
   // for the member area's "connection lost" screen: down when /me got no answer and no member is loaded yet
-  const network = { down: networkDown && !member, retry: Reload };
+  const networkIsDown = networkDown && !member;
+  const network = React.useMemo(() => ({ down: networkIsDown, retry: Reload }), [networkIsDown, Reload]);
 
   const waiting = hydrated && !ready && typeof pathname === "string" && pathname.startsWith("/member");
   return (

@@ -228,7 +228,7 @@ function Opportunities({ hub, desk }) {
             const { tp, name } = label(feat);
             return (
               <article className={`jo-feat is-${feat.state}`} style={{ "--c1": tp.c1, "--c2": tp.c2 }}>
-                <span className="jo-blob" aria-hidden="true"><img src={feat.kind === "profile" ? profileArt(feat.slug, tp) : artOf(tp)} alt="" width="76" height="76" /></span>
+                <span className="jo-blob" aria-hidden="true"><img src={feat.kind === "profile" ? profileArt(feat.slug, tp) : artOf(tp)} alt="" width="76" height="76" loading="lazy" decoding="async" /></span>
                 <div className="jo-feat-tx">
                   <p className="jo-topic">{name}{feat.participationStatus === "invited" && feat.kind === "survey" ? <em>{t("v5.new")}</em> : null}</p>
                   <h3>{feat.name}</h3>

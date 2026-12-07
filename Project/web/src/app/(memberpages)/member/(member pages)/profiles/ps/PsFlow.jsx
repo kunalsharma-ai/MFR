@@ -5,7 +5,10 @@ import { useForm } from "react-hook-form";
 import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Grid, FormControl } from "@mui/material";
 import { api, Page, getCurrency } from "@/util";
-import { Form } from "@/components";
+import { readQuestion } from "@/util/questions";
+// The date picker (MUI X + dayjs, the largest part of this page's download) is only needed by a date question, so it
+// downloads when one is shown (Dec 2026 performance audit). It used to come from the "@/components" Form barrel.
+const DateField = React.lazy(() => import("@/components/Form/Date"));
 import PhoneElement from "@/app/(memberpages)/survey/components/Phone";
 import { typeOf } from "./questionTypes";
 import CheckboxElement from "@/app/(memberpages)/survey/components/Checkbox";
@@ -93,7 +96,8 @@ export const withRequired = (def) => (def && typeof def === "object" ? { ...def,
 const extraArray = (n, v) => (EXTRA_QUESTIONS[n]?.type === "multiselect" && filled(v) && !Array.isArray(v) ? [v] : v);
 const questionFn = (n) => async () => {
   if (EXTRA_QUESTIONS[n]) return EXTRA_QUESTIONS[n];
-  const resp = await api.post("/api/v1/question", { name: n });
+  // sent together with the page's other questions: one request per page instead of one per question (Dec 2026)
+  const resp = await readQuestion(n);
   if (resp.status === "error") throw new Error(resp.message);
   // Issue #146: the database stores "isRequired" (true unless set otherwise), the form reads "required". Reading only
   // "required" made every question optional here, so a member could skip one, see "complete", and the server (which
@@ -120,7 +124,10 @@ const optionFn = (endpoint, name, parentValue, parent) => async () => {
   // those are asked whatever the parent says; options tied to a parent answer wait for that answer (POST).
   const hasParent = ![null, undefined, ""].includes(parent);
   if (!hasParent || !filled(parentValue)) {
-    const resp = await api.get(`/api/v1/${endpoint}/${name}`);
+    // ?free=1: the server keeps only the options that do not depend on the parent's answer, so a follow-up such as
+    // city no longer downloads every city before the state is picked (Dec 2026). The filter below stays for an API
+    // that does not know the flag yet.
+    const resp = await api.get(`/api/v1/${endpoint}/${name}${hasParent && endpoint === "option" ? "?free=1" : ""}`);
     const list = Array.isArray(resp?.data) ? resp.data : resp?.data ?? [];
     if (!hasParent || endpoint !== "option") return hasParent ? [] : list;
     return list.filter((o) => !(Array.isArray(o?.parentValue) && o.parentValue.length));
@@ -160,7 +167,7 @@ function QuestionCard({ it, value, form, err, pos, total, secLabel, dir, onAnswe
     const errors = form?.formState?.errors;
     control = (
       <div className="ps-embed"><Grid size={12} sx={{ px: 0, py: 1 }}><FormControl fullWidth required={def.required}>
-        <Form.Date {...form.register(def.name)} control={form.control} disabled={false} validations={{ required: def.required ? "This field is required" : false }} dateRange={def.dateRange || DOB_RANGE} errors={errors?.[def.name]} />
+        <React.Suspense fallback={null}><DateField {...form.register(def.name)} control={form.control} disabled={false} validations={{ required: def.required ? "This field is required" : false }} dateRange={def.dateRange || DOB_RANGE} errors={errors?.[def.name]} /></React.Suspense>
       </FormControl></Grid></div>
     );
   } else if (def.type === "checkbox") {
