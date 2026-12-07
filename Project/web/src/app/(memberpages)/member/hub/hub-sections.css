@@ -1085,15 +1085,16 @@ a.k-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 /* My Account edits: name once (issue #199), location (issue #200) */
 .ma-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
 .ma-name-row .ma-name { margin: 0; min-width: 0; }
-.ma-name-edit { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer; transition: background .15s, transform .15s; }
-.ma-name-edit:hover { background: rgba(255, 255, 255, .26); transform: translateY(-1px); }
-.ma-name-edit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ma-name-edit { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; cursor: pointer; transition: background .15s, transform .15s; }
+.ma-name-edit:hover { background: color-mix(in srgb, currentColor 18%, transparent); transform: translateY(-1px); }
+.ma-name-edit:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .ma-form { display: grid; gap: 10px; min-width: 0; }
 .ma-name-form { padding: 14px; border-radius: var(--r-s, 14px); background: var(--card); color: var(--text); border: 1px solid var(--border); box-shadow: 0 12px 30px -18px rgba(0, 0, 0, .45); max-width: 640px; }
 .ma-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .ma-form-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ma-form-grid .full { grid-column: 1 / -1; }
-.ma-form-grid label { display: grid; gap: 4px; min-width: 0; }
+.ma-form-grid label { display: grid; grid-template-rows: auto 1fr; align-content: end; gap: 4px; min-width: 0; }
+.ma-form-grid label > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ma-form-grid label > span { font-size: .72rem; font-weight: 700; color: var(--muted); }
 .ma-form-grid input:not([type="checkbox"]), .ma-form-grid select { width: 100%; min-width: 0; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--card-2); color: var(--text); font: 500 .88rem var(--font); }
 .ma-form-grid input:disabled { opacity: .55; }

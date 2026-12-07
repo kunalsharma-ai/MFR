@@ -23,7 +23,7 @@ import "./tickets.css";
 const MAX_IMG = 5 * 1024 * 1024;
 const DONE = ["resolved", "closed"];
 const stateOf = (s) => (DONE.includes(s) ? "done" : s === "pending" ? "pending" : "progress");
-const statusLabel = (s) => { const k = `hp.status.${s}`; const v = t(k); return v === k ? String(s || "").replace(/-/g, " ") : v; };
+const statusLabel = (s) => { const k = `hp.status.${s}`; const v = t(k); if (v !== k) return v; const w = String(s || "").replace(/[-_]+/g, " ").trim(); return w.charAt(0).toUpperCase() + w.slice(1); };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const toHtml = (txt) => txt.trim().split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
 
@@ -51,7 +51,7 @@ const isImg = (u) => /\.(png|jpe?g|webp|gif)(\?|$)/i.test(String(u));
 function Files({ list }) {
   if (!Array.isArray(list) || !list.length) return null;
   return (
-    <ul className="tk-files" aria-label={t("tk.files")}>
+    <ul className="tk-files" aria-label={t("tix.files")}>
       {list.map((u) => (
         <li key={u}>
           <a href={u} target="_blank" rel="noopener noreferrer">
@@ -78,23 +78,23 @@ export function TicketsPage() {
       <Hero
         kind="help"
         id="tk-title"
-        crumbs={[{ label: t("nav.dashboard"), href: "/member/dashboard" }, { label: t("nav.help"), href: "/member/help" }, { label: t("tk.title") }]}
+        crumbs={[{ label: t("nav.dashboard"), href: "/member/dashboard" }, { label: t("nav.help"), href: "/member/help" }, { label: t("tix.title") }]}
         eyebrow={t("nav.support")}
-        title={t("tk.title")}
-        sub={q.data ? t("tk.sub", { a: open.length, b: closed.length }) : t("c.loading")}
-        actions={<Link href="/member/help#raise" className="h-btn h-btn-primary"><Icon name="send" size={16} /> {t("tk.new")}</Link>}
+        title={t("tix.title")}
+        sub={q.data ? t("tix.sub", { a: open.length, b: closed.length }) : t("c.loading")}
+        actions={<Link href="/member/help#raise" className="h-btn h-btn-primary"><Icon name="send" size={16} /> {t("tix.new")}</Link>}
       />
       <section className="tk-card" aria-labelledby="tk-list-t">
         <header className="tk-head">
-          <h2 className="k-title" id="tk-list-t"><Icon name="inbox" size={18} /> {t("tk.mine")}</h2>
-          <div className="tk-tabs" role="tablist" aria-label={t("tk.mine")}>
-            {[["all", "msg.all", all.length], ["open", "tk.open", open.length], ["closed", "tk.closed", closed.length]].map(([k, l, n]) => (
+          <h2 className="k-title" id="tk-list-t"><Icon name="inbox" size={18} /> {t("tix.mine")}</h2>
+          <div className="tk-tabs" role="tablist" aria-label={t("tix.mine")}>
+            {[["all", "msg.all", all.length], ["open", "tix.open", open.length], ["closed", "tix.closed", closed.length]].map(([k, l, n]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t(l)} <b>{n}</b></button>
             ))}
           </div>
         </header>
         {q.isLoading ? <LoadingBlock lines={4} h={220} /> : q.isError ? <ErrorState text={t("hp.mineError")} onRetry={() => q.refetch()} /> : !shown.length ? (
-          <EmptyState kind="activity" title={all.length ? t("tk.noneHere") : t("hp.mineEmpty")} text={t("tk.emptyText")} action={<Link href="/member/help#raise" className="h-btn h-btn-soft">{t("tk.new")}</Link>} />
+          <EmptyState kind="activity" title={all.length ? t("tix.noneHere") : t("hp.mineEmpty")} text={t("tix.emptyText")} action={<Link href="/member/help#raise" className="h-btn h-btn-soft">{t("tix.new")}</Link>} />
         ) : (
           <ul className="tk-rows">
             {shown.map((x, i) => (
@@ -143,10 +143,10 @@ export function TicketPage() {
   const tk = ticket.data;
   const status = String(tk?.status || "new").toLowerCase();
   const closed = DONE.includes(status);
-  const back = <Link href="/member/support" className="tk-back"><Icon name="arrow" size={16} /> {t("tk.back")}</Link>;
-  if (!id) return <div className="pg pg-ticket">{back}<EmptyState kind="activity" title={t("tk.notFound")} action={<Link href="/member/support" className="h-btn h-btn-soft">{t("tk.mine")}</Link>} /></div>;
+  const back = <Link href="/member/support" className="tk-back"><Icon name="arrow" size={16} /> {t("tix.back")}</Link>;
+  if (!id) return <div className="pg pg-ticket">{back}<EmptyState kind="activity" title={t("tix.notFound")} action={<Link href="/member/support" className="h-btn h-btn-soft">{t("tix.mine")}</Link>} /></div>;
   if (ticket.isLoading) return <div className="pg pg-ticket">{back}<LoadingBlock lines={6} h={320} /></div>;
-  if (ticket.isError || !tk) return <div className="pg pg-ticket">{back}<ErrorState text={t("tk.loadFail")} onRetry={() => ticket.refetch()} /></div>;
+  if (ticket.isError || !tk) return <div className="pg pg-ticket">{back}<ErrorState text={t("tix.loadFail")} onRetry={() => ticket.refetch()} /></div>;
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["hub", "ticket", id] });
     qc.invalidateQueries({ queryKey: ["hub", "help", "queries"] });
@@ -156,19 +156,19 @@ export function TicketPage() {
       {back}
       <section className="tk-card tk-top" aria-labelledby="tk-subject">
         <div className="tk-top-row">
-          <span className="tk-no">{t("tk.ticket")} #{tk.ticketNo || String(tk._id).slice(-6).toUpperCase()}</span>
+          <span className="tk-no">{t("tix.ticket")} #{tk.ticketNo || String(tk._id).slice(-6).toUpperCase()}</span>
           <StatusChip state={stateOf(status)} label={statusLabel(status)} />
         </div>
         <h1 className="tk-subject" id="tk-subject">{tk.subject || t("hp.noSubject")}</h1>
-        <p className="tk-meta"><Icon name="calendar" size={14} /> {t("tk.raised", { d: when(tk.createdAt) })}</p>
+        <p className="tk-meta"><Icon name="calendar" size={14} /> {t("tix.raised", { d: when(tk.createdAt) })}</p>
       </section>
 
       <section className="tk-card" aria-labelledby="tk-conv-t">
-        <h2 className="k-title" id="tk-conv-t"><Icon name="mail" size={18} /> {t("tk.conversation")}</h2>
+        <h2 className="k-title" id="tk-conv-t"><Icon name="mail" size={18} /> {t("tix.conversation")}</h2>
         <ol className="tk-thread">
           <li className="tk-msg me">
             <div className="tk-bubble">
-              <p className="tk-who"><b>{t("tk.you")}</b> <time>{when(tk.createdAt)}</time></p>
+              <p className="tk-who"><b>{t("tix.you")}</b> <time>{when(tk.createdAt)}</time></p>
               <Html className="tk-body" html={tk.description} />
               <Files list={tk.attachments} />
             </div>
@@ -180,22 +180,22 @@ export function TicketPage() {
             return (
               <li key={m._id} className={`tk-msg ${mine ? "me" : "them"}`}>
                 <div className="tk-bubble">
-                  <p className="tk-who"><b>{mine ? t("tk.you") : agent ? (m.author?.name || t("tk.team")) : t("tk.reply")}</b> <time>{when(m.createdAt)}</time></p>
+                  <p className="tk-who"><b>{mine ? t("tix.you") : agent ? (m.author?.name || t("tix.team")) : t("tix.reply")}</b> <time>{when(m.createdAt)}</time></p>
                   <Html className="tk-body" html={m.message} />
                   <Files list={m.attachments} />
                 </div>
               </li>
             );
           })}
-          {thread.isSuccess && !thread.data.length ? <li className="tk-wait"><Icon name="hourglass" size={16} /> {t("tk.waiting")}</li> : null}
-          {thread.isError ? <li className="tk-wait"><Icon name="alert" size={16} /> {t("tk.repliesFail")} <button type="button" className="h-link" onClick={() => thread.refetch()}>{t("c.retry")}</button></li> : null}
+          {thread.isSuccess && !thread.data.length ? <li className="tk-wait"><Icon name="hourglass" size={16} /> {t("tix.waiting")}</li> : null}
+          {thread.isError ? <li className="tk-wait"><Icon name="alert" size={16} /> {t("tix.repliesFail")} <button type="button" className="h-link" onClick={() => thread.refetch()}>{t("c.retry")}</button></li> : null}
         </ol>
       </section>
 
       {closed ? (
         <section className="tk-card tk-closed">
-          <p><Icon name="check" size={18} /> {t("tk.closedNote")}</p>
-          <Link href="/member/help#raise" className="h-btn h-btn-soft">{t("tk.new")}</Link>
+          <p><Icon name="check" size={18} /> {t("tix.closedNote")}</p>
+          <Link href="/member/help#raise" className="h-btn h-btn-soft">{t("tix.new")}</Link>
         </section>
       ) : <ReplyBox ticket={tk} onSent={refresh} />}
     </div>
@@ -212,8 +212,8 @@ function ReplyBox({ ticket, onSent }) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { setMsg(t("tk.imgType")); setPhase("error"); return; }
-    if (f.size > MAX_IMG) { setMsg(t("tk.imgSize")); setPhase("error"); return; }
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { setMsg(t("tix.imgType")); setPhase("error"); return; }
+    if (f.size > MAX_IMG) { setMsg(t("tix.imgSize")); setPhase("error"); return; }
     setFile(f);
     setMsg("");
     setPhase("idle");
@@ -234,7 +234,7 @@ function ReplyBox({ ticket, onSent }) {
         attachments.push(url);
       }
       const r = await api.put(`/api/v1/support/${encodeURIComponent(ticket._id)}/reply`, { message: toHtml(text), attachments });
-      if (!r || r.status === "error") throw new Error(r?.message || t("tk.sendFail"));
+      if (!r || r.status === "error") throw new Error(r?.message || t("tix.sendFail"));
       setText("");
       setFile(null);
       setPhase("sent");
@@ -242,23 +242,23 @@ function ReplyBox({ ticket, onSent }) {
       onSent?.();
     } catch (err) {
       setPhase("error");
-      setMsg(err?.message || t("tk.sendFail"));
+      setMsg(err?.message || t("tix.sendFail"));
       play("error");
     }
   }
   return (
     <form className="tk-card tk-reply" onSubmit={send} aria-labelledby="tk-reply-t">
-      <h2 className="k-title" id="tk-reply-t"><Icon name="send" size={18} /> {t("tk.replyTitle")}</h2>
-      <label className="tk-label" htmlFor="tk-text">{t("tk.message")}</label>
-      <textarea id="tk-text" rows={5} maxLength={5000} value={text} onChange={(e) => { setText(e.target.value); if (phase === "sent") setPhase("idle"); }} placeholder={t("tk.placeholder")} />
+      <h2 className="k-title" id="tk-reply-t"><Icon name="send" size={18} /> {t("tix.replyTitle")}</h2>
+      <label className="tk-label" htmlFor="tk-text">{t("tix.message")}</label>
+      <textarea id="tk-text" rows={5} maxLength={5000} value={text} onChange={(e) => { setText(e.target.value); if (phase === "sent") setPhase("idle"); }} placeholder={t("tix.placeholder")} />
       <div className="tk-reply-row">
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={pick} />
         {file ? (
           <span className="tk-file-on"><Icon name="camera" size={16} /> {file.name} <button type="button" className="h-icon-btn" aria-label={t("av.remove")} onClick={() => setFile(null)}><Icon name="close" size={14} /></button></span>
-        ) : <button type="button" className="h-btn h-btn-ghost" onClick={() => input.current?.click()}><Icon name="camera" size={16} /> {t("tk.attach")}</button>}
-        <button type="submit" className="h-btn h-btn-primary" disabled={!text.trim() || phase === "sending"}><Icon name="send" size={16} /> {phase === "sending" ? t("tk.sending") : t("tk.send")}</button>
+        ) : <button type="button" className="h-btn h-btn-ghost" onClick={() => input.current?.click()}><Icon name="camera" size={16} /> {t("tix.attach")}</button>}
+        <button type="submit" className="h-btn h-btn-primary" disabled={!text.trim() || phase === "sending"}><Icon name="send" size={16} /> {phase === "sending" ? t("tix.sending") : t("tix.send")}</button>
       </div>
-      {phase === "sent" ? <p className="tk-ok" role="status"><Icon name="check" size={16} /> {t("tk.sent")}</p> : null}
+      {phase === "sent" ? <p className="tk-ok" role="status"><Icon name="check" size={16} /> {t("tix.sent")}</p> : null}
       {phase === "error" && msg ? <p className="tk-err" role="alert">{msg}</p> : null}
     </form>
   );

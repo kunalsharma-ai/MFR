@@ -51,8 +51,8 @@ export function NameEditor({ member, teen }) {
     <form className="ma-form ma-name-form" onSubmit={save} aria-label={t("ne.edit")}>
       <div className="ma-form-grid">
         <label><span>{t("ne.first")}</span><input value={v.first} onChange={(e) => setV({ ...v, first: e.target.value })} maxLength={60} autoComplete="given-name" autoFocus /></label>
-        <label><span>{t("ne.middle")}</span><input value={v.middle} onChange={(e) => setV({ ...v, middle: e.target.value })} maxLength={60} autoComplete="additional-name" /></label>
-        <label><span>{teen ? t("ne.lastOpt") : t("ne.last")}</span><input value={v.last} onChange={(e) => setV({ ...v, last: e.target.value })} maxLength={60} autoComplete="family-name" /></label>
+        <label><span>{t("ne.middle")}</span><input value={v.middle} onChange={(e) => setV({ ...v, middle: e.target.value })} maxLength={60} autoComplete="additional-name" placeholder={t("ne.optional")} /></label>
+        <label><span>{teen ? t("ne.lastOpt") : t("ne.last")}</span><input value={v.last} onChange={(e) => setV({ ...v, last: e.target.value })} maxLength={60} autoComplete="family-name" placeholder={teen ? t("ne.optional") : undefined} /></label>
       </div>
       <p className="ma-form-warn" role="note"><Icon name="alert" size={14} /> {t("ne.once")}</p>
       {err ? <p className="ma-err" role="alert">{err}</p> : null}
