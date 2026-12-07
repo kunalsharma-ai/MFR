@@ -61,6 +61,8 @@ export const SWITCHES = [
         effect: "Teen members get a notice 30 days before they turn 18, and the guardian is told when their consent ends." },
     { key: "email_admin_actions", group: "email", label: "Console e-mails to one member (password reset link, welcome again)", def: () => false,
         effect: "Admins can e-mail one member a password reset link or the welcome e-mail again from the MADP console. When off, the console shows what would be sent and nothing goes out." },
+    { key: "email_chat_reply", group: "email", label: "Chat reply e-mail (\"you have a new reply\" when the team answers in Messages)", def: () => false,
+        effect: "When the team answers a member's chat from MADP, the member gets one short e-mail saying a reply is waiting (at most one every 6 hours per conversation). Never to teens or members who switched e-mails off. When off, replies only show in the member's Messages page." },
     { key: "push", group: "email", label: "Browser push notifications", def: (c) => c.push?.enabled,
         effect: "Members can allow browser notifications and get them." },
     { key: "whatsapp", group: "email", label: "WhatsApp messages", def: (c) => c.whatsapp?.enabled,

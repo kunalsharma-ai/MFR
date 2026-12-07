@@ -1,0 +1,16 @@
+{%- comment -%}
+  Member chat reply (api/app/member/chat.js). Only sent when the brand's email_chat_reply switch is on (off by default),
+  never to teens, at most one every 6 hours per conversation.
+  Data: member.firstName, reply.text (first 140 characters), links.messages
+{%- endcomment -%}
+{%- assign tone = "mfr" -%}
+{%- capture preheader -%}The MyFrequentRewards team answered your message{%- endcapture -%}
+{%- assign kicker = "Messages" -%}
+{%- capture title -%}{{ member.firstName }}, you have a new reply{%- endcapture -%}
+{% include "mailer/engagement/_head.liquid" %}
+<p style="margin:0 0 14px;">Our team answered your message in the member area:</p>
+<p style="margin:0 0 18px;padding:12px 14px;border-left:3px solid #fe7e00;background:#fff7ee;border-radius:6px;color:#333;">{{ reply.text | escape }}</p>
+{%- assign btn_url = links.messages -%}{%- assign btn_label = "Read and reply" -%}{%- assign btn_color = "#fe7e00" -%}{%- assign btn_note = "" -%}
+{% include "mailer/teen/_button.liquid" %}
+{%- assign why = "You get this because you wrote to our team from your Messages page." -%}
+{% include "mailer/engagement/_foot.liquid" %}

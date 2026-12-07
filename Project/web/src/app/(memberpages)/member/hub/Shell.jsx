@@ -23,6 +23,7 @@ import { useHub, useRise } from "./store";
 import { play } from "./sound";
 import { helpForSection } from "./help/content";
 import { useSurveyDesk } from "./surveys.jsx";
+import { useChatUnread } from "./chat/data";
 import "./hub.css";
 import "./hub-sections.css";
 import "./hub-identity.css";
@@ -653,7 +654,9 @@ export default function HubShell({ children }) {
   const section = sectionOf(pathname);
   const vars = paletteVars(prefs) || undefined;
   const mode = resolvedMode(prefs);
-  const nAlerts = alerts.data?.length || 0;
+  const chatUnread = useChatUnread();
+  // Messages badge: notices plus team chat replies not read yet (chat/data.js)
+  const nAlerts = (alerts.data?.length || 0) + (chatUnread.data || 0);
   return (
     <div
       className="hub v8"
