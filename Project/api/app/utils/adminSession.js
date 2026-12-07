@@ -18,6 +18,7 @@ const BLOCKED = [
     ["*", /^\/api\/v1\/change-email/],
     ["*", /^\/api\/v1\/forgot-password/],
     ["PATCH", /^\/api\/v1\/me\/payment-method/],
+    ["PATCH", /^\/api\/v1\/me\/name/], // issue #199: the member's one name change is theirs to use
     ["PATCH", /^\/api\/v1\/me\/parent-details/],
     ["PATCH", /^\/api\/v1\/user\/?$/], // set a password with an e-mailed code
     ["POST", /^\/api\/v1\/engagement\/rewards\/redeem/],

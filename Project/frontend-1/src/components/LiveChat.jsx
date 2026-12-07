@@ -14,11 +14,12 @@ import { useI18n } from '../i18n/I18nProvider.jsx';
 // • Every answer links to its SOURCE page so visitors can read the topic in full.
 // • When the assistant can't find an answer on the website it does not guess — it asks for the visitor's
 //   full name, email, phone (optional) and country and sends them to VITE_CHAT_LEAD_ENDPOINT
-//   (default /api/chat-leads, implemented in server/index.mjs). Tawk.to can be added for a live agent.
+//   (default /api/v1/contact/lead on the API, issue #204). Tawk.to can be added for a live agent.
 
 const TAWK_P = import.meta.env.VITE_TAWK_PROPERTY_ID;
 const TAWK_W = import.meta.env.VITE_TAWK_WIDGET_ID;
-const LEAD_ENDPOINT = import.meta.env.VITE_CHAT_LEAD_ENDPOINT || '/api/chat-leads';
+// issue #204: /api/chat-leads never existed on the live site (the website is static files); the API takes it now
+const LEAD_ENDPOINT = import.meta.env.VITE_CHAT_LEAD_ENDPOINT || '/api/v1/contact/lead';
 
 const TOPICS = [
   { q: 'How do I join?', t: 'Joining', d: 'Free · 2 minutes', icon: 'user', c: '#FF8A00' },
@@ -73,7 +74,7 @@ function Typewriter({ lines }) {
 // Inline "leave your details" card
 // "Talk to our team" — a step-by-step contact card, asked like a conversation:
 // full name → email → country (flag) → phone (optional, country code + flag) → consent & send.
-// Answered steps stay as chips (tap to edit). Sent to VITE_CHAT_LEAD_ENDPOINT (default /api/chat-leads).
+// Answered steps stay as chips (tap to edit). Sent to VITE_CHAT_LEAD_ENDPOINT (default /api/v1/contact/lead).
 const LEAD_STEPS = [
   { k: 'name', q: 'What’s your full name?', icon: 'user' },
   { k: 'email', q: 'Which email should we reply to?', icon: 'mail' },

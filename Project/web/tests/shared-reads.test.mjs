@@ -9,7 +9,9 @@ import path from "node:path";
 const src = path.resolve(import.meta.dirname, "../src");
 // util/api.js is loaded by the Next build as ESM; copy it as .mjs so node can import it here
 const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mfr-api-")), "api.mjs");
-fs.copyFileSync(path.join(src, "util/api.js"), tmp);
+// api.js imports ./teenWord.js (issue #192): copy it next to it as .mjs too
+fs.writeFileSync(tmp, fs.readFileSync(path.join(src, "util/api.js"), "utf8").replace('"./teenWord.js"', '"./teenWord.mjs"'));
+fs.copyFileSync(path.join(src, "util/teenWord.js"), path.join(path.dirname(tmp), "teenWord.mjs"));
 
 let calls = [];
 globalThis.window = globalThis;

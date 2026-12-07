@@ -628,6 +628,8 @@ html[data-hub-text="125"] { font-size: 125%; }
 .hub .pmx-claw .pm[data-skin] .pm-stars { color: #2a0a2e; }
 .hub .pmx-claw .pm[data-skin] .pm-ranks li.cur { background: linear-gradient(120deg, #d6336c, #ff8a4c); border: 0; box-shadow: none; }
 .hub .pmx-claw .pm[data-skin] .pm-ranks li.cur span { color: #fff; }
+.hub .pmx-claw .pm[data-skin] .pm-ranks li.cur { background: linear-gradient(120deg, #c2255c, #d9480f); }
+.hub .pm[data-skin] .pm-ranks li.cur :is(b, small) { color: #fff; opacity: 1; } /* #209 */
 .hub .pmx-claw .pm[data-skin] .pm-slot.got { border-color: #ffc06b; }
 
 /* LIFT · Professional "Executive Lift": walnut-and-brass cabinet, shelves, a gold lift on a rail, a conveyor through a scanner arch */

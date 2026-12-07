@@ -61,7 +61,7 @@ async function breakdown(user, origin) {
     const active30 = [...days].filter((d) => d >= from && d <= today).length;
     const verified = fresh?.isVerified?.email === "verified";
     const factors = [
-        { key: "finish", value: started ? Math.round((complete / Math.max(1, complete + dropout)) * 100) : null, unit: "%", detail: { complete, dropout }, good: dropout === 0 || complete / Math.max(1, complete + dropout) >= 0.8 },
+        { key: "finish", value: started ? Math.round((complete / Math.max(1, complete + dropout)) * 100) : 0, unit: "%", detail: { complete, dropout }, good: dropout === 0 || complete / Math.max(1, complete + dropout) >= 0.8 },
         { key: "profiles", value: profiles ? profiles.done : null, of: profiles?.total ?? null, good: profiles ? profiles.done >= profiles.total : false },
         { key: "verified", value: verified, good: verified },
         { key: "active", value: active30, of: 30, good: active30 >= 8 },

@@ -54,6 +54,14 @@ export default mongooseModel(
                 required: [function () { return !String(this.category || "").includes("minor"); }, "Lastname is required"]
             }
         },
+        // issue #199: a member may change their own name once (My Account); the date locks it, the history keeps
+        // the names it had before
+        nameChangedAt: { type: Date, default: null },
+        nameHistory: {
+            type: [{ _id: false, first: String, middle: String, last: String, changedAt: Date }],
+            default: undefined,
+            select: false,
+        },
         gender: {
             type: String,
             enum: ["Male", "Female", "Other"],

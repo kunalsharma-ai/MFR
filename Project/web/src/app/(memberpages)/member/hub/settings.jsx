@@ -223,9 +223,6 @@ function NetworkCard({ n, value, member }) {
 
 export function SocialCenter({ teen }) {
   const member = useMember();
-  const p = usePreferences();
-  const save = useSavePreferences();
-  const opt = Boolean(p.data?.leaderboard?.optIn);
   const linked = NETWORKS.filter((n) => member?.[`social-media-${n.key}`]).length;
   return (
     <div className="so">
@@ -248,9 +245,7 @@ export function SocialCenter({ teen }) {
           <span><b>{t("so.profileVis")}</b><small>{t("so.profileVisHint")}</small></span>
           <span className="so-pill">{t("so.private")}</span>
         </div>
-        {!teen ? (
-          <Toggle checked={opt} disabled={p.isLoading || p.isError || save.isPending} onChange={(v) => save.mutate({ leaderboard: { optIn: v } })} label={t("so.discover")} hint={p.isError ? t("so.discoverOff") : t("so.discoverHint")} />
-        ) : <p className="st-foot">{t("so.teenNote")}</p>}
+        {/* Issue #202: leaderboard removed, so its visibility toggle is gone too. */}
         <div className="so-vis-row">
           <span className="so-vis-ic"><Icon name="referrals" size={18} /></span>
           <span><b>{t("so.connections")}</b><small>{teen ? t("so.connectionsTeen") : t("so.connectionsHint")}</small></span>
