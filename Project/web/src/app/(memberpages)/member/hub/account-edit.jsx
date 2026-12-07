@@ -105,7 +105,11 @@ export function LocationEditor({ addr, member, onDone }) {
     return () => { live = false; };
   }, [v.country]);
   const states = data?.s || [];
-  const cities = states.find((s) => s.c === v.stateCode)?.ci || [];
+  const cities = (v.manual ? [] : states.find((s) => s.c === v.stateCode)?.ci) || [];
+  // #210: the city is picked from the list for the chosen country + state; a saved city that is not
+  // in the list (or "Not listed") keeps the text box so nobody is forced into a wrong city
+  const cityPick = cities.find((c) => same(c, v.city)) || "";
+  const citySelect = cities.length > 0 && !v.cityManual && (!v.city.trim() || !!cityPick);
   const zipFormat = data?.z || "";
   const check = () => {
     if (!v.country) return t("le.country");
@@ -121,7 +125,7 @@ export function LocationEditor({ addr, member, onDone }) {
     if (bad) { setErr(bad); play("error"); return; }
     setBusy(true);
     setErr("");
-    const body = { country: v.country, city: v.city.trim(), noZip: v.noZip, zipcode: v.noZip ? "" : v.zip.trim() };
+    const body = { country: v.country, city: (citySelect ? cityPick : v.city).trim(), noZip: v.noZip, zipcode: v.noZip ? "" : v.zip.trim() };
     if (v.stateCode && !v.manual) body.stateCode = v.stateCode; else body.state = v.state.trim();
     const r = await api.patch("/api/v1/me/location", body);
     setBusy(false);
@@ -146,8 +150,8 @@ export function LocationEditor({ addr, member, onDone }) {
             <label><span>{states.length ? t("ma.state") : t("le.stateOpt")}</span>
               {states.length && !v.manual ? (
                 <select value={v.stateCode} onChange={(e) => {
-                  if (e.target.value === "__type") setV({ ...v, stateCode: "", state: "", manual: true, city: "" });
-                  else setV({ ...v, stateCode: e.target.value, state: states.find((s) => s.c === e.target.value)?.n || "", manual: false, city: "" });
+                  if (e.target.value === "__type") setV({ ...v, stateCode: "", state: "", manual: true, city: "", cityManual: false });
+                  else setV({ ...v, stateCode: e.target.value, state: states.find((s) => s.c === e.target.value)?.n || "", manual: false, city: "", cityManual: false });
                 }}>
                   <option value="" disabled>{data ? t("le.pick") : t("c.loading")}</option>
                   {states.map((s) => <option key={s.c} value={s.c}>{s.n}</option>)}
@@ -158,8 +162,18 @@ export function LocationEditor({ addr, member, onDone }) {
               )}
             </label>
             <label><span>{t("ma.city")}</span>
-              <input value={v.city} maxLength={80} list={cities.length ? "ma-city-list" : undefined} onChange={(e) => setV({ ...v, city: e.target.value })} autoComplete="address-level2" />
-              {cities.length ? <datalist id="ma-city-list">{cities.map((c) => <option key={c} value={c} />)}</datalist> : null}
+              {citySelect ? (
+                <select value={cityPick} onChange={(e) => {
+                  if (e.target.value === "__type") setV({ ...v, city: "", cityManual: true });
+                  else setV({ ...v, city: e.target.value, cityManual: false });
+                }} autoComplete="address-level2">
+                  <option value="" disabled>{t("le.pick")}</option>
+                  {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+                  <option value="__type">{t("le.notListed")}</option>
+                </select>
+              ) : (
+                <input value={v.city} maxLength={80} onChange={(e) => setV({ ...v, city: e.target.value })} autoComplete="address-level2" />
+              )}
             </label>
             <label><span>{zipFormat ? t("ma.zip") : t("le.zipOpt")}</span>
               <input value={v.zip} maxLength={12} disabled={v.noZip} onChange={(e) => setV({ ...v, zip: e.target.value.toUpperCase(), noZip: false })} autoComplete="postal-code" />

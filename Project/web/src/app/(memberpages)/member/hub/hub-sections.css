@@ -911,6 +911,8 @@ a.k-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .av-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); }
 .av-actions .h-btn { min-height: 38px; padding: 6px 14px; font-size: 13px; }
 .ma-id .av-actions .h-btn-soft, .ma-id .av-actions .h-btn-ghost { color: #fff; background: #ffffff14; border-color: #ffffff2a; }
+/* #209: on the dark Professional / Teen account banner the v8 soft button turned navy text on a dark card */
+.hub.v8[data-type] .ma-id.h10x:is(.seg-professional, .seg-teen) .av-actions :is(.h-btn-soft, .h-btn-ghost) { color: #fff; background: #ffffff1a; border-color: #ffffff40; }
 .av-tag { font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 99px; background: #ffffff1f; align-self: center; }
 .av-msg { margin: 0; min-height: 18px; font-size: 12px; text-align: center; max-width: 220px; }
 .av-msg.error { color: #fecaca; } .av-msg.success, .av-msg.removed { color: #a7f3d0; }

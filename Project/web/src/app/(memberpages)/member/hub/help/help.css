@@ -203,13 +203,15 @@ html[data-hub-theme] .hp-guide-ic { color: color-mix(in srgb, var(--c1) 60%, var
 }
 .hp-raise-l {
   position: relative; display: grid; align-content: start; gap: var(--s3); padding: var(--s6); color: #fff;
-  background: radial-gradient(80% 60% at 0% 0%, #ffffff26, transparent 60%), linear-gradient(150deg, #ec4899, #f97316 70%, #ffc233);
+  background: radial-gradient(80% 60% at 0% 0%, #ffffff26, transparent 60%), linear-gradient(150deg, #db2777, #ea580c 70%, #c2410c);
 }
 .hp-type-professional .hp-raise-l { background: radial-gradient(80% 60% at 0% 0%, #ffffff1f, transparent 60%), linear-gradient(150deg, #0b1e5b, #2f6bff 80%); }
-.hp-type-teen .hp-raise-l { background: radial-gradient(80% 60% at 0% 0%, #ffffff1f, transparent 60%), linear-gradient(150deg, #7c4dff, #ff5fa2 75%, #00c2b8); }
+.hp-type-teen .hp-raise-l { background: radial-gradient(80% 60% at 0% 0%, #ffffff1f, transparent 60%), linear-gradient(150deg, #6d3df5, #d63384 70%, #0f766e); }
 html[data-hub-theme="night"] .hp-raise-l { background: linear-gradient(150deg, #5a3b1f, #8a5a2b); }
 .hp-raise-l .h-eyebrow { color: #fff; opacity: .85; }
-.hp-raise-l .h-sub { color: #ffffffd9; font-size: 15px; }
+.hp-raise-l .h-sub { color: #fff; font-size: 15px; }
+/* #209: the hub's global heading rule (v8.css) painted these navy on the navy/colour panel in light mode */
+.hub.v8[data-type] .hp-raise-l :is(h1, h2, h3, .h-h2, .h-h3), .hub.v8[data-type] .hp-mine .h-link { color: #fff; }
 .hp-raise-badge { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 22px; background: #ffffff26; border: 1px solid #ffffff40; backdrop-filter: blur(6px); }
 .hp-raise-badge .hi .f { fill: #ffffff33; }
 .hp-how { list-style: none; margin: var(--s2) 0; padding: 0; display: grid; gap: var(--s2); font-size: 14px; }
@@ -230,7 +232,7 @@ html[data-hub-theme="night"] .hp-raise-l { background: linear-gradient(150deg, #
 .hp-mine-empty { margin: 0; font-size: 14px; opacity: .9; }
 .hp-mine-empty .h-link { color: #fff; background: none; border: 0; cursor: pointer; text-decoration: underline; }
 .hp-st { flex: none; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border-radius: 99px; background: #fff; color: #0e1530; }
-.hp-st.st-closed, .hp-st.st-resolved { background: #ffffff40; color: #fff; }
+.hp-st.st-closed, .hp-st.st-resolved { background: #00000038; color: #fff; }
 
 .hp-raise-r { padding: var(--s6); }
 .hp-form { display: grid; gap: var(--s4); }
