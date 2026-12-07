@@ -51,9 +51,9 @@ export const profileCategoryOf = (user) => user?.category || "b2c"; // the categ
 async function readRewards(user) {
   try {
     if (!user || !user._id) return null;
-    const resp = await api.post("/api/v1/rewards", {
-      user: user._id,
-    });
+    // the same body as the ledger read (hub/data.js useLedger): the API reads the signed-in member's own rewards and
+    // ignores a `user`, and with one body the two reads are sent once (util/api.js shared reads, Dec 2026)
+    const resp = await api.post("/api/v1/rewards", {});
     if (!resp || resp.status === "error") return null;
     return Array.isArray(resp.data) ? resp.data : null; // anything else is not a list of rewards we can read
   } catch (e) {

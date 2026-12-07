@@ -165,7 +165,10 @@ router
     // Quality Score for completed profiles and surveys: worked out and saved here, once per item (member/profileCredit.js)
     .post("/quality/settle", expressRoute(
         async req => {
-            const r = await settleProfiles(req, { force: true });
+            // Not forced (Dec 2026): this is the member area's catch-up call on page load, sent together with the points,
+            // rewards and ledger reads, which settle too. Forced, it waited for their run and then worked out every profile's
+            // completion a second time. Saves settle on their own (settleCompletion, forced), so nothing new is missed.
+            const r = await settleProfiles(req);
             const u = await User.findOne({ _id: req.user._id, origin: req.origin }).select("qualityScore").lean();
             return { message: "", data: { added: r.quality, paid: r.paid, qualityScore: u?.qualityScore ?? null } };
         },
