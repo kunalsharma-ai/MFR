@@ -106,7 +106,7 @@ export function PhoneRow({ member }) {
       <span className="ma-row-l">{t("ma.phone")}</span>
       {open ? (
         <form className="ma-edit" onSubmit={save} aria-label={t("pe.edit")}>
-          <input value={v} onChange={(e) => setV(e.target.value)} aria-label={t("ma.phone")} inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" maxLength={24} autoFocus />
+          <input value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} aria-label={t("ma.phone")} inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" maxLength={24} autoFocus />
           <button type="submit" className="h-icon-btn" aria-label={t("c.save")} disabled={busy}><Icon name="check" size={16} /></button>
           <button type="button" className="h-icon-btn" aria-label={t("c.cancel")} onClick={() => setOpen(false)} disabled={busy}><Icon name="close" size={16} /></button>
           {err ? <small className="ma-err" role="alert">{err}</small> : null}
