@@ -112,7 +112,8 @@
 .hub.v8[data-type] .hn-new:hover { transform: translateY(-1px); filter: brightness(1.05); }
 .hub.v8[data-type] .hn-new-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: rgba(255, 255, 255, .2); }
 .hub.v8[data-type] .hn-new .hn-tx b { color: #fff; font-size: .92rem; }
-.hub.v8[data-type] .hn-new .hn-badge { margin-inline-start: auto; background: #fff; color: var(--ink); }
+/* issue #220: the count sits on a white pill in every mode, so its text is a fixed navy (var(--ink) turns near-white in dark/night) */
+.hub.v8[data-type] .hn-new .hn-badge { margin-inline-start: auto; background: #fff; color: #0B1E5B; }
 .hub.v8[data-type] .hn-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px 10px; scrollbar-width: thin; }
 .hub.v8[data-type] .hn-group + .hn-group { margin-top: 14px; padding-top: 0; border-top: 0; }
 .hub.v8[data-type] .hn-gt { display: block; margin: 0 0 4px; padding-inline: 10px; font-size: .6875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--nav-muted); }
