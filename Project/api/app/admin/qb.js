@@ -268,6 +268,112 @@ export async function setOptions(origin, name, options = []) {
     };
 }
 
+// ---- one answer at a time (admin.question_bank.option, contract 1.10.0) -------------------------------------------
+// Long lists (city has ~129k answers) can't go through setOptions, which takes the whole list. These change one answer
+// and touch nothing else. The value is the key members' answers are saved under, so it never changes; a retired answer
+// is hidden (isDeleted), never removed. Mongoose methods are used (not collection writes) so the option cache is reset.
+const OPTION_FIELDS = ["label", "parentValue", "isExclusive", "describeLabel", "countries", "sortOrder"];
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+function optionFields(body = {}) {
+    const out = {};
+    if (body.label !== undefined) {
+        if (typeof body.label !== "string" || !norm(body.label) || norm(body.label).length > 500) throw new AdminError("invalid_value", "The wording is required (up to 500 characters)");
+        out.label = norm(body.label);
+    }
+    if (body.parentValue !== undefined) {
+        if (!Array.isArray(body.parentValue) || body.parentValue.length > 200 || !body.parentValue.every((v) => typeof v === "string")) throw new AdminError("invalid_value", "parentValue is a list of answers of the parent question");
+        out.parentValue = [...new Set(body.parentValue.map(norm).filter(Boolean))];
+    }
+    if (body.isExclusive !== undefined) {
+        if (typeof body.isExclusive !== "boolean") throw new AdminError("invalid_value", "isExclusive is true or false");
+        out.isExclusive = body.isExclusive;
+    }
+    if (body.describeLabel !== undefined) out.describeLabel = norm(body.describeLabel).slice(0, 200);
+    if (body.countries !== undefined) {
+        if (!Array.isArray(body.countries)) throw new AdminError("invalid_value", "countries is a list of two-letter codes");
+        out.countries = [...new Set(body.countries.map(low).filter((c) => /^[a-z]{2}$/.test(c)))];
+    }
+    if (body.sortOrder !== undefined) {
+        if (!Number.isInteger(body.sortOrder) || body.sortOrder < 0 || body.sortOrder > 1000000) throw new AdminError("invalid_value", "sortOrder is a whole number");
+        out.sortOrder = body.sortOrder;
+    }
+    return out;
+}
+const optionView = (o) => (o ? { value: o.value, ...Object.fromEntries(OPTION_FIELDS.map((f) => [f, o[f] ?? null])), isActive: o.isDeleted !== true && o.isActive !== false } : null);
+async function questionFor(origin, name) {
+    const q = await Question.findOne({ origin, name: low(name), ...live }).lean();
+    if (!q) throw new AdminError("not_found", "Question not found", 404);
+    return q;
+}
+async function optionFor(origin, q, id) {
+    if (!OBJECT_ID.test(String(id))) throw new AdminError("not_found", "Answer not found", 404);
+    const o = await Option.findOne({ _id: id, origin, question: q.name, ...live }).select("+sortOrder +isActive").lean();
+    if (!o) throw new AdminError("not_found", "Answer not found", 404);
+    return o;
+}
+async function checkParentValues(origin, q, parentValue) {
+    if (!parentValue?.length) return;
+    if (!q.parent) throw new AdminError("invalid_value", "This question has no parent question, so the answer can't depend on one");
+    const found = await Option.find({ origin, question: low(q.parent), value: { $in: parentValue }, ...live }).select("value").lean();
+    const have = new Set(found.map((o) => o.value));
+    const missing = parentValue.filter((v) => !have.has(v));
+    if (missing.length) throw new AdminError("bad_parent", `${q.parent} has no answer ${missing.slice(0, 5).join(", ")}`);
+}
+
+export async function addOption(origin, name, body = {}) {
+    const q = await questionFor(origin, name);
+    const value = typeof body.value === "string" ? norm(body.value) : "";
+    if (!value || value.length > 200) throw new AdminError("invalid_value", "The value is required (up to 200 characters)");
+    const fields = optionFields({ ...body, label: body.label ?? body.value });
+    await checkParentValues(origin, q, fields.parentValue);
+    const pv = JSON.stringify([...(fields.parentValue || [])].sort());
+    const sameValue = await Option.find({ origin, question: q.name, value }).select("+sortOrder +isActive +isDeleted").lean();
+    if (sameValue.some((o) => o.isDeleted !== true && JSON.stringify([...(o.parentValue || [])].sort()) === pv)) throw new AdminError("duplicate", `The answer ${value} is already there`, 409);
+    if (fields.sortOrder === undefined) {
+        const last = await Option.findOne({ origin, question: q.name, ...live }).select("+sortOrder").sort({ sortOrder: -1 }).lean();
+        fields.sortOrder = (Number(last?.sortOrder) || 0) + 1;
+    }
+    // the same value and wording retired earlier comes back (the unique key is question + value + wording)
+    const retired = sameValue.find((o) => o.isDeleted === true && o.label === fields.label);
+    if (retired) {
+        await Option.updateOne({ _id: retired._id, origin }, { $set: { ...fields, parentValue: fields.parentValue || [], isDeleted: false, isActive: true, updatedAt: new Date() }, $unset: { deleted: 1 } });
+        return { id: String(retired._id), restored: true, before: null, after: { ...optionView({ ...retired, ...fields }), isActive: true } };
+    }
+    try {
+        const doc = await Option.create({ origin, question: q.name, value, parentValue: [], ...fields, isActive: true, isDeleted: false });
+        return { id: String(doc._id), restored: false, before: null, after: optionView(doc.toObject()) };
+    } catch (e) {
+        if (e?.code === 11000) throw new AdminError("duplicate", `The answer ${value} with that wording is already there`, 409);
+        throw e;
+    }
+}
+
+export async function updateOption(origin, name, id, body = {}) {
+    const q = await questionFor(origin, name);
+    const o = await optionFor(origin, q, id);
+    if (body.value !== undefined && norm(body.value) !== o.value) throw new AdminError("invalid_value", "The value can't change: members' answers are saved under it. Retire this answer and add a new one instead.");
+    const set = optionFields(body);
+    await checkParentValues(origin, q, set.parentValue);
+    const before = {}, after = {};
+    for (const [k, v] of Object.entries(set)) if (!same(o[k], v)) { before[k] = o[k] ?? null; after[k] = v; }
+    if (Object.keys(after).length) {
+        try {
+            await Option.updateOne({ _id: o._id, origin }, { $set: { ...after, updatedAt: new Date() } });
+        } catch (e) {
+            if (e?.code === 11000) throw new AdminError("duplicate", `Another answer ${o.value} already has that wording`, 409);
+            throw e;
+        }
+    }
+    return { id: String(o._id), value: o.value, before, after };
+}
+
+export async function retireOption(origin, name, id) {
+    const q = await questionFor(origin, name);
+    const o = await optionFor(origin, q, id);
+    await Option.updateOne({ _id: o._id, origin }, { $set: { isDeleted: true, isActive: false, "deleted.At": new Date(), updatedAt: new Date() } });
+    return { id: String(o._id), value: o.value, before: optionView(o), after: { ...optionView(o), isActive: false } };
+}
+
 // ---- profiles ----------------------------------------------------------------------------------------------------
 export async function listProfiles(origin, q = {}) {
     const f = { origin, ...live };
@@ -278,6 +384,36 @@ export async function listProfiles(origin, q = {}) {
         isActive: p.isActive !== false, points: p.points ?? null, estimatedMinutes: p.estimatedMinutes ?? null,
         questions: (p.pages || []).flatMap((pg) => (Array.isArray(pg) ? pg.slice(1) : [])).length,
     }));
+}
+
+/**
+ * A new profile (admin.profiles.create, contract 1.10.0). It starts switched off and empty, so members see nothing until
+ * MADP's questionnaire builder fills it (approved by a second admin) and an admin switches it on with updateProfile.
+ */
+export async function createProfile(origin, body = {}) {
+    const slug = low(body.slug), category = low(body.category), name = low(body.name);
+    if (!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(slug)) throw new AdminError("invalid_value", "The slug is the profile's key: lower case letters, digits, _ and -");
+    if (!/^[a-z0-9][a-z0-9 _-]{0,39}$/.test(category)) throw new AdminError("invalid_value", "Pick the segment (category) the profile is for");
+    if (!name || name.length > 120) throw new AdminError("invalid_value", "The name is required (up to 120 characters)");
+    if (!(await Question.countDocuments({ origin, category, ...live })) && !(await Profile.countDocuments({ origin, category, ...live }))) throw new AdminError("invalid_value", `There is no segment ${category} on this panel`);
+    const taken = await Profile.findOne({ origin, category, $or: [{ slug }, { name }] }).select("slug name isDeleted").lean();
+    if (taken) throw new AdminError("duplicate", taken.slug === slug ? `A ${category} profile with the slug ${slug} already exists${taken.isDeleted ? " (deleted)" : ""}` : `A ${category} profile called ${name} already exists${taken.isDeleted ? " (deleted)" : ""}`, 409);
+    const set = { slug, category, name, pages: [], isActive: false, isPrimary: false };
+    if (body.icon !== undefined && body.icon !== null) set.icon = norm(body.icon).slice(0, 200);
+    if (body.points !== undefined && body.points !== null) { if (!Number.isInteger(body.points) || body.points < 0 || body.points > 10000) throw new AdminError("invalid_value", "points is 0 to 10,000"); set.points = body.points; }
+    if (body.estimatedMinutes !== undefined && body.estimatedMinutes !== null) { if (!Number.isInteger(body.estimatedMinutes) || body.estimatedMinutes < 1 || body.estimatedMinutes > 120) throw new AdminError("invalid_value", "estimatedMinutes is 1 to 120"); set.estimatedMinutes = body.estimatedMinutes; }
+    if (body.sortOrder !== undefined && body.sortOrder !== null) { if (!Number.isInteger(body.sortOrder) || body.sortOrder < 0 || body.sortOrder > 10000) throw new AdminError("invalid_value", "sortOrder is a whole number"); set.sortOrder = body.sortOrder; }
+    else {
+        const last = await Profile.findOne({ origin, category, ...live }).select("+sortOrder").sort({ sortOrder: -1 }).lean();
+        set.sortOrder = (Number(last?.sortOrder) || 0) + 1;
+    }
+    try {
+        const doc = await Profile.create({ origin, ...set, isDeleted: false });
+        return { id: String(doc._id), before: null, after: set };
+    } catch (e) {
+        if (e?.code === 11000) throw new AdminError("duplicate", `A ${category} profile with that slug or name already exists`, 409);
+        throw e;
+    }
 }
 
 /** Order, on/off, points, icon, minutes, name, and the question list (pages). Teen profiles keep the guardrails. */
