@@ -2,6 +2,8 @@
 // My Account edits (Dec 2026):
 //   NameEditor      issue #199: edit button next to the name -> First / Middle / Last name, with the warning that a name
 //                   can be changed only once. After the change (member.nameChangedAt) the button is gone.
+//   PhoneRow        issue #218: edit button next to the mobile number with the warning that it can be changed only once.
+//                   After the change (member.phoneChangedAt) the edit button turns into a lock.
 //   LocationEditor  issue #200: Country -> State / Province -> City -> ZIP / postal code, the same choices and checks as
 //                   the sign-up form (frontend-1 SignupLocation.jsx), from the same data files (/data/geo, served by the
 //                   website). PATCH /api/v1/me/name and /api/v1/me/location check everything again on the server.
@@ -10,6 +12,7 @@ import { api } from "@/util";
 import Icon from "./icons.jsx";
 import { t } from "./strings";
 import { play } from "./sound";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 const NAME_OK = /^[\p{L}\p{M}][\p{L}\p{M}' .-]*$/u;
 
@@ -61,6 +64,63 @@ export function NameEditor({ member, teen }) {
         <button type="button" className="h-btn h-btn-soft" onClick={() => setOpen(false)} disabled={busy}>{t("c.cancel")}</button>
       </div>
     </form>
+  );
+}
+
+// ---- mobile number (issue #218) ----
+const phoneDigits = (v) => String(v || "").replace(/\D/g, "");
+export function showPhone(v) {
+  const d = phoneDigits(v);
+  if (!d) return "";
+  try { return parsePhoneNumberFromString(`+${d}`)?.formatInternational() || `+${d}`; } catch { return `+${d}`; }
+}
+
+export function PhoneRow({ member }) {
+  const [open, setOpen] = React.useState(false);
+  const [v, setV] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState("");
+  const locked = Boolean(member?.phoneChangedAt);
+  const shown = showPhone(member?.phone);
+  const start = () => { setV(shown); setErr(""); setOpen(true); };
+  async function save(e) {
+    e.preventDefault();
+    const d = phoneDigits(v);
+    let ok = false;
+    try { ok = d.length >= 6 && Boolean(parsePhoneNumberFromString(`+${d}`)?.isValid()); } catch { ok = false; }
+    if (!ok) { setErr(t("pe.bad")); play("error"); return; }
+    if (d === phoneDigits(member?.phone)) { setErr(t("pe.same")); play("error"); return; }
+    setBusy(true);
+    setErr("");
+    const r = await api.patch("/api/v1/me/phone", { phone: d });
+    setBusy(false);
+    if (r && r.status !== "error") {
+      play("complete");
+      setOpen(false);
+      member?.Reload?.(); // GET /me again: the new number and the lock
+    } else { setErr(r?.message || t("c.errorTitle")); play("error"); }
+  }
+  return (
+    <li className={`ma-row ma-phone ${locked ? "is-locked" : ""}`}>
+      <span className="ma-row-ic"><Icon name="support" size={18} /></span>
+      <span className="ma-row-l">{t("ma.phone")}</span>
+      {open ? (
+        <form className="ma-edit" onSubmit={save} aria-label={t("pe.edit")}>
+          <input value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} aria-label={t("ma.phone")} inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" maxLength={24} autoFocus />
+          <button type="submit" className="h-icon-btn" aria-label={t("c.save")} disabled={busy}><Icon name="check" size={16} /></button>
+          <button type="button" className="h-icon-btn" aria-label={t("c.cancel")} onClick={() => setOpen(false)} disabled={busy}><Icon name="close" size={16} /></button>
+          {err ? <small className="ma-err" role="alert">{err}</small> : null}
+        </form>
+      ) : (
+        <>
+          <span className={`ma-row-v ${shown ? "" : "muted"}`}>{shown || t("c.notSet")}</span>
+          {locked
+            ? <Icon name="lock" size={14} className="ma-lock" title={t("pe.locked")} />
+            : <button type="button" className="h-icon-btn" onClick={start} aria-label={t("pe.edit")} title={t("pe.edit")}><Icon name={shown ? "sliders" : "plus"} size={16} /></button>}
+        </>
+      )}
+      <small className={`ma-row-note ${locked ? "" : "warn"}`} role="note"><Icon name={locked ? "lock" : "alert"} size={12} /> {locked ? t("pe.lockedHint") : t("pe.once")}</small>
+    </li>
   );
 }
 

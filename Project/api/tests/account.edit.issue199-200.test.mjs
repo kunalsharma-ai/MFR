@@ -1,4 +1,4 @@
-// Issues #196, #199, #200: middle name in /me; My Account name change (once) and location change
+// Issues #196, #199, #200, #218: middle name in /me; My Account name change (once), location change, mobile number change (once)
 //   node --test --test-force-exit tests/account.edit.issue199-200.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -78,3 +78,42 @@ test("#200 location follows the sign-up rules", async () => {
     assert.equal(u2.address[0].zipcode, undefined);
 });
 
+
+test("#218 a member changes their mobile number once; checks, uniqueness and the lock", async () => {
+    const m = await H.member({ extra: { phone: "919811122233", isVerified: { phone: "verified" } } });
+    const bad = await H.call("PATCH", "/api/v1/me/phone", { phone: "12" }, m.token);
+    assert.equal(bad.status, 400, bad.text);
+    assert.equal(bad.json.code, "bad_phone");
+    const same = await H.call("PATCH", "/api/v1/me/phone", { phone: "+91 98111 22233" }, m.token);
+    assert.equal(same.json.code, "same_phone", same.text);
+    const other = await H.member({ extra: { phone: "919822233344" } });
+    const taken = await H.call("PATCH", "/api/v1/me/phone", { phone: "+91 98222 33344" }, m.token);
+    assert.equal(taken.status, 409, taken.text);
+    assert.equal(taken.json.code, "phone_taken");
+    assert.ok(other.id);
+
+    const ok = await H.call("PATCH", "/api/v1/me/phone", { phone: "+91 98333-44455" }, m.token);
+    assert.equal(ok.json.status, "success", ok.text);
+    assert.equal(ok.json.data.phone, "919833344455");
+    const me = await H.call("GET", "/api/v1/me", null, m.token);
+    assert.equal(me.json.data.phone, "919833344455");
+    assert.ok(me.json.data.phoneChangedAt, "the member area shows a lock instead of the edit button once this is set");
+    const u = await User.findById(m.id).select("+phoneHistory").lean();
+    assert.equal(u.phoneHistory.length, 1);
+    assert.equal(u.phoneHistory[0].phone, "919811122233");
+    assert.equal(u.isVerified.phone, "unverified", "a new number has not been checked yet");
+
+    const again = await H.call("PATCH", "/api/v1/me/phone", { phone: "+44 7700 900123" }, m.token);
+    assert.equal(again.status, 409, again.text);
+    assert.equal(again.json.code, "phone_locked");
+    assert.equal((await User.findById(m.id).lean()).phone, "919833344455");
+});
+
+test("#218 a member with no number can add one (once); signed out is refused", async () => {
+    const m = await H.member();
+    const ok = await H.call("PATCH", "/api/v1/me/phone", { phone: "+44 7911 123456" }, m.token);
+    assert.equal(ok.json.status, "success", ok.text);
+    assert.equal(ok.json.data.phone, "447911123456");
+    const r = await H.call("PATCH", "/api/v1/me/phone", { phone: "+44 7911 123457" }, null);
+    assert.equal(r.status, 401);
+});

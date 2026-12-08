@@ -17,7 +17,7 @@ import { useEngage } from "./engage/data";
 import { play } from "./sound";
 import { locale } from "./prefs";
 import PaymentMethods from "./payment.jsx";
-import { LocationEditor, NameEditor } from "./account-edit.jsx";
+import { LocationEditor, NameEditor, PhoneRow } from "./account-edit.jsx";
 
 import PhotoCropper from "./photo-cropper.jsx";
 import { PHOTO_MAX_BYTES, SOURCE_MAX_BYTES } from "./photo";
@@ -246,7 +246,7 @@ export function AccountPage() {
               <li className="ma-row"><span className="ma-row-ic"><Icon name="calendar" size={18} /></span><span className="ma-row-l">{t("ma.dob")}</span><span className="ma-row-v">{dob ? dob.toLocaleDateString(locale()) : "–"}</span><Icon name="lock" size={14} className="ma-lock" /></li>
               <li className="ma-row"><span className="ma-row-ic"><Icon name="mail" size={18} /></span><span className="ma-row-l">{t("ma.email")}</span><span className="ma-row-v">{member?.mail}</span><Icon name="lock" size={14} className="ma-lock" /></li>
               <EditableRow label={t("ma.altEmail")} icon="mail" value={member?.["alternate-email"]} field="alternate-email" member={member} />
-              <li className="ma-row"><span className="ma-row-ic"><Icon name="support" size={18} /></span><span className="ma-row-l">{t("ma.phone")}</span><span className={`ma-row-v ${member?.phone ? "" : "muted"}`}>{member?.phone ? `+${String(member.phone).replace(/^\+/, "")}` : t("c.notSet")}</span><Icon name="lock" size={14} className="ma-lock" /></li>
+              <PhoneRow member={member} />
               <EditableRow label={t("ma.altPhone")} icon="support" value={member?.["alternate-phone"]} field="alternate-phone" member={member} />
             </ul>
             <p className="k-note"><Icon name="lock" size={13} /> {t("ma2.lockedHint")}</p>

@@ -2,7 +2,7 @@
 // adm: { sid, by }; sid names the AdminSession row, which must still be open on every request.
 //
 // What an admin session can't do, whatever the route says (the member's own session can):
-//   - change the password, the e-mail address or the guardian's details
+//   - change the password, the e-mail address, the mobile number or the guardian's details
 //   - change payout details (paymentMethod, on any route)
 //   - redeem rewards or spend points (redemptions and their cancelling, draw tickets, prize machine plays)
 //   - e-mail a friend an invitation in the member's name
@@ -19,6 +19,7 @@ const BLOCKED = [
     ["*", /^\/api\/v1\/forgot-password/],
     ["PATCH", /^\/api\/v1\/me\/payment-method/],
     ["PATCH", /^\/api\/v1\/me\/name/], // issue #199: the member's one name change is theirs to use
+    ["PATCH", /^\/api\/v1\/me\/phone/], // issue #218: so is their one mobile number change (it is also a login)
     ["PATCH", /^\/api\/v1\/me\/parent-details/],
     ["PATCH", /^\/api\/v1\/user\/?$/], // set a password with an e-mailed code
     ["POST", /^\/api\/v1\/engagement\/rewards\/redeem/],
