@@ -529,6 +529,14 @@ a.k-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .rf-people li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-s); background: var(--card-2); }
 .rf-people b { font-size: .84rem; overflow-wrap: anywhere; }
 .rf-people em { font-style: normal; font-size: .72rem; color: var(--muted); }
+/* issue #229: room above "Invitations you sent" and under "People who joined with your link", and the joined rows
+   (avatar, name + date, progress steps, status) on one line */
+.rf-lists :is(.k-title, .h-h3) { margin: 0 0 12px; }
+.rf-lists .rf-people + :is(.k-title, .h-h3) { margin-top: 24px; }
+.rf-people.eg-rstatus li { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.rf-people.eg-rstatus li > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
+.rf-people.eg-rstatus li > span small { font-size: .72rem; color: var(--muted); }
+@media (max-width: 520px) { .rf-people.eg-rstatus li { grid-template-columns: auto minmax(0, 1fr) auto; } .rf-people.eg-rstatus li > em { grid-column: 2 / -1; } }
 .rf-av { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--sec); background: color-mix(in srgb, var(--sec) 13%, transparent); }
 
 /* ---------------- Settings: control centre ---------------- */
