@@ -9,6 +9,7 @@ import * as memberActions from "./memberactions.js";
 import * as qb from "./qb.js";
 import * as versions from "./versions.js";
 import * as socialFollows from "./socialfollows.js";
+import * as ratings from "./ratings.js";
 import * as points from "./points.js";
 import * as audiences from "./audiences.js";
 import * as surveys from "./surveys.js";
@@ -258,6 +259,12 @@ router.put("/support/link", handle((req) => supportLink.put(req.adminOrigin, req
 // The token MADP calls with: its lifetime, and renewing it (admin.token, utils/appToken.js)
 router.get("/token", handle((req) => token.info(req)));
 router.post("/token/renew", handle((req) => token.renew(req)));
+
+// Member ratings (admin.ratings, contract 1.12.0): ratings from the About section of the site; approve shows one on
+// the site, reject hides it.
+router.get("/ratings", handle((req) => ratings.list(req.adminOrigin, req.query)));
+router.get("/ratings/:id", handle((req) => ratings.get(req.adminOrigin, req.params.id)));
+router.post("/ratings/:id/decision", handle((req) => ratings.decide(req.adminOrigin, req.params.id, req.body || {}, `madp:${req.adminActor}`)));
 
 // Social follow verification (admin.social_follows, contract 1.11.0): members' "I follow MFR" requests with a
 // screenshot; approving credits the page's points once.
