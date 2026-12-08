@@ -17,6 +17,7 @@ import { AchievementShelf } from "./modules.jsx";
 import { BalanceStrip, StreakCard, PendingPanel, LedgerTable } from "./engage/activity.jsx";
 import { RewardsExtras } from "./engage/rewards.jsx";
 import { QualityTiers, QualityTrend, ReferralExtras, ReferralStatus, ShareButtons } from "./engage/growth.jsx";
+import { SocialFollowCard } from "./engage/social-follow.jsx";
 import { monthlyPoints, fmt, money, relDay } from "./data";
 import { useHub, levelStart } from "./store";
 import { useAlerts } from "./Shell.jsx";
@@ -463,6 +464,7 @@ export function ReferralsPage() {
         }
       />
       <CardBoundary name="referrals"><ReferralExtras /></CardBoundary>
+      <CardBoundary name="social-follow"><SocialFollowCard /></CardBoundary>
       <div className="rf-grid">
         <Reveal className="rf-share">
           <section aria-labelledby="rs-title">
