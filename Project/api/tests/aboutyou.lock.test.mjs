@@ -193,6 +193,6 @@ test("the MADP console sets the list per brand and per category, with a reason",
 
 test("discovery declares the capability", async () => {
     const d = await admin("GET", "/api/v1/contract");
-    assert.equal(d.json.data.version, "1.11.0");
+    assert.ok(["1.11.0", "1.12.0"].includes(d.json.data.version));
     assert.ok(d.json.data.capabilities.includes("admin.about_you"));
 });

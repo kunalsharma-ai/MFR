@@ -32,6 +32,7 @@ import { securityHeaders, sanitizeInput } from "../utils/security.js";
 
 import meRouter from "./api/Me.js";
 import adminRouter from "../admin/routes.js";
+import testimonialRouter from "./api/Testimonial.js";
 import { requireMadp } from "../admin/auth.js";
 import { handle } from "../admin/http.js";
 import { discoveryFor } from "../admin/contract.js";
@@ -88,6 +89,8 @@ router
     .use("/api/v1/help", isAuthenticated, helpRouter)
     .use("/api/v1/content", contentRouter)
     // follow MFR on social media for bonus points: the pages, the member's requests and the admin's decision
+    // members' ratings from the About section (Rate us / Reviews); approved in MADP (contract 1.12.0)
+    .use("/api/v1/testimonial", testimonialRouter)
     .use("/api/v1/socials", socialsRouter)
     .use("/api/v1/follow-social", followRouter)
     // MADP changed-since feeds (issue #128): members, answers, deletions, rewards, responses. Admin / app token only.
