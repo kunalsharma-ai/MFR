@@ -65,3 +65,5 @@ export { default as QualitySetting } from "./QualitySetting.js";
 export { default as SupportLink } from "./SupportLink.js";
 export { default as ChatThread } from "./ChatThread.js";
 export { default as ChatMessage } from "./ChatMessage.js";
+export { default as Social } from "./Social.js";
+export { default as SocialFollow } from "./SocialFollow.js";
