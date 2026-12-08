@@ -23,6 +23,7 @@ import engagementRouter from "./api/Engagement.js";
 import engagementPublicRouter from "./api/EngagementPublic.js";
 import contactRouter from "./api/Contact.js";
 import changesRouter from "./api/Changes.js";
+import { socials as socialsRouter, follow as followRouter } from "./api/Socials.js";
 
 import { isAuthenticated } from "../utils/index.js";
 import { requireAdmin } from "../utils/access.js";
@@ -86,6 +87,9 @@ router
     .use("/api/v1/chat", isAuthenticated, chatRouter)
     .use("/api/v1/help", isAuthenticated, helpRouter)
     .use("/api/v1/content", contentRouter)
+    // follow MFR on social media for bonus points: the pages, the member's requests and the admin's decision
+    .use("/api/v1/socials", socialsRouter)
+    .use("/api/v1/follow-social", followRouter)
     // MADP changed-since feeds (issue #128): members, answers, deletions, rewards, responses. Admin / app token only.
     .use("/api/v1/changes", changesRouter)
 
