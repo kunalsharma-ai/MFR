@@ -171,8 +171,8 @@ export function SocialFollowCard() {
         .sf-how{margin:0 0 14px;font-size:.85rem;color:var(--muted)}
         .sf-how summary{cursor:pointer;font-weight:700;color:var(--text);width:max-content}
         .sf-how p{margin:6px 0 0;line-height:1.6;max-width:78ch}
-        .sf-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-        .sf-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 14px 14px;border-radius:16px;text-align:center;
+        .sf-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+        .sf-tile{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 14px 14px;border-radius:16px;text-align:center;
           background:linear-gradient(180deg,color-mix(in srgb,var(--sf-c) 9%,var(--card-2,var(--card))) 0%,var(--card-2,var(--card)) 70%);
           border:1px solid var(--border-2,var(--border));transition:transform .2s,box-shadow .2s,border-color .2s}
         .sf-tile:hover{transform:translateY(-2px);box-shadow:0 14px 28px -18px color-mix(in srgb,var(--sf-c) 70%,transparent)}
@@ -185,7 +185,9 @@ export function SocialFollowCard() {
         .is-done .sf-pts{color:var(--success)}.is-pending .sf-pts{color:var(--warning)}
         .sf-note{font-size:.75rem;color:var(--error)}
         .sf-btns{display:grid;gap:6px;width:100%;margin-top:4px}
-        .sf-btns .h-btn{width:100%;justify-content:center;min-height:36px;font-size:.8rem}
+        .sf-btns{min-width:0}
+        /* issue #227: long labels (Subscribe on YouTube, Verify subscription) wrap inside the tile instead of overflowing */
+        .sf-btns .h-btn{width:100%;max-width:100%;min-width:0;box-sizing:border-box;justify-content:center;min-height:36px;height:auto;padding:7px 10px;font-size:.8rem;line-height:1.25;white-space:normal;text-align:center;overflow-wrap:anywhere}
         .sf-btns .h-btn:disabled{opacity:.5;cursor:not-allowed}
         .sf-state{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border-radius:999px;font-size:.8rem;font-weight:700}
         .sf-state.ok{background:color-mix(in srgb,var(--success) 15%,transparent);color:var(--success)}
