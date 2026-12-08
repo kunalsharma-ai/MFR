@@ -74,10 +74,10 @@ test.after(async () => {
     await mongoose.disconnect();
 });
 
-test("discovery declares contract 1.9.0 with admin.members.contact", async () => {
+test("discovery declares contract 1.10.0 with admin.members.contact", async () => {
     const r = await admin("GET", "/api/v1/contract");
     assert.equal(r.status, 200);
-    assert.equal(r.json.data.version, "1.9.0");
+    assert.equal(r.json.data.version, "1.10.0");
     assert.ok(r.json.data.capabilities.includes("admin.members.contact"));
 });
 

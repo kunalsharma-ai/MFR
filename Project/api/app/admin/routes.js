@@ -85,6 +85,10 @@ router.post("/questions", handle((req) => qb.createQuestion(req.adminOrigin, req
 router.get("/questions/:name", handle((req) => qb.getQuestion(req.adminOrigin, req.params.name)));
 router.put("/questions/:name", handle((req) => qb.updateQuestion(req.adminOrigin, req.params.name, req.body || {})));
 router.put("/questions/:name/options", handle((req) => qb.setOptions(req.adminOrigin, req.params.name, req.body?.options)));
+// One answer at a time, for lists too long to send whole (admin.question_bank.option, contract 1.10.0)
+router.post("/questions/:name/options", handle((req) => qb.addOption(req.adminOrigin, req.params.name, req.body || {})));
+router.put("/questions/:name/options/:id", handle((req) => qb.updateOption(req.adminOrigin, req.params.name, req.params.id, req.body || {})));
+router.post("/questions/:name/options/:id/retire", handle((req) => qb.retireOption(req.adminOrigin, req.params.name, req.params.id)));
 // Versions and translations (module 3)
 router.get("/qb/versions", handle((req) => versions.listVersions(req.adminOrigin)));
 router.post("/qb/versions", handle((req) => versions.createDraft(req.adminOrigin, req.body || {}, req.adminActor)));
@@ -95,6 +99,8 @@ router.get("/qb/translations/missing", handle((req) => versions.missingTranslati
 // Profiles (module 4)
 router.get("/profiles", handle((req) => qb.listProfiles(req.adminOrigin, req.query)));
 router.get("/profiles/completion", handle((req) => qb.completionReport(req.adminOrigin, req.query)));
+// A new profile, switched off and empty until the builder fills it (admin.profiles.create, contract 1.10.0)
+router.post("/profiles", handle((req) => qb.createProfile(req.adminOrigin, req.body || {})));
 router.put("/profiles/:id", handle((req) => qb.updateProfile(req.adminOrigin, req.params.id, req.body || {})));
 
 // About You lock: which profiles a member finishes before surveys and the other profiles open (member/aboutYou.js)
