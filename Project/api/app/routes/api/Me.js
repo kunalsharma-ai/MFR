@@ -46,7 +46,7 @@ import { settleProfiles, settleCompletion, explainProfiles, DEFAULT_PROFILE_POIN
 import { withRequest } from "../../utils/requestContext.js";
 import * as Sessions from "../../utils/memberSession.js";
 import * as Marketing from "../../engagement/marketing.js";
-import { changeName, changeLocation } from "../../member/accountEdit.js";
+import { changeName, changeLocation, changePhone } from "../../member/accountEdit.js";
 async function redeemedPoints(user, origin) {
     const r = await Redemption.aggregate([
         { $match: { user: new mongoose.Types.ObjectId(String(user)), origin, status: { $in: ["requested", "guardian_pending", "approved", "fulfilled"] } } },
@@ -444,13 +444,21 @@ router
         },
         userController
     ))
-// My Account: the member changes their own name once (issue #199) and their location (issue #200)
+// My Account: the member changes their own name once (issue #199), mobile number once (issue #218) and location (issue #200)
 router
     .patch("/name", expressRoute(
         async req => {
             if (!req.user || !req.user._id) throw new Error("Invalid request");
             const data = await changeName(req.user._id, req.origin, req.body || {});
             return { message: "Your name has been updated.", data: { ...data, firstname: data.name.first, middlename: data.name.middle || "", lastname: data.name.last } };
+        },
+        userController
+    ))
+    // issue #218: the member changes their own mobile number once
+    .patch("/phone", expressRoute(
+        async req => {
+            if (!req.user || !req.user._id) throw new Error("Invalid request");
+            return { message: "Your mobile number has been updated.", data: await changePhone(req.user._id, req.origin, req.body || {}) };
         },
         userController
     ))

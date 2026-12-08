@@ -720,6 +720,10 @@ a.k-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .ma-edit { grid-column: 3 / -1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .ma-edit input { flex: 1 1 140px; min-width: 0; min-height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--card-2); color: var(--text); font: 500 .88rem var(--font); }
 .ma-err { flex-basis: 100%; color: var(--error); font-size: .74rem; }
+/* issue #218: the note under the mobile number (changed once only / locked) */
+.ma-phone > .ma-lock { color: var(--faint); justify-self: center; width: 38px; }
+.ma-row-note { grid-column: 2 / -1; margin-top: -4px; display: flex; align-items: center; gap: 5px; font-size: .74rem; font-weight: 600; color: var(--muted); }
+.ma-row-note.warn { color: color-mix(in srgb, var(--warning, #B45309) 82%, var(--text)); }
 .ma-geo { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ma-geo li { display: grid; padding: 10px 12px; border-radius: var(--r-s); background: var(--card-2); animation: h-rise .45s var(--ease) both; animation-delay: calc(var(--i) * 60ms); min-width: 0; }
 .ma-geo small { font-size: .68rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -1048,6 +1052,8 @@ a.k-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
   .ma-row > :last-child { grid-column: 3; grid-row: 1 / span 2; }
   .ma-row-ic { grid-row: 1 / span 2; }
   .ma-edit { grid-column: 2 / -1; grid-row: 2; }
+  .ma-row > .ma-row-note:last-child { grid-column: 2 / -1; grid-row: 3; margin-top: 0; }
+  .ma-phone > :is(.h-icon-btn, .ma-lock) { grid-column: 3; grid-row: 1 / span 2; }
   .ma-life { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ma-life b { font-size: 1.05rem; }
   .ma-geo { grid-template-columns: 1fr 1fr; }

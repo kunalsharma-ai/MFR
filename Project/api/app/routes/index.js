@@ -40,7 +40,7 @@ import contentRouter from "./api/Content.js";
 import { alerts as alertsRouter, help as helpRouter } from "./api/Inbox.js";
 // Fixes this build carries, so anyone can open /api/v1/version and see whether a fix is live (issue #172: QA kept
 // testing a server that did not have #166 yet). Add a short name when a fix needs a redeploy to be seen.
-const LIVE_FIXES = ["profile-segment-165", "profile-status-172", "profile-zero-reward-175", "db-cpu-completion-188", "option-exists-189", "me-middlename-196", "finished-zero-197", "name-once-199", "location-edit-200", "ticket-author-201", "contact-lead-204", "member-chat"];
+const LIVE_FIXES = ["profile-segment-165", "profile-status-172", "profile-zero-reward-175", "db-cpu-completion-188", "option-exists-189", "me-middlename-196", "finished-zero-197", "name-once-199", "location-edit-200", "ticket-author-201", "contact-lead-204", "member-chat", "phone-once-218"];
 const router = express.Router();
 router
     // every answer gets the browser security headers; member routes run in their own request context (so two

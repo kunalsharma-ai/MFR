@@ -1,10 +1,14 @@
 // My Account edits a member makes themselves (Dec 2026):
 //   issue #199  name: first, middle and last name, changed ONCE. User.nameChangedAt marks the change; after it the
 //               member sees no edit button and the API refuses (409 name_locked). An admin can still correct a name.
+//   issue #218  mobile number: changed ONCE, like the name. User.phoneChangedAt locks it (409 phone_locked); the number
+//               must be a valid international number and not another account's (it is also a login), and the phone
+//               check goes back to unverified.
 //   issue #200  location: country, state, city and ZIP / postal code, with the same rules as the sign-up form
 //               (frontend-1 SignupLocation.jsx): the country must be a real one, a state from the country's list is
 //               stored by name, the city is required, and the ZIP must match the country's postcode pattern.
 import fs from "fs";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { User } from "../model/index.js";
 
 export class AccountEditError extends Error {
@@ -55,6 +59,40 @@ export async function changeName(userId, origin, body = {}) {
     );
     if (!r.modifiedCount) throw new AccountEditError("name_locked", "Your name can be changed only once, and it has already been changed.", 409);
     return { name: { ...cur, ...next }, nameChangedAt: at };
+}
+
+// ---- mobile number (issue #218) ----
+// Stored the way sign-up stores it (frontend-1 registerPayload.js): country code + number, digits only.
+export function cleanPhone(v) {
+    const digits = String(v ?? "").replace(/\D/g, "");
+    if (!digits) throw new AccountEditError("bad_phone", "Enter your mobile number with its country code.");
+    const p = digits.length >= 6 && digits.length <= 15 ? parsePhoneNumberFromString(`+${digits}`) : null;
+    if (!p || !p.isValid()) throw new AccountEditError("bad_phone", "That mobile number doesn't look right. Check the country code and the number.");
+    return digits;
+}
+
+const PHONE_LOCKED = "Your mobile number can be changed only once, and it has already been changed.";
+export async function changePhone(userId, origin, body = {}) {
+    const user = await User.findOne({ _id: userId, origin }).select("phone phoneChangedAt").lean();
+    if (!user) throw new AccountEditError("not_found", "Account not found.", 404);
+    if (user.phoneChangedAt) throw new AccountEditError("phone_locked", PHONE_LOCKED, 409);
+    const phone = cleanPhone(body.phone);
+    const cur = String(user.phone || "").replace(/\D/g, "");
+    if (phone === cur) throw new AccountEditError("same_phone", "This is already your mobile number.");
+    // the number is also a login (POST /user/login with phone), so two accounts on one site can't share it
+    const taken = await User.exists({ _id: { $ne: userId }, origin, phone: { $in: [phone, `+${phone}`] } });
+    if (taken) throw new AccountEditError("phone_taken", "This mobile number is already used by another account.", 409);
+    const at = new Date();
+    const r = await User.updateOne(
+        { _id: userId, origin, phoneChangedAt: null },
+        {
+            $set: { phone, phoneChangedAt: at, "isVerified.phone": "unverified" },
+            $push: { phoneHistory: { phone: cur, changedAt: at } },
+        },
+        { runValidators: false },
+    );
+    if (!r.modifiedCount) throw new AccountEditError("phone_locked", PHONE_LOCKED, 409);
+    return { phone, phoneChangedAt: at };
 }
 
 // ---- location (issue #200) ----

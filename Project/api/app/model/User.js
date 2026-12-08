@@ -62,6 +62,13 @@ export default mongooseModel(
             default: undefined,
             select: false,
         },
+        // issue #218: a member may change their own mobile number once (My Account); same idea as the name
+        phoneChangedAt: { type: Date, default: null },
+        phoneHistory: {
+            type: [{ _id: false, phone: String, changedAt: Date }],
+            default: undefined,
+            select: false,
+        },
         gender: {
             type: String,
             enum: ["Male", "Female", "Other"],
