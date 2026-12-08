@@ -6,6 +6,13 @@
   box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--xa) 80%, transparent), inset 0 1px 0 rgba(255, 255, 255, .8); --text: #10173d; --muted: #4a4f6e; color: #10173d; }
 .hub.v8[data-type] .h8.h10.seg-consumer .h8-accent { background: linear-gradient(90deg, var(--xa), var(--xb)); -webkit-background-clip: text; background-clip: text; }
 .hub.v8[data-type] .h8.h10.seg-consumer .h8-stats li, .hub.v8[data-type] .h8.h10.seg-consumer .h8-eyebrow { background: rgba(255, 255, 255, .78); border-color: rgba(255, 255, 255, .9); }
+/* issue #226: the Consumer hero stays light in dark and night mode, but its chips (activity counts, settings summary,
+   referral counts, quality steps) and second buttons took the dark card colour with navy text: dark on dark. */
+.hub.v8[data-type] .h8.h10.seg-consumer :is(.ac-pulse li, .st-now li, .qs-why li, .rf-counts li, [class*="-chip"]) { background: rgba(255, 255, 255, .78); border-color: rgba(16, 23, 61, .1); color: #10173d; }
+.hub.v8[data-type] .h8.h10.seg-consumer :is(.ac-pulse li, .st-now li, .qs-why li, .rf-counts li) :is(b, em, svg) { color: #10173d; }
+.hub.v8[data-type] .h8.h10.seg-consumer :is(.ac-pulse li, .st-now li, .qs-why li, .rf-counts li) small { color: #4a4f6e; }
+.hub.v8[data-type] .h8.h10.seg-consumer .qs-why li > span { color: #fff; }
+.hub.v8[data-type] .h8.h10.seg-consumer .h8-actions .h-btn:not(.h-btn-primary) { color: #10173d; background: rgba(255, 255, 255, .78); border-color: rgba(16, 23, 61, .14); }
 .hub.v8[data-type] .h8.h10:is(.seg-professional, .seg-teen) { --text: #ffffff; --muted: rgba(232, 236, 255, .86); color: #fff; }
 .hub.v8[data-type] .h8.h10.seg-professional { background: radial-gradient(60% 110% at 82% 40%, color-mix(in srgb, var(--x3) 80%, transparent), transparent 70%), linear-gradient(135deg, var(--x1) 0%, var(--x2) 100%);
   box-shadow: 0 30px 60px -36px #000, inset 0 1px 0 rgba(255, 255, 255, .08); }
