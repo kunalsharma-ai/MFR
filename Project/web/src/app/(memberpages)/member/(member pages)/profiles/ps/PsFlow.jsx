@@ -17,6 +17,7 @@ import { bumpRewards } from "@/hooks/useRewardsRefresh";
 import { useI18n } from "./i18n.js";
 import { themeOfProfile, progressOf, questionCount } from "./PsHub.jsx";
 import { themeVars } from "./themes.js";
+import useProfileDark from "@/hooks/useProfileDark";
 import { emojiUrl } from "./assets.js";
 import { answerIcon } from "./answerIcons.js";
 import { questionIcon } from "./optionIcons.js";
@@ -283,7 +284,10 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   // under a name the server never reads, so the profile never completed
   const pages = React.useMemo(() => withoutAccountFields(withAdditions((survey.pages || []).map((p) => (Array.isArray(p) ? [p[0], ...p.slice(1).map((n) => String(n ?? "").trim().toLowerCase())] : p)), extraCat, survey.slug), survey.slug), [survey.pages, survey.slug, extraCat]);
   const th = React.useMemo(() => themeOfProfile(survey), [survey]);
-  const vars = React.useMemo(() => themeVars(th, false), [th]);
+  // issue #231: the profile form follows the hub's dark / night mode (useProfileDark is kept in step by hub/prefs.js);
+  // it was always drawn in the light colours, so in dark mode the page stayed light and the question text faded out
+  const [darkUI] = useProfileDark();
+  const vars = React.useMemo(() => themeVars(th, darkUI), [th, darkUI]);
   const wasDone = progressOf(survey).done;
   const [mode, setMode] = React.useState(wasDone ? "review" : "q");
   const [pageIdx, setPageIdx] = React.useState(0);
@@ -644,7 +648,7 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   const lastQ = pageIdx + 1 >= pages.length && idx >= flow.length - 1 && !waiting;
   const colors = [...th.c.slice(5), "#ffd36a", "#ffa200"];
   return (
-    <div className={`flow w-${th.id} card-${th.card} ${th.dark ? "is-dark" : ""}`} style={{ ...vars, minHeight: "calc(100vh - 70px)" }} ref={top}>
+    <div className={`flow w-${th.id} card-${th.card} ${th.dark || darkUI ? "is-dark" : ""}`} style={{ ...vars, minHeight: "calc(100vh - 70px)" }} ref={top}>
       <ThemeScene theme={th} />
       <div className="flow-in">
         <aside className="panel" aria-label={survey.name}>

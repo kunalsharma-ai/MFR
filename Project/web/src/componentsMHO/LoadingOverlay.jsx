@@ -2,6 +2,16 @@
 import React from "react";
 import { keyframes } from "@mui/system";
 import { Page } from "@/util";
+import { getPrefs, resolvedMode } from "@/app/(memberpages)/member/hub/prefs";
+
+// issue #231: the member area's loading screen follows the hub's light / dark / night mode instead of always white
+function useHubDark() {
+  const [dark, setDark] = React.useState(false);
+  React.useLayoutEffect(() => {
+    try { setDark(resolvedMode(getPrefs()) !== "light"); } catch (e) { /* no saved preferences: light */ }
+  }, []);
+  return dark;
+}
 
 // Define rotation animation
 const spin = keyframes`
@@ -14,6 +24,7 @@ const spin = keyframes`
 `;
 
 function LoadingOverlay({ zIndex = 9998 }) {
+  const dark = useHubDark();
   return (
     <Page.Box
       sx={{
@@ -23,7 +34,8 @@ function LoadingOverlay({ zIndex = 9998 }) {
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: "rgba(255, 255, 255, 0.5)",
+        backgroundColor: dark ? "rgba(7, 13, 36, 0.94)" : "rgba(255, 255, 255, 0.5)",
+        colorScheme: dark ? "dark" : "light",
         backdropFilter: "blur(15px)",
         zIndex: zIndex,
       }}
