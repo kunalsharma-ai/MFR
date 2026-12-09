@@ -287,7 +287,7 @@ function Screenshot({ no, id }) {
   return src ? <img className="hp-desk-shot" src={src} alt="Your screenshot" /> : null;
 }
 
-function DeskTicket({ no, fresh, onBack, onChanged }) {
+export function DeskTicket({ no, fresh, onBack, onChanged }) {
   const [x, setX] = React.useState(null);
   const [err, setErr] = React.useState("");
   const [text, setText] = React.useState("");
