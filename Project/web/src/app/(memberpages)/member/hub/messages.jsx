@@ -3,6 +3,8 @@
 //   Team chat   GET/POST /api/v1/chat (member/chat.js). The team answers from MADP (admin.chat), so replies show here.
 //   Notices     GET /api/v1/alerts (the bell's feed)
 //   Tickets     GET /api/v1/support/mine (Help centre tickets; the conversation opens on the Support page)
+//   Help desk   GET /api/v1/helpdesk/tickets while MADP's help desk is on: answered by MADP's automation or our team,
+//               opened right here with "Did this solve it?" and replies (Kunal, 9 Dec 2026: same on T2O, MFR, MHO)
 // Two panes on desktop (inbox + conversation), list then conversation on phones. Each segment has its own look
 // (chat/chat.css): Consumer warm studio, Professional navy research desk with gold, Teen neon crew room.
 import React from "react";
@@ -16,6 +18,9 @@ import { useAlerts, NewsletterDialog } from "./Shell.jsx";
 import { useMyQueries } from "./help/data";
 import { memberTypeOf, relDay } from "./data";
 import { useChat, useChatSend, markChatRead, loadOlder } from "./chat/data";
+import { DeskTicket, useHelpdesk } from "./help/HelpDesk.jsx";
+import { api } from "@/util";
+import "./help/help.css";
 import "./chat/chat.css";
 
 const ticketState = (s) => (["resolved", "closed"].includes(s) ? "done" : s === "pending" ? "pending" : "progress");
@@ -31,12 +36,27 @@ const TOPIC_ICON = { surveys: "surveys", points: "coin", rewards: "gift", profil
 const hhmm = (d) => (d ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
 const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString();
 
+/** The member's help desk tickets from MADP; empty while the help desk is off. */
+function useDeskTickets(on) {
+  const [list, setList] = React.useState([]);
+  const [n, setN] = React.useState(0);
+  React.useEffect(() => {
+    if (!on) return undefined;
+    let live = true;
+    api.get("/api/v1/helpdesk/tickets").then((r) => live && r?.status === "success" && setList(r.data?.tickets || [])).catch(() => {});
+    return () => { live = false; };
+  }, [on, n]);
+  return { list, reload: () => setN((x) => x + 1) };
+}
+const deskStatus = (x) => (x.solved ? "resolved" : x.status_label === "Waiting for you" ? "pending" : "open");
+
 export default function MessagesPage() {
   const member = useMember();
   const type = memberTypeOf(member);
   const alerts = useAlerts();
   const queries = useMyQueries();
   const chat = useChat();
+  const desk = useDeskTickets(useHelpdesk());
   const [tab, setTab] = React.useState("all");
   const [q, setQ] = React.useState("");
   const [sel, setSel] = React.useState("chat");
@@ -46,10 +66,11 @@ export default function MessagesPage() {
   const thread = chat.data?.thread || null;
   const lastMsg = chat.data?.items?.at(-1) || null;
   const unread = thread?.memberUnread || 0;
-  const openTickets = (queries.data || []).filter((x) => ticketState(x.status) !== "done").length;
+  const openTickets = (queries.data || []).filter((x) => ticketState(x.status) !== "done").length + desk.list.filter((x) => !x.solved).length;
   const items = [
     ...(alerts.data || []).map((a) => ({ kind: "note", id: `n-${a.id}`, title: a.subtitle || a.title, from: a.title || t("msg.platform"), text: a.message, at: a.at, a })),
     ...(queries.data || []).map((x) => ({ kind: "ticket", id: `q-${x.id}`, title: x.subject || t("hp.noSubject"), from: t("msg.support"), text: `#${x.no} · ${t(`hp.status.${x.status}`)}`, at: x.at, q: x })),
+    ...desk.list.map((x) => ({ kind: "ticket", id: `hd-${x.ticket_no}`, title: x.subject || x.topic || t("hp.noSubject"), from: t("msg.support"), text: `#${x.ticket_no} · ${t(`hp.status.${deskStatus(x)}`)}`, at: x.updated_at ? new Date(x.updated_at) : null, hd: x })),
   ].sort((x, y) => (y.at?.getTime() || 0) - (x.at?.getTime() || 0));
   const needle = q.trim().toLowerCase();
   const match = (s) => !needle || String(s || "").toLowerCase().includes(needle);
@@ -83,7 +104,7 @@ export default function MessagesPage() {
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("cx.search")} aria-label={t("cx.search")} />
           </label>
           <div className="cx-chips" role="tablist" aria-label={t("nav.messages")}>
-            {[["all", "cx.all", items.length + 1], ["chat", "cx.chat", unread], ["note", "cx.notes", alerts.data?.length || 0], ["ticket", "cx.tickets", queries.data?.length || 0]].map(([k, l, n]) => (
+            {[["all", "cx.all", items.length + 1], ["chat", "cx.chat", unread], ["note", "cx.notes", alerts.data?.length || 0], ["ticket", "cx.tickets", (queries.data?.length || 0) + desk.list.length]].map(([k, l, n]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
                 {t(l)} {n ? <b>{n}</b> : null}
               </button>
@@ -126,7 +147,7 @@ export default function MessagesPage() {
         </aside>
         <section className="cx-pane" aria-live="polite">
           <button type="button" className="cx-back" onClick={() => setView("list")}><Icon name="chevron" size={16} /> {t("cx.back")}</button>
-          {cur ? <Detail m={cur} setPopup={setPopup} /> : <ChatWindow chat={chat} type={type} member={member} />}
+          {cur?.hd ? <DeskTicket key={cur.hd.ticket_no} no={cur.hd.ticket_no} onBack={() => { setSel("chat"); setView("list"); }} onChanged={desk.reload} /> : cur ? <Detail m={cur} setPopup={setPopup} /> : <ChatWindow chat={chat} type={type} member={member} />}
         </section>
       </div>
       <NewsletterDialog url={popup} onClose={() => setPopup(null)} />
