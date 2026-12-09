@@ -40,14 +40,17 @@ const REASON = {
     reactivate: () => "Reactivate the account (requested from My Account)",
 };
 
-export async function fileAccountAction(member, origin, body = {}) {
-    const parsed = parseAction(body.action);
-    if (!parsed) throw new AccountActionError("This action is not available.");
-    if (body.id && String(body.id) !== String(member._id)) throw new AccountActionError("This request is not for your account.", 403, "forbidden");
-
-    const password = typeof body.password === "string" ? body.password : "";
+/**
+ * The signed-in member's own password, checked against their account. Resolves to the user; throws AccountActionError.
+ * The page checks the password with this at its Verify step (POST /api/v1/auth/delete/verify), before the member
+ * confirms, the same way MyHealthOpinions' Account Care page does. Before, any text passed Verify and a wrong password
+ * only showed up after Confirm.
+ */
+export async function checkPassword(member, origin, value) {
+    if (member?.isApp) throw new AccountActionError("This request is not for your account.", 403, "forbidden");
+    const password = typeof value === "string" ? value : "";
     if (!password) throw new AccountActionError("Please enter your password.", 401, "password");
-    const user = await User.findById(member._id);
+    const user = await User.findOne({ _id: member?._id, origin });
     if (!user) throw new AccountActionError("This request is not for your account.", 403, "forbidden");
     let ok = false;
     try {
@@ -56,6 +59,16 @@ export async function fileAccountAction(member, origin, body = {}) {
         throw new AccountActionError("Your account has no password yet. Set one with Forgot password, then try again.", 401, "password");
     }
     if (!ok) throw new AccountActionError("That password is not right. Please try again.", 401, "password");
+    return user;
+}
+
+export async function fileAccountAction(member, origin, body = {}) {
+    const parsed = parseAction(body.action);
+    if (!parsed) throw new AccountActionError("This action is not available.");
+    if (member?.isApp) throw new AccountActionError("This request is not for your account.", 403, "forbidden");
+    if (body.id && String(body.id) !== String(member._id)) throw new AccountActionError("This request is not for your account.", 403, "forbidden");
+
+    const user = await checkPassword(member, origin, body.password);
 
     const { kind, days } = parsed;
     try {
@@ -71,3 +84,9 @@ export async function fileAccountAction(member, origin, body = {}) {
     }
 }
 
+
+/** The member's own requests, newest first (no admin notes). My Account shows the open one. */
+export async function myRequests(member, origin) {
+    const rows = await DataRequest.find({ user: member._id, origin }).sort({ createdAt: -1 }).limit(10).lean();
+    return rows.map((r) => ({ id: String(r._id), kind: r.kind || "delete", days: r.days ?? null, status: r.status, note: r.note || "", at: r.createdAt }));
+}

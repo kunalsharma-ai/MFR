@@ -20,6 +20,7 @@ import PaymentMethods from "./payment.jsx";
 import { LocationEditor, NameEditor, PhoneRow } from "./account-edit.jsx";
 
 import PhotoCropper from "./photo-cropper.jsx";
+import AccountCare from "./account-care.jsx";
 import { PHOTO_MAX_BYTES, SOURCE_MAX_BYTES } from "./photo";
 
 /* Profile photo: pick → crop (photo-cropper.jsx: square, shrunk to a small WebP) → preview → upload (existing
@@ -306,11 +307,7 @@ export function AccountPage() {
         </Reveal>
 
         <Reveal className="ma-close">
-          <section aria-labelledby="mc-title">
-            <h2 className="k-title" id="mc-title">{t("ma.close")}</h2>
-            <p>{t("ma.closeText")}</p>
-            <Link href="/member/help?ask=account" className="h-btn h-btn-soft">{t("ma.closeCta")} <Icon name="arrow" size={16} /></Link>
-          </section>
+          <AccountCare />
         </Reveal>
       </div>
     </div>

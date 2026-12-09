@@ -258,7 +258,7 @@ function SendingStep() {
     const ids = [350, 850, 1350].map((t, i) => setTimeout(() => { setN(i + 1); sound.play('tap'); }, t));
     return () => ids.forEach(clearTimeout);
   }, []);
-  const items = ['Confirming your verified session', 'Generating your request ID', 'Creating your support ticket'];
+  const items = ['Confirming your verified session', 'Generating your request ID', 'Sending it to our Support Team'];
   return (
     <div className="sending" aria-live="polite">
       <div className="loader3d" aria-hidden="true"><i /><i /><i /></div>
@@ -287,19 +287,26 @@ function DoneStep({ A, k, req, user, links, onTrack }) {
           </div>
           <div className="seal-obj"><Object3D k={k} size={46} /></div>
         </div>
-        <h2 id="mfr-m-title">Account Request Created</h2>
+        <h2 id="mfr-m-title">{req.signedOut ? 'Request Received' : 'Account Request Created'}</h2>
         <CopyId id={req.id} prefix="Request ID:" />
-        <p>Your request has been successfully submitted to the MyFrequentRewards Support Team.</p>
+        <p>{req.signedOut ? 'Thank you. Your password was verified and your request has been sent to the MyFrequentRewards Support Team.' : 'Your request has been successfully submitted to the MyFrequentRewards Support Team.'}</p>
       </div>
       <div className="next">
         <h3>What happens next?</h3>
         <ol>{NEXT_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
       </div>
       <div className="eta"><Icon name="clock" /><div><small>Estimated completion</small><b>{SLA_TEXT}</b></div></div>
-      <p className="note"><Icon name="mail" />We’ve sent a “Request Received” email to {user.email}.</p>
+      <p className="note"><Icon name="mail" />Our Support Team will contact you at {user.email} about this request.</p>
+      {req.signedOut && <p className="note"><Icon name="lock" />For your security, you have been signed out of your account.</p>}
       <div className="actions">
-        <a className="btn ghost" href={links.dashboard} onClick={links.onNavigate ? (e) => links.onNavigate(e, 'dashboard') : undefined}><Icon name="home" />Back to dashboard</a>
-        <button type="button" className="btn fill" onClick={onTrack} data-autofocus>Track my request<Icon name="chev" /></button>
+        {req.signedOut ? (
+          <a className="btn fill" href={links.home || '/'} onClick={links.onNavigate ? (e) => links.onNavigate(e, 'home') : undefined} data-autofocus><Icon name="home" />Return to home</a>
+        ) : (
+          <>
+            <a className="btn ghost" href={links.dashboard} onClick={links.onNavigate ? (e) => links.onNavigate(e, 'dashboard') : undefined}><Icon name="home" />Back to dashboard</a>
+            <button type="button" className="btn fill" onClick={onTrack} data-autofocus>Track my request<Icon name="chev" /></button>
+          </>
+        )}
       </div>
     </>
   );

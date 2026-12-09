@@ -86,6 +86,30 @@ test("a deactivation and a deletion are filed for support, once each, and nothin
     assert.equal(u.isDeleted, false);
 });
 
+test("POST /auth/delete/verify checks the member's own password before the page shows Confirm", async () => {
+    assert.equal((await call("POST", "/api/v1/auth/delete/verify", { password: PASSWORD })).status, 401);
+    const empty = await call("POST", "/api/v1/auth/delete/verify", {}, ben.token);
+    assert.equal(empty.status, 401);
+    const wrong = await call("POST", "/api/v1/auth/delete/verify", { password: "nope" }, ben.token);
+    assert.equal(wrong.status, 401);
+    assert.match(wrong.json.message, /password/i);
+    const ok = await call("POST", "/api/v1/auth/delete/verify", { password: PASSWORD }, ben.token);
+    assert.equal(ok.status, 200);
+    assert.equal(ok.json.status, "success");
+    assert.equal((await requests(ben)).length, 0); // verifying files nothing
+});
+
+test("GET /auth/delete lists only the member's own requests, newest first", async () => {
+    assert.equal((await call("GET", "/api/v1/auth/delete")).status, 401);
+    const mine = await call("GET", "/api/v1/auth/delete", null, asha.token);
+    assert.equal(mine.status, 200);
+    assert.deepEqual(mine.json.data.map((r) => r.kind).sort(), ["deactivate", "delete"]);
+    assert.ok(mine.json.data.every((r) => r.status === "requested" && r.id && r.at));
+    assert.equal(mine.json.data.some((r) => "adminNote" in r), false);
+    const theirs = await call("GET", "/api/v1/auth/delete", null, ben.token);
+    assert.deepEqual(theirs.json.data, []);
+});
+
 test("PUT /survey/response saves the owner's rating of an ended survey only", async () => {
     const { insertedId } = await db.collection("Response").insertOne({ ...base, user: asha.id, survey: { slug: "demo" }, status: "complete", points: 10 });
     const { insertedId: open } = await db.collection("Response").insertOne({ ...base, user: asha.id, survey: { slug: "demo-2" }, status: "invited", points: 10 });

@@ -46,8 +46,8 @@ export function Coin3D() {
       </div>
       <div className="coin-shadow" />
       <span className="float-chip c1"><Icon name="shield" />Verified requests only</span>
-      <span className="float-chip c2"><Icon name="ticket" />Support ticket created instantly</span>
-      <span className="float-chip c3"><Icon name="mail" />Email at every stage</span>
+      <span className="float-chip c2"><Icon name="ticket" />Request ID right away</span>
+      <span className="float-chip c3"><Icon name="mail" />Support Team keeps you posted</span>
     </div>
   );
 }
