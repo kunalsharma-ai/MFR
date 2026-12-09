@@ -39,7 +39,9 @@ class User extends CrudController {
             throw new Error("Your parent or guardian hasn't finished their part yet. Ask them to check their email.");
         }
 
-        if (["suspended", "banned", "closed", "deleted"].includes(temp?.memberStatus)) throw new Error("This account is not active. Please contact support.");
+        // deleted from MADP: the account is gone for the member (9 Dec 2026)
+        if (temp?.memberStatus === "deleted") throw new Error("This account does not exist.");
+        if (["suspended", "banned", "closed"].includes(temp?.memberStatus)) throw new Error("This account is not active. Please contact support.");
 
         let response = await temp.verifyPassword(password);
         if (response) {

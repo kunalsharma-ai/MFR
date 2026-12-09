@@ -105,6 +105,8 @@ function Login() {
   useEffect(() => { const m = takeLoginEmail(); if (m) setF((s) => ({ ...s, email: m })); }, []);
   // Consumers, Professionals and Teens log in here alike; ?type= keeps the choice across a refresh
   const [aud, setAudState] = useState('consumer');
+  // sent here after the account was deleted, held or deactivated from MADP (web/src/util/api.js, api Auth.js)
+  useEffect(() => { const q = new URLSearchParams(search); if (q.get('deleted') === '1') setMsg('This account does not exist.'); else if (q.get('inactive') === '1') setMsg('This account is not active. Please contact support.'); }, [search]);
   useEffect(() => { const t = new URLSearchParams(search).get('type'); if (t === 'professional') setAudState('professional'); if (t === 'teen' || t === 'minor') setAudState('minor'); }, [search]);
   const setAud = (k) => {
     setAudState(k);

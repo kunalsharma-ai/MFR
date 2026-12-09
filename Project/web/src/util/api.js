@@ -76,6 +76,12 @@ export class API {
           document.dispatchEvent(new CustomEvent("network-error", { detail: errorData }));
         }
 
+        // deleted, held or deactivated from MADP: signed out, back to the sign-in page, which says why
+        if (['account_deleted', 'account_inactive'].includes(errorData?.code) && typeof window !== 'undefined') {
+          try { localStorage.removeItem('token'); } catch {}
+          window.location.assign(errorData.code === 'account_deleted' ? '/login?deleted=1' : '/login?inactive=1');
+          return errorData;
+        }
         // Teen turning 18: the account is paused until the adult terms are accepted on the move screen
         if (errorData?.code === 'adult_terms_required' && typeof window !== 'undefined' && !window.location.pathname.startsWith('/member/adult')) {
           window.location.assign('/member/adult');

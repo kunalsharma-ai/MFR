@@ -101,12 +101,31 @@ test("delete hides the member, blocks sign-in, and restore puts back the old sta
     assert.ok(row.restoreUntil);
     // the member API refuses a deleted member
     const token = generate({ _id: id, origin: HOST });
-    assert.equal((await fetch(`${BASE}/api/v1/me`, { headers: { authorization: `Bearer ${token}` } })).status, 403);
+    const me = await fetch(`${BASE}/api/v1/me`, { headers: { authorization: `Bearer ${token}` } });
+    assert.equal(me.status, 401, "signed out at once");
+    assert.equal((await me.json()).code, "account_deleted");
     const r = await undel(id, { reason: "Deleted by mistake" }, o);
     assert.deepEqual(r.json.data, { before: { status: "deleted" }, after: { status: "suspended" } });
     assert.equal((await undel(id, { reason: "Deleted by mistake" }, o)).json.code, "not_deleted");
     const back = await db.collection("User").findOne({ _id: oid(id) });
     assert.equal(back.deletedAt, undefined);
+    process.env.MADP_ADMIN_API_ORIGINS = `${MFR},${MHO}`;
+});
+
+test("hold or deactivate (suspend) signs the member out; reactivate lets them back in (9 Dec 2026)", async () => {
+    const id = await member(HOST, "Hana", "hana@example.invalid");
+    process.env.MADP_ADMIN_API_ORIGINS = `${MFR},${MHO},${HOST}`;
+    const o = { origin: HOST };
+    const token = generate({ _id: id, origin: HOST });
+    const me = () => fetch(`${BASE}/api/v1/me`, { headers: { authorization: `Bearer ${token}` } }).then(async (r) => ({ status: r.status, body: await r.json() }));
+    assert.equal((await me()).status, 200);
+    const s = await admin("POST", `/api/v1/admin/members/${id}/status`, { action: "suspend", reason: "Member asked for a break" }, o);
+    assert.deepEqual(s.json.data, { before: { status: "active" }, after: { status: "suspended" } });
+    const out = await me();
+    assert.equal(out.status, 401);
+    assert.equal(out.body.code, "account_inactive");
+    await admin("POST", `/api/v1/admin/members/${id}/status`, { action: "reactivate", reason: "The 30 days are over" }, o);
+    assert.equal((await me()).status, 200);
     process.env.MADP_ADMIN_API_ORIGINS = `${MFR},${MHO}`;
 });
 

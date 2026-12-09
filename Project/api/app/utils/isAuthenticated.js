@@ -69,11 +69,14 @@ export default async function isAuthenticated(req, res, next) {
         }
         req.tokenClaims = user;
         req.user = await getUserDetails(user);
-        if (!req.user || ["suspended", "banned", "closed", "deleted"].includes(req.user.memberStatus)) {
-            return res.status(403).json({
-                status: "error",
-                message: "This account is not active"
-            })
+        // A member deleted, held or deactivated from MADP (admin/members.js) is signed out at once, whatever token they
+        // still hold: 401 with a code, so the member area drops its token (web/src/util/api.js). A deleted account
+        // answers as not existing.
+        if (!req.user || req.user.memberStatus === "deleted") {
+            return res.status(401).json({ status: "error", code: "account_deleted", message: "This account does not exist" });
+        }
+        if (["suspended", "banned", "closed"].includes(req.user.memberStatus)) {
+            return res.status(401).json({ status: "error", code: "account_inactive", message: "This account is not active" });
         }
         // Teen turning 18: everything pauses until the member accepts adult terms (teen/adult.js). Only the move
         // screen and reading their own account stay open.

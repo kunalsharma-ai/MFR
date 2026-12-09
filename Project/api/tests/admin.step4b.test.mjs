@@ -254,7 +254,7 @@ test("turning 18: support can close a waiting account (points lapse, a delete re
     const closed = await Models.User.findById(cleo).lean();
     assert.equal(closed.memberStatus, "closed");
     assert.equal(await Models.DataRequest.countDocuments({ user: cleo, open: true }), 1);
-    assert.equal((await member("GET", "/api/v1/me", cleo)).status, 403, "a closed account can't sign in");
+    assert.equal((await member("GET", "/api/v1/me", cleo)).status, 401, "a closed account can't sign in");
     assert.equal((await admin("POST", `${V1}/teens/${cleo}/close`, { reason: "again please" })).status, 409);
 
     const dry = await admin("POST", `${V1}/teens/${dan}/graduate`, { segment: "b2c" });

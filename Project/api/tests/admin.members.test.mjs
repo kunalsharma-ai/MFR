@@ -212,15 +212,15 @@ test("suspend blocks the member API and sign-in; reactivate lets them back", asy
     await db.collection("User").updateOne({ _id: new mongoose.Types.ObjectId(local) }, { $set: { origin: HOST } });
     const ltoken = generate({ _id: local, origin: HOST });
     const me = () => fetch(`${BASE}/api/v1/me`, { headers: { authorization: `Bearer ${ltoken}` } });
-    assert.notEqual((await me()).status, 403);
+    assert.equal((await me()).status, 200);
     process.env.MADP_ADMIN_API_ORIGINS = `${MFR},${MHO},${HOST}`;
     assert.equal((await admin("POST", `/api/v1/admin/members/${local}/status`, { action: "suspend" }, { origin: HOST })).json.code, "reason_required");
     const s = await admin("POST", `/api/v1/admin/members/${local}/status`, { action: "suspend", reason: "Duplicate account check" }, { origin: HOST });
     assert.deepEqual(s.json.data, { before: { status: "active" }, after: { status: "suspended" } });
-    assert.equal((await me()).status, 403);
+    assert.equal((await me()).status, 401);
     assert.equal((await admin("POST", `/api/v1/admin/members/${local}/status`, { action: "archive", reason: "Not allowed from suspended" }, { origin: HOST })).status, 409);
     await admin("POST", `/api/v1/admin/members/${local}/status`, { action: "reactivate", reason: "Checked, all fine" }, { origin: HOST });
-    assert.notEqual((await me()).status, 403);
+    assert.equal((await me()).status, 200);
     process.env.MADP_ADMIN_API_ORIGINS = `${MFR},${MHO}`;
     assert.ok(token);
 });
