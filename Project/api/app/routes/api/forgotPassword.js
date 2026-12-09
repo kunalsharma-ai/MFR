@@ -1,6 +1,6 @@
 import express from "express";
 import { User as userController, OTP as otpController } from "../../controller/index.js";
-import { expressRoute, expressView, isAuthenticated, fsLogger, getMailer, sendMail, mailOk, Token } from "../../utils/index.js"
+import { expressRoute, expressView, isAuthenticated, fsLogger, getMailer, sendMail, sendOtpMail, mailOk, Token } from "../../utils/index.js"
 import { limit } from "../../utils/security.js";
 import { lockedFor, fail, norm } from "../../utils/throttle.js";
 
@@ -32,7 +32,7 @@ router
                     otp
                 }
             )
-            const sent = await sendMail(
+            const sent = await sendOtpMail(
                 { origin: req.origin, "content-type": "application/json" },
                 user[0].mail,
                 "My Frequent Rewards: Forgot Password",
