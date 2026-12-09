@@ -40,6 +40,9 @@ router
           redirect: `/?signup=1&${searchParams.toString()}`
         };
       }
+      // deleted, held or deactivated from MADP (admin/members.js): no session (9 Dec 2026)
+      if (user.memberStatus === "deleted") return { message: "This account does not exist.", redirect: "/login?deleted=1" };
+      if (["suspended", "banned", "closed"].includes(user.memberStatus)) return { message: "This account is not active. Please contact support.", redirect: "/login?inactive=1" };
       // not verified yet: back to the site's "verify your email" prompt, with no session and nothing about the account
       if (user?.isVerified?.email === "unverified") return { redirect: `/?verifyemail=${encodeURIComponent(user.mail)}` }
       token = Token.generate({
