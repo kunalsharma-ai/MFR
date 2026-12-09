@@ -29,6 +29,7 @@ const BLOCKED = [
     ["POST", /^\/api\/v1\/engagement\/draws\/[^/]+\/enter/],
     ["POST", /^\/api\/v1\/engagement\/prize-machine\/play/],
     ["POST", /^\/api\/v1\/engagement\/privacy\/delete\/?$/],
+    ["POST", /^\/api\/v1\/auth\/delete/], // My Account > Delete or deactivate (and its password check)
     ["*", /^\/api\/v1\/teen\/password/],
     // no answering or survey taking on the member's behalf, no points for it, and no full data download
     ["PATCH", /^\/api\/v1\/me\/answer/],

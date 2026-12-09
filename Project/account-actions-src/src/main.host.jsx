@@ -12,7 +12,7 @@ const idParam = (q.get('id') || '').trim();
 const theme = q.get('theme') === 'dark' ? 'dark' : q.get('theme') === 'light' ? 'light' : undefined;
 const framed = window.parent !== window;
 
-const PAGES = { dashboard: '/member/dashboard', account: '/member/myaccount', support: '/member/support' };
+const PAGES = { dashboard: '/member/dashboard', account: '/member/myaccount', support: '/member/support', home: '/' };
 const tell = (msg) => { try { window.parent.postMessage({ source: 'mfr-account-actions', ...msg }, window.location.origin); } catch { /* parent not reachable */ } };
 
 const links = {
@@ -32,7 +32,9 @@ window.addEventListener('keydown', (e) => {
 async function loadMember() {
   const fallback = { id: idParam, name: 'Member', email: '', points: Number(q.get('points')) || 0, pointsValue: q.get('usd') || '' };
   try {
-    const res = await fetch('/api/v1/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    let token = '';
+    try { token = localStorage.getItem('token') || ''; } catch { /* storage blocked */ }
+    const res = await fetch('/api/v1/me', { credentials: 'same-origin', headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
     const d = (await res.json())?.data;
     if (!d) return fallback;
     return { ...fallback, id: d._id || idParam, name: d.fullName || fallback.name, email: d.mail || '' };
@@ -44,7 +46,7 @@ async function loadMember() {
 loadMember().then((user) => {
   createRoot(document.getElementById('mfr-account-actions')).render(
     <AccountActionsPage
-      api={createMfrApi({ memberId: user.id })}
+      api={createMfrApi({ memberId: user.id, onSignedOut: () => tell({ type: 'signedOut' }) })}
       user={user}
       links={links}
       theme={theme}

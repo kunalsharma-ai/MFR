@@ -3,7 +3,7 @@ import express from "express";
 import { expressRoute, expressView, isAuthenticated, fsLogger, Mutate, Token } from "../../utils/index.js"
 import JWT from "jsonwebtoken";
 import { limit } from "../../utils/security.js";
-import { fileAccountAction, AccountActionError } from "../../member/accountActions.js";
+import { fileAccountAction, checkPassword, myRequests, AccountActionError } from "../../member/accountActions.js";
 import { start as startSession } from "../../utils/memberSession.js";
 import {
   User as userController
@@ -90,6 +90,27 @@ router.post("/delete", limit(10, 15), isAuthenticated, async (req, res) => {
   } catch (e) {
     if (e instanceof AccountActionError) return res.status(e.status).json({ status: "error", error: e.code, message: e.message });
     fsLogger.Log(`auth/delete failed: ${e?.message}`);
+    res.status(500).json({ status: "error", error: "server_error", message: "Something went wrong. Please try again." });
+  }
+});
+// The page asks for the member's password at its Verify step: checked here against the signed-in account, no captcha
+// (the member is already signed in). Same answer shape as MyHealthOpinions' /auth/delete/verify.
+router.post("/delete/verify", limit(10, 15), isAuthenticated, async (req, res) => {
+  try {
+    await checkPassword(req.user, req.origin, req.body?.password);
+    res.json({ status: "success", message: "Password confirmed.", data: [] });
+  } catch (e) {
+    if (e instanceof AccountActionError) return res.status(e.status).json({ status: "error", error: e.code, message: e.message, data: [] });
+    fsLogger.Log(`auth/delete/verify failed: ${e?.message}`);
+    res.status(500).json({ status: "error", error: "server_error", message: "Something went wrong. Please try again.", data: [] });
+  }
+});
+// The member's own account requests, newest first: My Account shows the open one ("Request in progress").
+router.get("/delete", isAuthenticated, async (req, res) => {
+  try {
+    res.set("Cache-Control", "no-store").json({ status: "success", data: await myRequests(req.user, req.origin) });
+  } catch (e) {
+    fsLogger.Log(`auth/delete list failed: ${e?.message}`);
     res.status(500).json({ status: "error", error: "server_error", message: "Something went wrong. Please try again." });
   }
 });

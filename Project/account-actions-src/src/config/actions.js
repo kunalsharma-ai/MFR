@@ -166,7 +166,7 @@ export const NEXT_STEPS = [
   'Your account details will be reviewed by our Support Team.',
   'The requested action will be processed.',
   'The action will be completed within 7 working days.',
-  'You will receive an email confirmation once the request has been completed.',
+  'Our Support Team will let you know once it has been completed.',
 ];
 
 export const FLOW_RAIL = [
