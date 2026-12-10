@@ -5,8 +5,9 @@
 // and the support team gets the usual "ticket created" e-mail. Nothing is e-mailed to the address the visitor typed,
 // so the form cannot be used to send mail to someone else. Limited per IP; a filled honeypot ("website") is dropped.
 import express from "express";
-import { Support as supportController, User } from "../../controller/index.js";
-import { expressRoute, getMailer, sendMail } from "../../utils/index.js";
+import { Support as supportController } from "../../controller/index.js";
+import { expressRoute } from "../../utils/index.js";
+import { ticketCreated } from "../../member/ticketMail.js";
 import { limit } from "../../utils/security.js";
 
 const router = express.Router();
@@ -37,17 +38,8 @@ async function createTicket(req, { kind, name, email, phone, country, topic, mes
         tags: ["website", kind === "lead" ? "live-help" : "contact"],
         attachments: [],
     });
-    // the team is told the same way as for a member's ticket; a mail failure never loses the message
-    try {
-        User.request = req;
-        const team = await User.list({ role: { $in: ["admin", "root", "agent"] } });
-        const toTeam = await getMailer("support", "ticket-created-team", { user: issueRaisedBy, data });
-        for (const m of team) {
-            await sendMail({ origin: req.origin, "content-type": "application/json" }, m.mail, "My Frequent Rewards: Support Ticket Created", toTeam.data);
-        }
-    } catch (e) {
-        console.log("contact: team mail failed", e?.message);
-    }
+    // the team is told the same way as for a member's ticket (member/ticketMail.js); a mail failure never loses the message
+    await ticketCreated(req.origin, { user: issueRaisedBy, data: typeof data?.toJSON === "function" ? data.toJSON() : data, member: false });
     return { ticketNo: data.ticketNo };
 }
 
