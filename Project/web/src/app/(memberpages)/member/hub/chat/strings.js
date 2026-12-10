@@ -79,6 +79,8 @@ export const chat = {
   "cx.back": "Back to inbox",
   "cx.ticketsLink": "Open the Help centre",
   "cx.empty": "Nothing here yet",
+  "cx.raise": "Raise a ticket",
+  "cx.raiseTip": "Need a ticket number and a quick answer?",
   "cx.emptyText": "Notices from us and your support tickets show up here too.",
   "cx.noMatch": "No messages match your search.",
   "cx.bMessages": "{n} unread",
