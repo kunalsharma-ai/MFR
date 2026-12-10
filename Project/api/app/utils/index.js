@@ -14,3 +14,4 @@ export { default as Token } from "./token.js";
 export { default as getMailer } from "./getMailer.js";
 export { default as sendMail } from "./sendMail.js";
 export { default as mailOk } from "./mailOk.js";
+export { default as sendOtpMail } from "./sampmail.js";

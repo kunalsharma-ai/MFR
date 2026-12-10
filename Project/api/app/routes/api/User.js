@@ -30,6 +30,7 @@ import {
     expressRoute,
     getMailer,
     sendMail,
+    sendOtpMail,
     mailOk,
     fsLogger,
     Token
@@ -145,7 +146,7 @@ router
                     otp
                 }
             )
-            const emailStatus = await sendMail(
+            const emailStatus = await sendOtpMail(
                 { origin: req.origin, "content-type": "application/json" },
                 data.mail,
                 "My Frequent Rewards: Registration",
@@ -287,7 +288,7 @@ router
                     otp
                 }
             )
-            const r = await sendMail(
+            const r = await sendOtpMail(
                 { origin: req.origin, "content-type": "application/json" },
                 data.mail,
                 "My Frequent Rewards: Registration",
@@ -389,7 +390,7 @@ router
                 }
             )
             console.log({
-                emailStatus: await sendMail(
+                emailStatus: await sendOtpMail(
                     { origin: req.origin, "content-type": "application/json" },
                     data.mail,
                     "My Frequent Rewards: Registration",
