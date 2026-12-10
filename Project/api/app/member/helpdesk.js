@@ -13,6 +13,7 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { SupportLink, User, Response, Redemption } from "../model/index.js";
+import { helpdeskTicketCreated } from "./ticketMail.js";
 
 export const DEFAULT_PANEL = "mfr";
 const INTAKE = "/api/v1/support/intake";
@@ -209,7 +210,11 @@ export async function createTicket(req) {
         attachment: attachment(b.attachment),
         ...(b.website ? { website: String(b.website).slice(0, 200) } : {}),
     };
-    return (await ask(req, "POST", "/tickets", { body, idempotencyKey: key })).data;
+    const created = (await ask(req, "POST", "/tickets", { body, idempotencyKey: key })).data;
+    // issue #238: MADP sends no "we have your request" mail (only its answers, once its own sending is on), so the
+    // panel sends the member the same received mail as its own tickets. Never fails the ticket.
+    await helpdeskTicketCreated(req.origin, u, created, { category, subCategory: body.sub_category });
+    return created;
 }
 
 export async function listTickets(req) {

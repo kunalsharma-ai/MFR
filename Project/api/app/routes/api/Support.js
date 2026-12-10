@@ -14,6 +14,7 @@ import {
     Token
 } from "../../utils/index.js"
 import { requireMember, safeFilter } from "../../utils/access.js";
+import { ticketCreated } from "../../member/ticketMail.js";
 
 // Access (Nov 2026 lock-down): a member sees, reads and replies to their own tickets only; admins (ADMIN_ROLES,
 // role read from the database by requireMember) keep full access. A ticket belongs to the member whose email is in
@@ -95,11 +96,6 @@ router
                     email: temp.mail
                 }
             }
-            let teamMembers = await User.list({
-                role: {
-                    $in: ["admin", "root", "agent"]
-                }
-            })
             const message = "Your request is accepted by the system, One of our correspondent will reach you soon. Keep checking your inbox/spam folders of email or this section of dashboard for status."
             const data = await supportController.create({
                 subject,
@@ -111,39 +107,8 @@ router
                 tags,
                 priority
             })
-            // let user = await User.read(req.user._id);
-            let toUser = await getMailer(
-                "support",
-                "ticket-created-user",
-                {
-                    user: issueRaisedBy,
-                    data
-                }
-            )
-            await sendMail(
-                { origin: req.origin, "content-type": "application/json" },
-                issueRaisedBy.email,
-                "My Frequent Rewards: Support Ticket Created",
-                toUser.data
-            )
-            let toTeam = await getMailer(
-                "support",
-                "ticket-created-team",
-                {
-                    user: issueRaisedBy,
-                    data
-                }
-            )
-
-            for (let index = 0; index < teamMembers.length; index++) {
-                const member = teamMembers[index];
-                await sendMail(
-                    { origin: req.origin, "content-type": "application/json" },
-                    member.mail,
-                    "My Frequent Rewards: Support Ticket Created",
-                    toTeam.data
-                )
-            }
+            // issue #238: the member's "we have your request" mail and the team mail; a failure is logged, never lost
+            await ticketCreated(req.origin, { user: issueRaisedBy, data: typeof data?.toJSON === "function" ? data.toJSON() : data });
             return { message, data };
         },
         supportController
@@ -265,7 +230,7 @@ router
                 await sendMail(
                     { origin: req.origin, "content-type": "application/json" },
                     member.mail,
-                    "My Frequent Rewards: Support Ticket Created",
+                    "My Frequent Rewards: Support Ticket Updated",
                     toTeam.data
                 )
             }
