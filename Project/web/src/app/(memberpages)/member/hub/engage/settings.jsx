@@ -8,10 +8,11 @@ import Icon from "../icons.jsx";
 import { t } from "../strings";
 import { LoadingBlock, ErrorState, Ring, Reveal } from "../ui.jsx";
 import { fmt } from "../data";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/util";
 import { E, useEngage, useEngageConfig, useEngageMutation, usePreferences, useSavePreferences, send } from "./data";
 import { play } from "../sound";
+import { refreshSynced } from "../sync";
 import "./engage.css";
 
 const when = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "");
@@ -84,11 +85,17 @@ export function TermsStatus({ teen }) {
     queryFn: async () => { const r = await api.get("/api/v1/me/terms"); if (!r || r.status === "error") throw new Error(r?.message || "terms"); return r.data; },
     staleTime: 60_000,
   });
+  const [editing, setEditing] = React.useState(false);
   if (q.isLoading) return <LoadingBlock lines={2} h={96} />;
   if (q.isError) return <ErrorState onRetry={() => q.refetch()} />;
   const items = q.data?.items || [];
-  if (!items.length) return <p className="h-sub">{t("tm.none")}</p>;
   const missingRequired = !teen && items.some((i) => i.kind === "member" && i.required && !i.accepted);
+  const canEdit = teen || items.some((i) => i.kind === "member");
+  const editBtn = canEdit && !editing ? (
+    <button type="button" className="h-btn h-btn-soft eg-terms-edit" onClick={() => { play("tap"); setEditing(true); }}><Icon name="sliders" size={16} /> {t("tm.edit")}</button>
+  ) : null;
+  if (editing) return teen ? <TeenTermsNote onClose={() => setEditing(false)} /> : <TermsEditor items={items} onClose={() => setEditing(false)} />;
+  if (!items.length) return <div className="eg-set eg-terms"><p className="h-sub">{t("tm.none")}</p>{editBtn}</div>;
   return (
     <div className="eg-set eg-terms">
       <ul className="eg-terms-list">
@@ -110,7 +117,92 @@ export function TermsStatus({ teen }) {
         ))}
       </ul>
       {q.data?.reference ? <p className="st-foot">{t("tm.reference", { ref: q.data.reference })}</p> : null}
-      {missingRequired ? <Link href="/auth/terms" className="h-btn h-btn-primary">{t("tm.review")}</Link> : null}
+      <div className="eg-terms-actions">
+        {editBtn}
+        {missingRequired ? <Link href="/auth/terms" className="h-btn h-btn-primary">{t("tm.review")}</Link> : null}
+      </div>
+    </div>
+  );
+}
+
+// Issue #240: change the terms accepted after sign-up. Optional ones switch on and off; a required one the member
+// accepted stays on (to withdraw it they close their account in My Account). Saved with PATCH /api/v1/me/terms.
+function TermsEditor({ items, onClose }) {
+  const qc = useQueryClient();
+  const member = items.filter((i) => i.kind === "member");
+  const fixed = items.filter((i) => i.kind !== "member");
+  const start = React.useMemo(() => new Set(member.filter((i) => i.accepted).map((i) => i.id)), [items]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [on, setOn] = React.useState(() => new Set(start));
+  const [state, setState] = React.useState({ busy: false, error: "", done: false });
+  const changed = on.size !== start.size || [...on].some((x) => !start.has(x));
+  const locked = (i) => i.required && start.has(i.id);
+  const flip = (i, v) => { const n = new Set(on); if (v) n.add(i.id); else n.delete(i.id); setOn(n); setState({ busy: false, error: "", done: false }); };
+  async function save() {
+    setState({ busy: true, error: "", done: false });
+    try {
+      const r = await api.patch("/api/v1/me/terms", { accepted: [...on] });
+      if (!r || r.status !== "success") throw new Error(r?.message || t("tm.saveFail"));
+      qc.setQueryData(["me", "terms"], r.data);
+      refreshSynced("engage:marketing"); // the "News and offers" switch follows a marketing term
+      play("complete");
+      setState({ busy: false, error: "", done: true });
+      onClose();
+    } catch (e) {
+      setState({ busy: false, error: e?.message || t("tm.saveFail"), done: false });
+    }
+  }
+  return (
+    <div className="eg-set eg-terms eg-terms-editing">
+      <p className="h-sub">{t("tm.editIntro")}</p>
+      <ul className="eg-terms-list">
+        {fixed.map((i) => (
+          <li key={i.id} className={`${i.accepted ? "on" : ""} is-locked`}>
+            <span className="eg-terms-ic" aria-hidden="true"><Icon name="lock" size={14} /></span>
+            <span className="eg-terms-txt"><b>{i.title}</b><small>{t("tm.lockedSignup")}</small></span>
+            <span className="eg-pill ok">{t("tm.accepted")}</span>
+            {i.href ? <a href={i.href} target="_blank" rel="noopener" className="h-btn h-btn-soft eg-terms-read">{t("tm.read")}</a> : null}
+          </li>
+        ))}
+        {member.map((i) => (
+          <li key={i.id} className={`${on.has(i.id) ? "on" : ""}${locked(i) ? " is-locked" : ""}`}>
+            <span className="eg-terms-ic" aria-hidden="true"><Icon name={locked(i) ? "lock" : on.has(i.id) ? "check" : "shield"} size={14} /></span>
+            <span className="eg-terms-txt">
+              <b>{i.title}</b>
+              <small>{locked(i) ? t("tm.lockedRequired") : i.required ? t("tm.required") : t("tm.optional")}</small>
+            </span>
+            <label className={`eg-switch eg-terms-switch${locked(i) || state.busy ? " is-off" : ""}`}>
+              <input type="checkbox" role="switch" checked={on.has(i.id)} disabled={locked(i) || state.busy} onChange={(e) => flip(i, e.target.checked)} aria-label={i.title} />
+              <span className="eg-switch-ui" aria-hidden="true" />
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className="st-foot">{t("tm.withdrawNote")} <Link href="/member/myaccount" className="h-link">{t("tm.myAccount")}</Link></p>
+      {state.error ? <p className="f-err" role="alert">{state.error}</p> : null}
+      <div className="eg-terms-actions">
+        <button type="button" className="h-btn h-btn-primary" disabled={!changed || state.busy} onClick={save}>{state.busy ? t("tm.saving") : t("tm.save")}</button>
+        <button type="button" className="h-btn h-btn-soft" disabled={state.busy} onClick={onClose}>{t("tm.cancel")}</button>
+      </div>
+    </div>
+  );
+}
+
+// Teens agreed their terms together with a parent or guardian, so a change goes through the support team.
+function TeenTermsNote({ onClose }) {
+  return (
+    <div className="eg-set eg-terms eg-terms-editing">
+      <div className="eg-terms-teen">
+        <span className="eg-terms-ic" aria-hidden="true"><Icon name="shield" size={16} /></span>
+        <div>
+          <b>{t("tm.teenTitle")}</b>
+          <p className="h-sub">{t("tm.teenText")}</p>
+        </div>
+      </div>
+      <div className="eg-terms-actions">
+        <Link href="/member/help#raise" className="h-btn h-btn-primary">{t("tm.teenAsk")}</Link>
+        <a href="/teen-terms" target="_blank" rel="noopener" className="h-btn h-btn-soft">{t("tm.read")}</a>
+        <button type="button" className="h-btn h-btn-soft" onClick={onClose}>{t("tm.cancel")}</button>
+      </div>
     </div>
   );
 }

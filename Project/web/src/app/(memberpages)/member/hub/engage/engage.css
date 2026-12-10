@@ -263,6 +263,19 @@
   .hub .eg-terms-list > li { grid-template-columns: auto 1fr; }
   .hub .eg-terms-list > li .eg-pill, .hub .eg-terms-read { grid-column: 2; justify-self: start; }
 }
+/* Settings > Terms you accepted: Edit my choices (issue #240) */
+.hub .eg-terms-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.hub .eg-terms-editing > .h-sub { margin: 0 0 12px; }
+.hub .eg-terms-list > li.is-locked { background: color-mix(in srgb, var(--muted, #6b7597) 6%, transparent); }
+.hub .eg-terms-list > li.is-locked .eg-terms-ic { background: color-mix(in srgb, var(--muted, #6b7597) 16%, transparent); color: var(--muted, #6b7597); }
+.hub .eg-terms-switch { padding: 0; align-self: center; }
+.hub .eg-terms-editing .f-err { margin: 10px 0 0; color: var(--danger, #d33); font-size: 13px; }
+.hub .eg-terms-teen { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 14px; border: 1px solid var(--line, rgba(0,0,0,.08)); border-radius: 14px; }
+.hub .eg-terms-teen b { font-weight: 600; font-size: 14px; }
+.hub .eg-terms-teen .h-sub { margin: 4px 0 0; }
+@media (max-width: 640px) {
+  .hub .eg-terms-list > li .eg-terms-switch { grid-column: 2; justify-self: start; }
+}
 /* Quality page > Score history: one row per change (issue #107) */
 .eg-qev ol { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
 .eg-qev li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--card-2, rgba(0,0,0,.03)); }

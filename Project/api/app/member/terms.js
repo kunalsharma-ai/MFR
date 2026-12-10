@@ -7,6 +7,7 @@
 // they accepted on the consent page (user.terms, dated termsAcceptance.acceptedAt).
 // Teen: the teen's own agreement at registration and the parent or guardian's consent (TeenConsent records).
 import { User, Category, TeenRegistration, TeenConsent } from "../model/index.js";
+import * as Marketing from "../engagement/marketing.js";
 
 const TEEN_CATEGORY = "b2c-minor";
 const iso = (d) => (d ? new Date(d).toISOString() : null);
@@ -59,4 +60,41 @@ export async function termsFor(userId, origin) {
         items.push({ id: name, kind: "member", title: name.replace(/[-_]+/g, " "), required: false, accepted: true, at: iso(ta.acceptedAt) });
     }
     return { items };
+}
+
+export class TermsError extends Error {
+    constructor(code, message, status = 400) { super(message); this.code = code; this.status = status; }
+}
+
+/**
+ * Issue #240: the member changes the terms they accepted, from Settings (PATCH /api/v1/me/terms { accepted: [names] }).
+ * Only the optional terms of the member's category can be switched on or off. A required term the member accepted
+ * stays accepted (withdrawing it means closing the account, in My Account), and a required one not yet accepted can be
+ * accepted here. Names the category does not list are dropped, except ones already accepted (renamed terms), which
+ * are kept. Teens agreed their terms with a parent or guardian, so they change them through support, not here.
+ * The date shown in Settings moves to now, and a "marketing" term keeps the marketing e-mail opt-in in step.
+ */
+export async function updateTerms(userId, origin, wanted) {
+    if (!Array.isArray(wanted) || wanted.some((n) => typeof n !== "string")) throw new TermsError("bad_request", "accepted must be a list of term names.");
+    const u = await User.findOne({ _id: userId, origin }).select("category terms").lean();
+    if (!u) throw new TermsError("not_found", "Member not found.", 404);
+    if (u.category === TEEN_CATEGORY) throw new TermsError("teen", "Teen Panel terms were agreed with your parent or guardian. Please ask us in Help to change them.", 403);
+    const before = Array.isArray(u.terms) ? u.terms.map(String) : [];
+    const want = new Set(wanted.map((n) => String(n).trim().toLowerCase()).filter(Boolean));
+    const cat = await Category.findOne({ name: String(u.category || "").toLowerCase() }).select("terms").lean();
+    const catTerms = cat?.terms || [];
+    const next = [];
+    for (const t of catTerms) {
+        const had = before.map((b) => b.toLowerCase()).includes(t.name);
+        if (t.isRequired && had) next.push(t.name); // a required term can't be withdrawn here
+        else if (want.has(t.name)) next.push(t.name);
+    }
+    for (const name of before) if (!catTerms.some((t) => t.name === name.toLowerCase()) && !next.includes(name)) next.push(name);
+    const terms = Marketing.stripForTeen(u, next);
+    const same = terms.length === before.length && terms.every((n) => before.includes(n));
+    if (!same) {
+        await User.updateOne({ _id: u._id, origin }, { $set: { terms, "termsAcceptance.acceptedAt": terms.length ? new Date() : null } });
+        await Marketing.syncFromTerms(u._id, origin, before, terms);
+    }
+    return { changed: !same, ...(await termsFor(userId, origin)) };
 }
