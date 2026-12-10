@@ -23,6 +23,9 @@ import { api } from "@/util";
 import "./help/help.css";
 import "./chat/chat.css";
 
+// The Help centre's ticket form (help/RaiseQuery.jsx): MADP's help desk while it is linked, else the panel's own ticket.
+const RAISE_HREF = "/member/help?ask=other#raise";
+
 const ticketState = (s) => (["resolved", "closed"].includes(s) ? "done" : s === "pending" ? "pending" : "progress");
 const SEG = { consumer: "c", professional: "p", teen: "t" };
 // a segment line when there is one, else the shared line
@@ -89,7 +92,12 @@ export default function MessagesPage() {
         title={t("cx.title")}
         accent={t("cx.accent")}
         sub={ts("cx.sub", type)}
-        actions={<button type="button" className="h-btn h-btn-primary" onClick={() => { setTab("all"); open("chat"); setTimeout(() => document.getElementById("cx-input")?.focus(), 60); }}><Icon name="send" size={16} /> {t("msg.new")}</button>}
+        actions={<>
+          {/* Kunal, 10 Dec 2026: a ticket is raised through the Help centre form, which goes to MADP's help desk while it is
+              linked (automation first, then the team's Ticket desk), the same as T2O and MHO. Team chat stays a live chat. */}
+          <Link href={RAISE_HREF} className="h-btn h-btn-primary"><Icon name="support" size={16} /> {t("cx.raise")}</Link>
+          <button type="button" className="h-btn h-btn-soft" onClick={() => { setTab("all"); open("chat"); setTimeout(() => document.getElementById("cx-input")?.focus(), 60); }}><Icon name="send" size={16} /> {t("msg.new")}</button>
+        </>}
         stats={[
           { label: t("cx.stUnread"), value: unread, tone: unread ? "hot" : undefined },
           { label: t("cx.stNotices"), value: alerts.data?.length || 0 },
@@ -141,7 +149,7 @@ export default function MessagesPage() {
                 </button>
               </li>
             ))}
-            {!chatShown && !rows.length && !alerts.isLoading ? <li className="cx-none"><Icon name="inbox" size={26} /><p>{needle ? t("cx.noMatch") : t("cx.empty")}</p></li> : null}
+            {!chatShown && !rows.length && !alerts.isLoading ? <li className="cx-none"><Icon name="inbox" size={26} /><p>{needle ? t("cx.noMatch") : t("cx.empty")}</p>{!needle && tab === "ticket" ? <Link href={RAISE_HREF} className="h-btn h-btn-soft">{t("cx.raise")}</Link> : null}</li> : null}
           </ul>
           {alerts.isError ? <p className="cx-warn" role="status"><Icon name="alert" size={15} /> {t("msg.alertsError")}</p> : null}
         </aside>
@@ -274,6 +282,7 @@ function ChatWindow({ chat, type, member }) {
       </div>
       <form className="cx-compose" onSubmit={submit}>
         <p className="cx-safe"><Icon name="shield" size={13} /> {ts("cx.safety", type)}</p>
+        <p className="cx-safe cx-raise-tip"><Icon name="support" size={13} /> {t("cx.raiseTip")} <Link href={RAISE_HREF}>{t("cx.raise")}</Link></p>
         <div className="cx-box">
           <textarea
             id="cx-input"
