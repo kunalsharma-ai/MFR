@@ -40,7 +40,7 @@ Date.prototype.resetTime = function (type = "start") {
 }
 import { Redemption, User, AdminSession } from "../../model/index.js";
 import mongoose from "mongoose";
-import { termsFor } from "../../member/terms.js";
+import { termsFor, updateTerms, TermsError } from "../../member/terms.js";
 import { markHidden } from "../../member/profileHidden.js";
 import { settleProfiles, settleCompletion, explainProfiles, DEFAULT_PROFILE_POINTS } from "../../member/profileCredit.js";
 import { withRequest } from "../../utils/requestContext.js";
@@ -182,6 +182,17 @@ router
         async req => ({ message: "", data: await termsFor(req.user._id, req.origin) }),
         userController
     ))
+    // Issue #240: change the optional terms from Settings (required ones stay; teens change theirs through Help)
+    .patch("/terms", async (req, res) => {
+        try {
+            const data = await updateTerms(req.user._id, req.origin, req.body?.accepted);
+            return res.json({ status: "success", message: data.changed ? "Your choices are saved." : "Nothing changed.", data });
+        } catch (e) {
+            if (e instanceof TermsError) return res.status(e.status).json({ status: "error", code: e.code, message: e.message });
+            console.log("terms update failed", e?.message);
+            return res.status(500).json({ status: "error", message: "Something went wrong" });
+        }
+    })
     // The About You lock for this member: which profiles must be finished first, which are still open, and which
     // profiles stay locked until then. The member site reads this instead of keeping its own list.
     .get("/about-you", expressRoute(

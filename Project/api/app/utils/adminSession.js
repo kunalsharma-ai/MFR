@@ -21,6 +21,7 @@ const BLOCKED = [
     ["PATCH", /^\/api\/v1\/me\/name/], // issue #199: the member's one name change is theirs to use
     ["PATCH", /^\/api\/v1\/me\/phone/], // issue #218: so is their one mobile number change (it is also a login)
     ["PATCH", /^\/api\/v1\/me\/parent-details/],
+    ["PATCH", /^\/api\/v1\/me\/terms/], // issue #240: only the member changes what they agreed to
     ["PATCH", /^\/api\/v1\/user\/?$/], // set a password with an e-mailed code
     ["POST", /^\/api\/v1\/engagement\/rewards\/redeem/],
     ["POST", /^\/api\/v1\/engagement\/rewards\/redemptions\/[^/]+\/cancel/],
