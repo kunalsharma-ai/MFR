@@ -65,7 +65,7 @@ test.after(async () => {
 test("discovery declares contract 1.10.0 with the two new capabilities", async () => {
     const r = await admin("GET", "/api/v1/contract");
     assert.equal(r.status, 200);
-    assert.ok(["1.11.0", "1.12.0"].includes(r.json.data.version));
+    assert.ok(["1.11.0", "1.12.0", "1.14.0"].includes(r.json.data.version));
     assert.ok(r.json.data.capabilities.includes("admin.profiles.create"));
     assert.ok(r.json.data.capabilities.includes("admin.question_bank.option"));
 });

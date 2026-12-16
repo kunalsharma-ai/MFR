@@ -157,3 +157,22 @@ export async function decideRegistration(origin, id, action, reason, actor) {
         throw e;
     }
 }
+
+/** The guardian's e-mail on a registration waiting for them (contract 1.14.0, admin.teens.guardian_address). */
+const GUARDIAN_EMAIL_ERRORS = {
+    bad_state: (e) => `Only a registration still waiting for the guardian's first answer can get a new guardian e-mail (now ${e.extra?.status || "another status"}). Cancel it instead.`,
+    reason_required: () => "Give a reason of at least 5 characters",
+    invalid_email: () => "Enter a valid e-mail address",
+    unchanged: () => "That is already the guardian's e-mail. Use Remind to send the link again.",
+    guardian_own_email: () => "The guardian needs their own e-mail address, not the teen's",
+    guardian_is_teen: () => "That e-mail belongs to a teen account of this panel",
+    not_found: () => "Registration not found",
+};
+export async function changeGuardianEmail(origin, id, body, actor) {
+    try {
+        return await Teen.adminChangeGuardianEmail(origin, id, body, actor);
+    } catch (e) {
+        if (e instanceof Teen.TeenError) throw new AdminError(e.code, (GUARDIAN_EMAIL_ERRORS[e.code] || (() => e.code))(e), e.status);
+        throw e;
+    }
+}
