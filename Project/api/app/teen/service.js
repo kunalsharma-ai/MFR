@@ -924,3 +924,64 @@ export async function adminDecide(origin, id, action, reason, actor) {
     await User.updateOne({ _id: reg.teen, origin }, { $set: { ...teenSet, registrationStatus: reg.status } });
     return { id: String(reg._id), reference: reg.reference, status: reg.status, actions: adminActions(reg.status) };
 }
+
+/**
+ * Change the parent or guardian's e-mail on a registration still waiting for them (MADP Panel API Contract 1.14.0,
+ * admin.teens.guardian_address). For when the teen typed the address wrong: support checks the right one with the
+ * family and changes it from MADP, with a reason.
+ *
+ * Only before anybody answered the invitation (pending_guardian_approval or expired): once someone said yes or no
+ * from the old address, that answer can't be moved to another person, so the registration is cancelled instead.
+ * Every link of the old address stops working, the new address has to be confirmed again (opening the new link does
+ * that), and a fresh invitation goes to the new address while the brand's "Console e-mails to one member" switch is
+ * on. With the switch off the address is still changed; Remind (or Renew) sends the invitation later.
+ */
+export const GUARDIAN_EMAIL_STAGES = [STATUS.PENDING_APPROVAL, STATUS.EXPIRED];
+export async function adminChangeGuardianEmail(origin, id, body = {}, actor) {
+    const why = String(body.reason || "").trim().slice(0, 500);
+    if (why.length < 5) fail("reason_required", { status: 400 });
+    if (!/^[a-f0-9]{24}$/i.test(String(id || ""))) fail("not_found", { status: 404 });
+    const reg = await TeenRegistration.findOne({ _id: id, origin });
+    if (!reg) fail("not_found", { status: 404 });
+    if (!GUARDIAN_EMAIL_STAGES.includes(reg.status)) fail("bad_state", { status: 409, extra: { status: reg.status } });
+    const email = R.normEmail(body.email);
+    if (!R.validEmail(email)) fail("invalid_email", { status: 422 });
+    const { teen, guardian } = await loadAll(reg);
+    if (!guardian) fail("not_found", { status: 404 });
+    if (email === R.normEmail(guardian.email)) fail("unchanged", { status: 409 });
+    if (teen && email === R.normEmail(teen.mail)) fail("guardian_own_email", { status: 422 });
+    if (await User.exists({ mail: email, origin, category: TEEN_CATEGORY })) fail("guardian_is_teen", { status: 422 });
+
+    const before = R.maskEmail(guardian.email);
+    const ticket = String(body.ticket_no || "").trim().slice(0, 40);
+    guardian.email = email;
+    // the new inbox is not proven yet: opening the new link confirms it, like at sign-up
+    if (guardian.verification?.emailVerifiedAt) guardian.set("verification.emailVerifiedAt", null);
+    await guardian.save();
+    reg.history.push({ status: reg.status, at: new Date(), by: "support", note: `guardian e-mail changed from ${before} to ${R.maskEmail(email)}: ${why}${ticket ? ` [ticket ${ticket}]` : ""} (madp:${actor || "admin"})` });
+
+    const { isOn } = await import("../engagement/switches.js");
+    let linkSent = false;
+    let linkReason = null;
+    if (await isOn(origin, "email_admin_actions")) {
+        await reinvite(reg, origin, "support"); // revokes the old links, sends the invitation, saves
+        const last = reg.emails?.at(-1);
+        linkSent = Boolean(last && last.template === "guardian-invite" && last.ok);
+        if (!linkSent) linkReason = "send_failed";
+    } else {
+        await T.revokeAll(reg._id, "guardian");
+        linkReason = "email_off";
+        await reg.save();
+    }
+    await User.updateOne({ _id: reg.teen, origin }, { $set: { registrationStatus: reg.status } });
+    return {
+        id: String(reg._id),
+        reference: reg.reference,
+        status: reg.status,
+        before: { email: before },
+        after: { email: R.maskEmail(email) },
+        linkSent,
+        linkReason,
+        actions: adminActions(reg.status),
+    };
+}

@@ -3,7 +3,7 @@
 // admin API speaks and which capabilities it serves, so MADP only calls those. It holds no personal data.
 // The read and sync routes (questions, changes feeds) are declared by the T2O backend that serves them.
 export const CONTRACT = "madp-panel-api";
-export const CONTRACT_VERSION = "1.12.0";
+export const CONTRACT_VERSION = "1.14.0";
 
 // One entry per group of routes in routes.js.
 export const CAPABILITIES = [
@@ -57,7 +57,9 @@ export const CAPABILITIES = [
     // members' social follow requests: list, screenshot, approve/reject (admin/socialfollows.js), contract 1.11.0
     "admin.social_follows",
     // members' ratings from the About section: list, approve/reject (admin/ratings.js), contract 1.12.0
-    "admin.ratings"
+    "admin.ratings",
+    // the parent or guardian's e-mail on a teen registration still waiting for them (admin/teens.js), contract 1.14.0
+    "admin.teens.guardian_address"
 ];
 
 /** The discovery answer for the signed brand (req.adminOrigin, already checked against MADP_ADMIN_API_ORIGINS). */

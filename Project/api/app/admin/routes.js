@@ -233,6 +233,8 @@ router.post("/teens/registrations/:id/approve", handle((req) => teens.decideRegi
 router.post("/teens/registrations/:id/cancel", handle((req) => teens.decideRegistration(req.adminOrigin, req.params.id, "cancel", req.body?.reason, req.adminActor)));
 router.post("/teens/registrations/:id/remind", handle((req) => teens.decideRegistration(req.adminOrigin, req.params.id, "remind", req.body?.reason, req.adminActor)));
 router.post("/teens/registrations/:id/renew", handle((req) => teens.decideRegistration(req.adminOrigin, req.params.id, "renew", req.body?.reason, req.adminActor)));
+// the guardian typed wrong by the teen: a new address and a fresh invitation (admin.teens.guardian_address, contract 1.14.0)
+router.put("/teens/registrations/:id/guardian-email", handle((req) => teens.changeGuardianEmail(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
 router.get("/teens", handle((req) => teens.list(req.adminOrigin, req.query)));
 router.get("/teens/:id", handle((req) => teens.get(req.adminOrigin, req.params.id)));
 router.post("/teens/:id/revoke-links", handle((req) => teens.revokeLinks(req.adminOrigin, req.params.id, req.body?.reason)));
