@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import VideoStage, { YtGlyph } from '../components/video/VideoStage.jsx';
 import SoundToggle from '../components/ui/SoundToggle.jsx';
-import { videoFor, YT_CHANNEL } from '../data/videos.js';
+import { usePageVideos, videoFor, ytChannel } from '../data/videos.js';
 import { playSound } from '../utils/sound.js';
 
 // "Watch this page" band (v3.0) — the last section of every page, just above the footer. It shows the same video
@@ -12,6 +12,7 @@ const NAMES = { home: 'MyFrequentRewards', how: 'How it works', rewards: 'Reward
 
 export default function WatchBand() {
   const { pathname } = useLocation();
+  usePageVideos();
   const e = videoFor(pathname);
   const [shared, setShared] = useState(false);
   const yt = (e.more && e.more[0] && e.more[0].yt) || e.yt;
@@ -27,7 +28,7 @@ export default function WatchBand() {
   };
   const acts = [
     { k: 'like', ic: '👍', t: 'Like', d: 'Tell us it helped', href: videoUrl, c: '#2F6BFF' },
-    { k: 'sub', ic: '🔔', t: 'Subscribe', d: 'New tips every month', href: `${YT_CHANNEL}?sub_confirmation=1`, c: '#FF0033' },
+    { k: 'sub', ic: '🔔', t: 'Subscribe', d: 'New tips every month', href: `${ytChannel()}?sub_confirmation=1`, c: '#FF0033' },
     { k: 'share', ic: '↗', t: shared ? 'Link copied' : 'Share', d: 'Send it to a friend', onClick: share, c: '#14C9B5' },
     { k: 'comment', ic: '💬', t: 'Comment', d: 'Ask us anything', href: videoUrl, c: '#8B5CF6' },
   ];
@@ -56,7 +57,7 @@ export default function WatchBand() {
             </li>
           ))}
         </ul>
-        <p className="wb-yt"><YtGlyph s={22} /> <a href={YT_CHANNEL} target="_blank" rel="noopener noreferrer">youtube.com/@MyFrequentRewards</a></p>
+        <p className="wb-yt"><YtGlyph s={22} /> <a href={ytChannel()} target="_blank" rel="noopener noreferrer">{ytChannel().replace(/^https:\/\/www\./, '')}</a></p>
       </div>
     </section>
   );
