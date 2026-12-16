@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../Icon.jsx';
 import { askLiveHelp } from '../Common.jsx';
-import { YT_CHANNEL } from '../../data/videos.js';
+import { ytChannel } from '../../data/videos.js';
 
 // One video "stage" (v3.0). The same component powers the in-page showcase and the pop-up behind the floating
 // YouTube button. Each page passes its own `template`, so the frame, the decoration and the way the key points are
@@ -131,7 +131,9 @@ function Cta({ cta }) {
 
 export default function VideoStage({ e, headingId, as: H = 'h2', inModal = false }) {
   const list = e.more && e.more.length ? e.more : null;
-  const [cur, setCur] = useState(list ? list[0].yt : e.yt);
+  const first = list ? list[0].yt : e.yt;
+  const [cur, setCur] = useState(first);
+  useEffect(() => setCur(first), [first]); // MADP's video (data/siteVideos.js) can arrive after the first render
   const t = e.template || 'spotlight';
   const title = `${e.title} ${e.em}`.trim();
   return (
@@ -144,7 +146,7 @@ export default function VideoStage({ e, headingId, as: H = 'h2', inModal = false
         <Points t={t} points={e.points} />
         <div className="vs-acts">
           <Cta cta={e.cta} />
-          <a className="btn vs-sub" href={YT_CHANNEL} target="_blank" rel="noopener noreferrer"><YtGlyph s={20} /> Subscribe</a>
+          <a className="btn vs-sub" href={ytChannel()} target="_blank" rel="noopener noreferrer"><YtGlyph s={20} /> Subscribe</a>
         </div>
       </div>
       <div className="vs-screen-wrap">

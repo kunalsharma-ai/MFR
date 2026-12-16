@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { dismiss, isDismissed } from '../../utils/dismiss.js';
 import VideoStage, { YtGlyph } from './VideoStage.jsx';
-import { videoFor } from '../../data/videos.js';
+import { usePageVideos, videoFor } from '../../data/videos.js';
 
 // Floating "Watch our videos" YouTube button (v3.0) — on every page, bottom-left. A spinning text ring, two sound
 // waves and a breathing core; tap it to open this page's own video stage in a full-screen pop-up.
@@ -15,6 +15,7 @@ const TEASE = { n: 0 }; // shown at most 3 times per visit; × turns it off unti
 
 export default function VideoFab() {
   const { pathname } = useLocation();
+  usePageVideos();
   const [open, setOpen] = useState(false);
   const [tease, setTease] = useState(false);
   const entry = videoFor(pathname);

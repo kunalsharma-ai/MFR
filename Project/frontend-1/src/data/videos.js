@@ -10,7 +10,18 @@
 //   9WwyCMOozsQ  Turn2Opinion                         dYAhbVpQsXw  MyHealthOpinions
 // Entries marked `placeholder: true` re-use the MyFrequentRewards intro until a page-specific video exists.
 // To swap in a new video, paste its YouTube ID into `yt` and delete `placeholder`. Nothing else needs to change.
+//
+// MADP can change any page's video, and the channel link, without a new build: see data/siteVideos.js. A page MADP
+// has no link for keeps the `yt` below. MADP names a page by its `path` here ("*" = the default entry).
+import { API_BASE } from './site.js';
+import { siteChannel, useSiteVideos, withSiteVideo } from './siteVideos.js';
+
 export const YT_CHANNEL = 'https://www.youtube.com/@MyFrequentRewards';
+/** The channel link: MADP's when it set one, else YT_CHANNEL. */
+export const ytChannel = () => siteChannel(YT_CHANNEL);
+const SITE_VIDEOS_URL = (import.meta.env.VITE_SITE_VIDEOS_URL || `${API_BASE}/api/v1/content/site-videos`).replace(/^off$/i, '');
+/** Call in components that show a page video, so they re-render once MADP's list arrives. */
+export const usePageVideos = () => useSiteVideos(SITE_VIDEOS_URL);
 export const MFR_INTRO = 'WtviSqm8rEE';
 
 const v = (id, path, o) => ({ id, path, match: 'exact', yt: MFR_INTRO, points: [], ...o });
@@ -138,12 +149,26 @@ export const PAGE_VIDEOS = [
 
 const clean = (p) => (String(p || '/').split(/[?#]/)[0].replace(/\/+$/, '') || '/').toLowerCase();
 
-export function videoFor(pathname) {
+function builtInVideoFor(pathname) {
   const p = clean(pathname);
   return (
     PAGE_VIDEOS.find((e) => e.path !== '*' && (clean(e.path) === p || (e.match === 'prefix' && p.startsWith(clean(e.path) + '/')))) ||
     PAGE_VIDEOS.find((e) => e.path === '*')
   );
+}
+
+/** MADP's video becomes the page's own (first) video; a page with more videos keeps the others after it. */
+const applySite = (e, o) => ({
+  ...e,
+  yt: o.id,
+  placeholder: false,
+  more: e.more ? [{ yt: o.id, label: 'Featured' }, ...e.more.filter((m) => m.yt !== o.id)] : e.more,
+});
+
+/** The video for a path (with MADP's link for that entry applied, if it has one). */
+export function videoFor(pathname) {
+  const e = builtInVideoFor(pathname);
+  return withSiteVideo(e, e && e.path, applySite);
 }
 
 export const videoById = (id) => PAGE_VIDEOS.find((e) => e.id === id);
