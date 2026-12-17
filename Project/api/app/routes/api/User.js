@@ -42,6 +42,7 @@ import { createCaptcha, requireCaptcha } from "../../utils/captcha.js";
 import { setOptIn } from "../../engagement/marketing.js";
 import responseController from "../../controller/Response.js";
 import { User as UserModel, Tombstone } from "../../model/index.js";
+import { takenBy } from "../../utils/signupGuard.js";
 import { fingerprint } from "../../utils/fingerprint.js";
 import { redeem as redeemAdminTicket } from "../../admin/memberactions.js";
 import { start as startSession } from "../../utils/memberSession.js";
@@ -326,6 +327,20 @@ router
 
 // integrated applications and their API tokens (issue #124). Mounted before /:id, which would read "apps" as a member id.
 router.use("/apps", appsRouter);
+
+// The sign-up forms ask whether an e-mail (or phone) is already registered (frontend-1 emailChecks.js, web
+// validators/user.js). The route was missing, so the check failed open. In use means by any account in any brand,
+// however typed (+tags, Gmail dots, phone with or without the trunk 0): utils/signupGuard.js. Rate limited.
+router.post("/check", limit(40, 10), expressRoute(
+    async req => {
+        const mail = typeof req.body?.mail === "string" && req.body.mail.trim() ? req.body.mail.trim().toLowerCase().slice(0, 254) : null;
+        const phone = typeof req.body?.phone === "string" && req.body.phone.trim() ? req.body.phone.trim().slice(0, 30) : null;
+        if (!mail && !phone) throw new Error("Invalid request");
+        const t = await takenBy(UserModel.collection, { mail, phone });
+        return { message: "", data: t.mail || t.phone ? 1 : 0 };
+    },
+    userController
+));
 
 router
     .route('/:id')

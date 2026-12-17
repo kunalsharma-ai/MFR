@@ -15,6 +15,7 @@ import * as R from "./rules.js";
 import { TEEN_CONSENT, GUARDIAN_CONSENT, PARENT_SURVEY_RULES, ONBOARDING_KEYS, PROFILE_KEYS } from "./content.js";
 import * as T from "./tokens.js";
 import * as M from "./mail.js";
+import { joinProblem } from "../utils/signupGuard.js";
 
 const { STATUS } = R;
 export const TEEN_CATEGORY = "b2c-minor";
@@ -128,6 +129,11 @@ export async function register(req) {
         const pending = existing.category === TEEN_CATEGORY && !["active", "rejected", "cancelled"].includes(existing.registrationStatus);
         fail(pending ? "pending_exists" : "email_taken", { status: 409, fields: { email: pending ? "pending_exists" : "email_taken" } });
     }
+    // one person, one account in every brand (+tags, Gmail dots), and no temporary inbox. The Teen's own phone is
+    // optional and often a parent's, so it is not compared.
+    const problem = await joinProblem(User.collection, { mail });
+    if (problem?.code === "email_in_use") fail("email_taken", { status: 409, fields: { email: "email_taken" } });
+    if (problem) fail("validation", { status: 422, fields: { email: "email" } });
     if (await User.exists({ mail: gMail, origin, category: TEEN_CATEGORY })) fail("validation", { status: 422, fields: { "guardian.email": "guardian_is_teen" } });
 
     const loc = teen.location || {};

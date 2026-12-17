@@ -10,6 +10,7 @@
 import fs from "fs";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { User } from "../model/index.js";
+import { takenBy, phoneKey } from "../utils/signupGuard.js";
 
 export class AccountEditError extends Error {
     constructor(code, message, status = 400) {
@@ -73,20 +74,23 @@ export function cleanPhone(v) {
 
 const PHONE_LOCKED = "Your mobile number can be changed only once, and it has already been changed.";
 export async function changePhone(userId, origin, body = {}) {
-    const user = await User.findOne({ _id: userId, origin }).select("phone phoneChangedAt").lean();
+    const user = await User.findOne({ _id: userId, origin }).select("phone phoneChangedAt category").lean();
     if (!user) throw new AccountEditError("not_found", "Account not found.", 404);
     if (user.phoneChangedAt) throw new AccountEditError("phone_locked", PHONE_LOCKED, 409);
     const phone = cleanPhone(body.phone);
     const cur = String(user.phone || "").replace(/\D/g, "");
     if (phone === cur) throw new AccountEditError("same_phone", "This is already your mobile number.");
-    // the number is also a login (POST /user/login with phone), so two accounts on one site can't share it
-    const taken = await User.exists({ _id: { $ne: userId }, origin, phone: { $in: [phone, `+${phone}`] } });
+    // the number is also a login (POST /user/login with phone), so two accounts can't share it, on this site or
+    // another brand, however it was saved (with "+", with the trunk 0). A Teen's optional phone is often a parent's.
+    const taken = /minor|teen/i.test(String(user.category || ""))
+        ? await User.exists({ _id: { $ne: userId }, origin, phone: { $in: [phone, `+${phone}`] } })
+        : (await takenBy(User.collection, { phone, exceptId: user._id })).phone;
     if (taken) throw new AccountEditError("phone_taken", "This mobile number is already used by another account.", 409);
     const at = new Date();
     const r = await User.updateOne(
         { _id: userId, origin, phoneChangedAt: null },
         {
-            $set: { phone, phoneChangedAt: at, "isVerified.phone": "unverified" },
+            $set: { phone, phoneKey: phoneKey(phone), phoneChangedAt: at, "isVerified.phone": "unverified" },
             $push: { phoneHistory: { phone: cur, changedAt: at } },
         },
         { runValidators: false },

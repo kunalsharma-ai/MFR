@@ -39,6 +39,7 @@ Date.prototype.resetTime = function (type = "start") {
     }
 }
 import { Redemption, User, AdminSession } from "../../model/index.js";
+import { joinProblem } from "../../utils/signupGuard.js";
 import mongoose from "mongoose";
 import { termsFor, updateTerms, TermsError } from "../../member/terms.js";
 import { markHidden } from "../../member/profileHidden.js";
@@ -369,6 +370,9 @@ router
     .patch(expressRoute(
         async req => {
             let [message, data] = ["", await userController.read(req.user._id)];
+            // say straight away when the new address can't be used (taken in any brand, or a temporary inbox)
+            const problem = await joinProblem(User.collection, { mail: req.body?.email, exceptId: String(req.user._id) });
+            if (problem) throw new Error(problem.code === "email_in_use" ? "This e-mail address is already used by another account." : problem.message);
             let otp = await otpController.generate(
                 data._id,
                 "email",
