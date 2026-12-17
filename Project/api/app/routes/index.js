@@ -37,6 +37,7 @@ import { requireMadp } from "../admin/auth.js";
 import { handle } from "../admin/http.js";
 import { discoveryFor } from "../admin/contract.js";
 import changeEmail from "./api/changeEmail.js"
+import emailValidatorRouter from "./api/EmailValidator.js";
 import contentRouter from "./api/Content.js";
 import { alerts as alertsRouter, help as helpRouter } from "./api/Inbox.js";
 // Fixes this build carries, so anyone can open /api/v1/version and see whether a fix is live (issue #172: QA kept
@@ -56,6 +57,8 @@ router
     // which build is running (issues #92 and #93 were an old API image on the server): GIT_SHA / BUILD_DATE are set
     // by `docker build --build-arg GIT_SHA=$(git rev-parse --short HEAD) --build-arg BUILD_DATE=...`
     .get("/api/v1/version", (req, res) => res.json({ status: "success", data: { commit: process.env.GIT_SHA || "unknown", builtAt: process.env.BUILD_DATE || "unknown", fixes: LIVE_FIXES } }))
+    // "can this e-mail be used to join?" for the sign-up and change-of-e-mail forms (temporary inbox, mail server)
+    .use("/api/v1/validator", emailValidatorRouter)
     .use("/api/v1/llm", llmRouter)
     .use("/api/v1/auth",authRouter)
     .use("/api/v1/answers", ansRouter)

@@ -9,6 +9,7 @@ import { CrudController, Mutate } from "../utils/index.js";
 import * as Emails from "../engagement/transactional.js";
 import { User as userModel, Invites as invitesModel, Answers, Survey,Response as responseModel, Category } from "../model/index.js";
 import fs from "fs"
+import { joinProblem, identityKeys } from "../utils/signupGuard.js";
 
 const COMM_QUESTION = "communication-methods";
 // signup channel -> question ke option ka value (is question me WhatsApp ka option nahi hai)
@@ -97,6 +98,10 @@ class User extends CrudController {
     console.log("User.create hit", data.mail);
     this.fixUserIssue();
     await this.checkSegmentRules(data);
+    // One person, one account, in every brand: no second sign-up with the same e-mail (+tags and Gmail dots
+    // included) or mobile, and no temporary inbox. (Teens join through teen/service.js, which checks the e-mail.)
+    const problem = await joinProblem(userModel.collection, { mail: data?.mail, phone: data?.phone });
+    if (problem) throw new Error(problem.message);
     invitesModel.updateMany({
         email: data.mail
     }, {
@@ -141,6 +146,12 @@ class User extends CrudController {
 }
     async update(id, data) {
         this.fixUserIssue();
+        // keep the one-person keys in step when an update writes the e-mail or phone directly
+        if (data && typeof data === "object") {
+            const k = identityKeys({ mail: data.mail, phone: data.phone });
+            if (typeof data.mail === "string") data = { ...data, mailKey: k.mailKey || undefined };
+            if ("phone" in data) data = { ...data, phoneKey: k.phoneKey || undefined };
+        }
         return await super.update(id, data);
     }
     async read(id) {

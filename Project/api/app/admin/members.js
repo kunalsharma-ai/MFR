@@ -7,6 +7,7 @@ import * as Marketing from "../engagement/marketing.js";
 import { maskEmail, maskPhone, birthYear, ageYears } from "./mask.js";
 import { AdminError } from "./http.js";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
+import { takenBy, mailKey, phoneKey } from "../utils/signupGuard.js";
 
 export const PAGE_SIZE = 50;
 export const GENDERS = ["Male", "Female", "Other"];
@@ -448,15 +449,16 @@ export async function updateContact(origin, id, body = {}) {
     const set = {};
     const before = {};
     const after = {};
-    const others = { origin, _id: { $ne: u._id }, isDeleted: { $ne: true } };
 
     if (body.email !== undefined) {
         const mail = String(body.email ?? "").trim().toLowerCase();
         if (!EMAIL_RE.test(mail) || mail.length > 254) throw new AdminError("invalid_value", "Invalid value for email");
         if (mail !== u.mail) {
-            if (await User.collection.findOne({ ...others, mail }, { projection: { _id: 1 } }))
-                throw new AdminError("email_in_use", "Another member of this panel already uses this e-mail", 409);
+            // taken in any brand, however typed (+tags, Gmail dots): utils/signupGuard.js
+            if ((await takenBy(User.collection, { mail, exceptId: u._id })).mail)
+                throw new AdminError("email_in_use", "Another member already uses this e-mail (in this or another panel)", 409);
             set.mail = mail;
+            set.mailKey = mailKey(mail);
             set["isVerified.email"] = "unverified";
             before.email = maskEmail(u.mail);
             after.email = maskEmail(mail);
@@ -468,9 +470,11 @@ export async function updateContact(origin, id, body = {}) {
         const phone = raw === "" ? "" : normalPhone(raw);
         if (phone === null) throw new AdminError("invalid_value", "Invalid value for phone: give the number with its country code");
         if (phone !== (u.phone || "")) {
-            if (phone && (await User.collection.findOne({ ...others, phone: { $in: [phone, phone.slice(1)] } }, { projection: { _id: 1 } })))
-                throw new AdminError("phone_in_use", "Another member of this panel already uses this phone number", 409);
+            // a Teen's optional phone is often a parent's, so it is not compared (as at sign-up)
+            if (phone && !/minor|teen/i.test(String(u.category || "")) && (await takenBy(User.collection, { phone, exceptId: u._id })).phone)
+                throw new AdminError("phone_in_use", "Another member already uses this phone number (in this or another panel)", 409);
             set.phone = phone;
+            set.phoneKey = phone ? phoneKey(phone) : null;
             set["isVerified.phone"] = "unverified";
             before.phone = maskPhone(u.phone);
             after.phone = maskPhone(phone);

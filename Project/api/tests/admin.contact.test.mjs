@@ -91,15 +91,16 @@ test("refuses a change without a reason, with an unknown field or with bad value
     assert.equal((await put(a, { address: { planet: "mars" }, reason })).json.code, "invalid_value");
 });
 
-test("refuses an e-mail or phone another member of the brand uses", async () => {
+test("refuses an e-mail or phone another member uses, in this brand or another", async () => {
     const e = await put(a, { email: "Ben@Example.invalid", reason });
     assert.equal(e.status, 409);
     assert.equal(e.json.code, "email_in_use");
     const p = await put(a, { phone: "+91 98123 45678", reason });
     assert.equal(p.status, 409);
     assert.equal(p.json.code, "phone_in_use");
-    // the same phone on another brand is no clash
-    assert.equal((await put(a, { phone: "+91 98111 11111", reason })).status, 200);
+    // one person, one account in every brand (Dec 2026): another brand's phone clashes too
+    assert.equal((await put(a, { phone: "+91 98111 11111", reason })).json.code, "phone_in_use");
+    assert.equal((await put(a, { phone: "+91 98111 22222", reason })).status, 200);
 });
 
 test("changes e-mail, phone, date of birth and address, asks to verify again and answers masked values", async () => {

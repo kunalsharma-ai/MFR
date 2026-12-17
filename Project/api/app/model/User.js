@@ -5,6 +5,7 @@ import dns from "dns";
 import bcrypt from "bcryptjs";
 import { promisify } from "util"
 import { parsePhoneNumberFromString } from "libphonenumber-js"
+import { mailKey, phoneKey } from "../utils/signupGuard.js";
 
 
 const resolveMx = promisify(dns.resolveMx)
@@ -380,7 +381,11 @@ export default mongooseModel(
             source: { type: String, enum: ["signup", "profile", "admin"] },
             wording: String,
             by: String
-        }]
+        }],
+        // The e-mail and mobile as one person (utils/signupGuard.js: "+tags" and Gmail dots dropped, phone with its
+        // country code and without the trunk 0). Kept up to date on every save; used only to refuse a second account.
+        mailKey: { type: String, select: false },
+        phoneKey: { type: String, select: false }
 
     },
     [
@@ -396,12 +401,17 @@ export default mongooseModel(
         // changed-since feed for MADP (routes/api/Changes.js, issue #128)
         [{ origin: 1, updatedAt: 1, _id: 1 }],
         // DB CPU (4 Dec 2026): the referral cards count and list a member's referrals; without it each read scanned every member
-        [{ referredBy: 1, origin: 1 }]
+        [{ referredBy: 1, origin: 1 }],
+        // one person, one account: looked up in every brand at sign-up and on a change of e-mail or mobile
+        [{ mailKey: 1 }],
+        [{ phoneKey: 1 }]
     ],
     {
         pre: {
             // a new member starts at the brand's starting quality score when MADP set one (engagement/qualitySettings.js)
             validate: function () {
+                if (this.isNew || this.isModified("mail") || this.mailKey === undefined) this.mailKey = mailKey(this.mail) || undefined;
+                if (this.isNew || this.isModified("phone") || this.phoneKey === undefined) this.phoneKey = phoneKey(this.phone) || undefined;
                 if (!this.isNew || this.qualityScore !== 100) return;
                 const start = startScoreFor(this.origin);
                 if (start !== null && start !== 100) this.qualityScore = start;

@@ -11,6 +11,14 @@ import {
     Token
 } from "../../utils/index.js"
 import { limit } from "../../utils/security.js";
+import { User as UserModel } from "../../model/index.js";
+import { joinProblem } from "../../utils/signupGuard.js";
+
+// the new address must be free in every brand (+tags and Gmail dots included) and not a temporary inbox
+async function assertFree(email, userId) {
+    const problem = await joinProblem(UserModel.collection, { mail: email, exceptId: String(userId) });
+    if (problem) throw new Error(problem.code === "email_in_use" ? "This e-mail address is already used by another account." : problem.message);
+}
 
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // The link e-mailed by /me/change-email: {user, otp, email}. A sign-in token (it has _id) is never one.
@@ -33,7 +41,7 @@ router
             let message=`Please check your email ${info.email} to find a verification link on it and click to confirm the change of email address.`
             let status = await otpController.verify(info.user, "email", req.origin, info.otp);
             if (!valid(status)) throw new Error("This link has expired. Please start the change of e-mail again.");
-            if ((await userController.list({ mail: info.email })).length) throw new Error("This e-mail address is already used by another account.");
+            await assertFree(info.email, info.user);
             let otp = await otpController.generate(
                 info.user,
                 "email",
@@ -71,7 +79,7 @@ router
             let status = await otpController.verify(info.user, "email", req.origin, info.otp);
             // an expired code ({expired: true}) used to count as valid here
             if (!valid(status)) throw new Error("This link has expired. Please start the change of e-mail again.");
-            if ((await userController.list({ mail: info.email })).length) throw new Error("This e-mail address is already used by another account.");
+            await assertFree(info.email, info.user);
             await userController.update(info.user, {
                 mail: info.email
             })

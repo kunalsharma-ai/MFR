@@ -5,6 +5,7 @@ import fileUpload from "express-fileupload";
 import pureIP from "express-pureip";
 import mongoose from "mongoose";
 import { warmQualitySettings } from "./engagement/qualitySettings.js";
+import { fillIdentityKeys } from "./utils/signupGuard.js";
 import appRoute from "./routes/index.js";
 import compression from "compression";
 import { setOrigin, expressRoute, fsLogger } from "./utils/index.js";
@@ -18,6 +19,10 @@ import { runDeployChecks } from "./utils/deployChecks.js";
     await mongoose.connect(env.db);
     // starting quality score of every brand that MADP set, so new members start there (engagement/qualitySettings.js)
     await warmQualitySettings().catch((e) => console.error("quality settings not loaded", e));
+    // one person, one account: give older accounts their e-mail and mobile keys in the background (writes only those
+    // two fields; SIGNUP_KEYS_BACKFILL=off skips it). Sign-ups work meanwhile, matching older accounts as typed.
+    if (process.env.SIGNUP_KEYS_BACKFILL !== "off")
+        fillIdentityKeys(mongoose.model("User").collection).catch((e) => console.error("one-account keys not filled", e?.message));
     if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)
         fsLogger.Log("WARNING: JWT_SECRET is missing or shorter than 32 characters. Use a long random secret in production.");
     runDeployChecks();
