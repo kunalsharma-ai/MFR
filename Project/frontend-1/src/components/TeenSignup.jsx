@@ -23,6 +23,7 @@ import { TEEN_CONSENT } from '../teen/data/teenConsent.js';
 import { ASSENT } from '../teen/data/consent.js';
 import { useDraft, newKey } from '../teen/ui.jsx';
 import { useLinkToken } from '../teen/link.js';
+import { STEP_KEYS, serverErrors, stepOf, phoneCodes } from '../teen/signupErrors.js';
 
 export const TEEN_STEPS = [
   { n: 1, t: 'About you', icon: 'user', art: 'Tell us who you are' },
@@ -45,13 +46,6 @@ const RELATIONS = [
   ['legal_guardian', 'Legal guardian', 'Another adult legally responsible for me', 'shield'],
 ];
 const GENDER_LABEL = { Male: 'Male', Female: 'Female', Other: 'Other' };
-// which fields each step checks
-const STEP_KEYS = {
-  1: ['firstName', 'middleName', 'lastName', 'dob', 'gender', 'genderSelf'],
-  2: ['email', 'phone', 'country', 'state', 'city', 'zip'],
-  3: ['relation', 'g.firstName', 'g.middleName', 'g.lastName', 'g.dob', 'g.email', 'g.phone', 'g.gender'],
-  4: ['consent', 'captcha'],
-};
 const STAGES = [
   ['pending_guardian_approval', 'mail', (rel) => `Your ${rel} chooses YES or NO`],
   ['guardian_approved', 'check', () => 'They fill in a short form'],
@@ -87,6 +81,7 @@ export default function TeenSignup({ seed, onSwitch, onView }) {
   const [tried, setTried] = useState({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [srv, setSrv] = useState({}); // what the server refused, by form field, until that field is changed
   const [captchaOk, setCaptchaOk] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [cityOpen, setCityOpen] = useState(false);
@@ -136,6 +131,16 @@ export default function TeenSignup({ seed, onSwitch, onView }) {
     return () => ctrl.abort();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // empty phone codes: the Teen's from their country of residence, the parent's from the Teen's (MFR00082)
+  useEffect(() => {
+    const p = phoneCodes(d.teen, d.guardian);
+    if (!p.teen && !p.guardian) return;
+    setD((s) => {
+      const q = phoneCodes(s.teen, s.guardian);
+      return { ...s, teen: q.teen ? { ...s.teen, phone: q.teen } : s.teen, guardian: q.guardian ? { ...s.guardian, phone: q.guardian } : s.guardian };
+    });
+  }, [d.teen.phone.country, d.teen.location.country, d.guardian.phone.country]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The "Track my registration" link in the teen's email also carries ?v=<token>: opening it confirms the email.
   const [emailOk, setEmailOk] = useState(false);
   useEffect(() => {
@@ -159,8 +164,9 @@ export default function TeenSignup({ seed, onSwitch, onView }) {
     Object.entries(R.validateGuardian(g, tn)).forEach(([k, v]) => { e[`g.${k}`] = v; });
     if (TEEN_CONSENT.items.some((i) => i.required && d.accepted[i.id] !== true)) e.consent = 'consent_required';
     if (!captchaOk) e.captcha = 'captcha';
+    Object.entries(srv).forEach(([k, v]) => { if (!e[k]) e[k] = v; });
     return e;
-  }, [tn, g, loc.country, cdata, d.accepted, captchaOk]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tn, g, loc.country, cdata, d.accepted, captchaOk, srv]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const step = d.step;
   const stepErrors = (n) => (STEP_KEYS[n] || []).filter((k) => errors[k]);
@@ -169,9 +175,10 @@ export default function TeenSignup({ seed, onSwitch, onView }) {
 
   const show = (k) => ((tried[step] || touched[k]) && errors[k] ? errorText(k, errors[k]) : '');
   const touch = (k) => setTouched((x) => ({ ...x, [k]: true }));
-  const setT = (k, v) => setD((s) => ({ ...s, teen: { ...s.teen, [k]: v } }));
-  const setLoc = (patch) => setD((s) => ({ ...s, teen: { ...s.teen, location: { ...s.teen.location, ...patch } } }));
-  const setG = (k, v) => setD((s) => ({ ...s, guardian: { ...s.guardian, [k]: v } }));
+  const forget = (keys) => setSrv((x) => (keys.some((k) => x[k]) ? Object.fromEntries(Object.entries(x).filter(([k]) => !keys.includes(k))) : x));
+  const setT = (k, v) => { forget([k]); setD((s) => ({ ...s, teen: { ...s.teen, [k]: v } })); };
+  const setLoc = (patch) => { forget([...Object.keys(patch), ...('stateCode' in patch || 'stateManual' in patch ? ['state'] : []), ...('noZip' in patch ? ['zip'] : [])]); setD((s) => ({ ...s, teen: { ...s.teen, location: { ...s.teen.location, ...patch } } })); };
+  const setG = (k, v) => { forget([`g.${k}`]); setD((s) => ({ ...s, guardian: { ...s.guardian, [k]: v } })); };
   const go = (n) => { setD((s) => ({ ...s, step: n })); setMsg(''); cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const focusFirstBad = () => setTimeout(() => cardRef.current?.querySelector('[aria-invalid="true"]')?.focus(), 40);
 
@@ -194,7 +201,8 @@ export default function TeenSignup({ seed, onSwitch, onView }) {
     const key = d.key || newKey();
     if (!d.key) setD((s) => ({ ...s, key }));
     const { phone, ...teen } = tn;
-    const ph = (p) => (p?.number ? { country: p.country, number: p.number } : undefined);
+    const code = tn.phone.country || String(loc.country || '').toUpperCase();
+    const ph = (p) => (p?.number ? { country: p.country || code, number: p.number } : undefined);
     try {
       const res = await teenApi.register({
         idempotencyKey: key,
@@ -219,10 +227,20 @@ export default function TeenSignup({ seed, onSwitch, onView }) {
         return;
       }
       if (e.code === 'validation') {
-        const keys = Object.keys(f);
+        // show what was refused, in red, on the first step that has it (never a silent jump back)
+        const bad = serverErrors(f);
+        const n = stepOf(Object.keys(bad));
         setD((s) => ({ ...s, key: '' }));
-        if (keys.some((k) => k.startsWith('guardian.'))) { setTried((x) => ({ ...x, 3: true })); go(3); return; }
-        if (keys.length) { setTried((x) => ({ ...x, 1: true, 2: true })); go(keys.some((k) => ['firstName', 'lastName', 'dob', 'gender'].includes(k)) ? 1 : 2); return; }
+        const { consent: consentCode, ...fixable } = bad; // the boxes on step 4 are ticked again, not marked
+        setSrv(fixable);
+        if (n) {
+          setTried((x) => ({ ...x, ...Object.fromEntries([1, 2, 3, 4].filter((i) => i <= n).map((i) => [i, true])) }));
+          if (n !== 4) go(n);
+          setMsg(n !== 4 ? 'Please check the field marked in red, then continue.'
+            : consentCode === 'consent_version' ? 'These terms were just updated. Please reload the page and tick the boxes again.' : err('consent_required'));
+          focusFirstBad();
+          return;
+        }
       }
       setMsg(err(e.code) || err('server')); // a network error keeps the same key, so trying again can never create two
     }
@@ -424,11 +442,11 @@ export default function TeenSignup({ seed, onSwitch, onView }) {
               <Captcha ref={captchaRef} error={tried[4] && !captchaOk ? 'Complete the security check.' : undefined} onChange={setCaptchaOk} />
             </div>
             <p className="tiny muted">These confirmations are saved with version {TEEN_CONSENT.version}, the date and time, and your registration reference.</p>
-            {msg ? <p className="form-error" role="alert">{msg}</p> : null}
           </>
         ) : null}
       </div>
 
+      {msg ? <p className="form-error" role="alert">{msg}</p> : null}
       <div className="sx-nav">
         {step > 1 ? <button type="button" className="btn btn-ghost-dark" onClick={() => go(step - 1)} disabled={busy}><Icon name="arrow" size={16} className="flip" /> Back</button> : <span />}
         {step < 4 ? (
@@ -486,7 +504,8 @@ const errorText = (k, code) => {
   if (k === 'dob' && code === 'adult') return 'You’re 18 or over, so you can join as a Consumer or Professional instead.';
   if (k === 'dob' && code === 'under_13') return 'Teen membership starts at 13.';
   if (k === 'captcha') return 'Complete the security check.';
-  return err(code) || 'Please check this.';
+  const m = err(code); // a code the site has no words for comes back as e_<code>: say "check this" instead
+  return m && m !== `e_${code}` ? m : 'Please check this.';
 };
 
 // ─────────────────────────────────────────────── invite sent / where things are ──────────────────────────────────────
