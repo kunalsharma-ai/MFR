@@ -440,6 +440,13 @@ export function normalPhone(v) {
     return p && p.isValid() ? p.format("E.164") : null;
 }
 
+/**
+ * How the panel keeps a phone: country code and number as digits, without "+" (919876543210), as sign-up and the
+ * member's own edit save it. The User model's validator and the panel screens put the "+" in front themselves, so a
+ * stored "+" showed as "++91..." and failed "is not a valid phone number" on the member's next save.
+ */
+export const storedPhone = (e164) => String(e164 || "").replace(/^\+/, "");
+
 export async function updateContact(origin, id, body = {}) {
     if (String(body.reason ?? "").trim().length < 5) throw new AdminError("reason_required", "A reason is required");
     const unknown = Object.keys(body).filter((k) => !["reason", "ticket_no", ...CONTACT_FIELDS].includes(k));
@@ -467,17 +474,23 @@ export async function updateContact(origin, id, body = {}) {
     }
     if (body.phone !== undefined) {
         const raw = String(body.phone ?? "").trim();
-        const phone = raw === "" ? "" : normalPhone(raw);
-        if (phone === null) throw new AdminError("invalid_value", "Invalid value for phone: give the number with its country code");
-        if (phone !== (u.phone || "")) {
+        const e164 = raw === "" ? "" : normalPhone(raw);
+        if (e164 === null) throw new AdminError("invalid_value", "Invalid value for phone: give the number with its country code");
+        const phone = storedPhone(e164);
+        const was = String(u.phone || "");
+        if (phone && phone !== was && storedPhone(was) === phone) {
+            // the same number, saved with a "+" by an earlier build: only the format is put right
+            set.phone = phone;
+            set.phoneKey = phoneKey(phone);
+        } else if (phone !== was) {
             // a Teen's optional phone is often a parent's, so it is not compared (as at sign-up)
             if (phone && !/minor|teen/i.test(String(u.category || "")) && (await takenBy(User.collection, { phone, exceptId: u._id })).phone)
                 throw new AdminError("phone_in_use", "Another member already uses this phone number (in this or another panel)", 409);
             set.phone = phone;
             set.phoneKey = phone ? phoneKey(phone) : null;
             set["isVerified.phone"] = "unverified";
-            before.phone = maskPhone(u.phone);
-            after.phone = maskPhone(phone);
+            before.phone = maskPhone(was && !was.startsWith("+") ? `+${was}` : was);
+            after.phone = maskPhone(e164);
             after["isVerified.phone"] = "unverified";
         }
     }
