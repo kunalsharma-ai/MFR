@@ -112,7 +112,7 @@ test("changes e-mail, phone, date of birth and address, asks to verify again and
     assert.ok(!JSON.stringify(r.json).includes("new.mina@example.invalid"));
     const u = await db.collection("User").findOne({ _id: new mongoose.Types.ObjectId(a) });
     assert.equal(u.mail, "new.mina@example.invalid");
-    assert.equal(u.phone, "+919876543299");
+    assert.equal(u.phone, "919876543299"); // country code and number, no "+" (as sign-up keeps it)
     assert.equal(u.dob.toISOString().slice(0, 10), "1991-01-02");
     assert.deepEqual([u.address.length, u.address[0].tag, u.address[0].city, u.address[0].country, u.address[0].zipcode], [1, "home", "noida", "india", "201301"]);
     assert.equal(u.isVerified.email, "unverified");
@@ -126,6 +126,16 @@ test("a date of birth that moves the member across 18 goes through the teen path
     assert.equal(r.status, 409);
     assert.equal(r.json.code, "dob_changes_age_group");
     assert.equal((await put(teen, { dob: `${new Date().getUTCFullYear() - 14}-01-10`, reason })).status, 200);
+});
+
+test("a phone an earlier build saved with a \"+\" is put right when the same number is entered", async () => {
+    const id = await member(MFR, "Pia", "pia@example.invalid", { phone: "+919800012345" });
+    const r = await put(id, { phone: "+91 98000 12345", reason });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json.data.changed, []);
+    const u = await db.collection("User").findOne({ _id: new mongoose.Types.ObjectId(id) });
+    assert.equal(u.phone, "919800012345");
+    assert.equal(u.isVerified.phone, "verified");
 });
 
 test("another brand's member is not found", async () => {
