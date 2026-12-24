@@ -84,7 +84,7 @@ const mhoMember = await mk(MHO, "Arjun");
 await db.collection("SocialFollow").insertOne({ ...base(MHO), user: mhoMember, platform: "instagram", socialId: "@arjun", screenshot: "", status: "pending", points: 50 });
 
 test("discovery declares 1.11.0 with admin.social_follows", () => {
-    assert.ok(["1.11.0", "1.12.0", "1.14.0"].includes(CONTRACT_VERSION));
+    assert.ok(["1.11.0", "1.12.0", "1.14.0", "1.15.0"].includes(CONTRACT_VERSION));
     assert.ok(CAPABILITIES.includes("admin.social_follows"));
 });
 

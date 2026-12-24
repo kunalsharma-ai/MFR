@@ -69,7 +69,7 @@ const old = (await db.collection("Testimonial").insertOne({ ...base(MFR, 60), re
 const other = (await db.collection("Testimonial").insertOne({ ...base(MHO, 1), reviewer: mhoMember, rate: 1, message: "Other brand", status: "pending" })).insertedId;
 
 test("discovery declares 1.12.0 with admin.ratings", () => {
-    assert.ok(["1.12.0", "1.14.0"].includes(CONTRACT_VERSION));
+    assert.ok(["1.12.0", "1.14.0", "1.15.0"].includes(CONTRACT_VERSION));
     assert.ok(CAPABILITIES.includes("admin.ratings"));
 });
 

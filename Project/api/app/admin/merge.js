@@ -26,7 +26,7 @@ const db = () => mongoose.connection.db;
 const OWNED = [
     ...["Response", "Reward", "PointsAdjustment", "PointsHold", "Redemption", "QualityEvent", "QualitySnapshot", "SegmentChange",
         "MessageReceipt", "DrawEntry", "PrizePlay", "StreakDay", "TaskEntry", "PushSubscription", "DataRequest", "ExpertVerification",
-        "MemberPreference"].map((name) => ({ name, field: "user", as: "id" })),
+        "MemberPreference", "PartnerSurvey"].map((name) => ({ name, field: "user", as: "id" })),
     { name: "Answer", field: "user", as: "string" },
     { name: "SupportTicket", field: "created.By", as: "id" },
 ];
