@@ -129,7 +129,7 @@ test("statuses in the words of MADP's rules", () => {
 test("contract discovery is 1.10.0 and declares the support capabilities", async () => {
     const r = await call("/api/v1/contract");
     assert.equal(r.status, 200);
-    assert.ok(["1.11.0", "1.12.0", "1.14.0"].includes(r.body.data.version));
+    assert.ok(["1.11.0", "1.12.0", "1.14.0", "1.15.0"].includes(r.body.data.version));
     for (const c of ["admin.support.status", "admin.support.actions", "admin.support.link"]) assert.ok(r.body.data.capabilities.includes(c), c);
 });
 

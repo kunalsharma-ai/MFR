@@ -1,4 +1,5 @@
 import express from "express";
+import * as partnerSurveys from "../../admin/partnerSurveys.js";
 import {
     Survey as surveyController,
     User as userController,
@@ -547,7 +548,7 @@ router
     .get(expressRoute(
         async req => {
             let message = "";
-            let data = await responseController.mySurveyCounts();
+            let data = await partnerSurveys.addCounts(req.origin, req.user._id, await responseController.mySurveyCounts(), { rewards: 1000, loi: 10 });
             return { message, data }
         },
         responseController
@@ -585,7 +586,9 @@ router
                     status
                 }
             }
-            let data = await responseController.mySurveys(filters);
+            // read first: mySurveys() takes the status out of the filters
+            const partner = await partnerSurveys.surveyRows(req.origin, req.user._id, { status, source });
+            let data = [...partner, ...(await responseController.mySurveys(filters))];
             // throw new Error("Under development")
             return { message, data }
         },
@@ -595,6 +598,9 @@ router
         async req => {
             let message = "";
             await AboutYou.assertCanOpen(req, String(req.body?.slug ?? ""));
+            // a partner survey sent by MADP (its own personal link per member, no Survey record)
+            if (partnerSurveys.isPartnerSlug(req.body?.slug))
+                return { message, data: { ...(await partnerSurveys.start(req.origin, req.user._id, req.body.slug)), userInfo: req.user } };
             surveyController.request = req;
             let data = await surveyController.openBySlug(req.body.slug)
             if (!data) throw new Error("Invalid Request");

@@ -72,7 +72,7 @@ const switchMail = async (on) => { await admin("PUT", `${V1}/switches/email_admi
 
 test("discovery declares admin.teens.guardian_address on contract 1.14.0", async () => {
     const r = await admin("GET", "/api/v1/contract");
-    assert.equal(r.json.data.version, "1.14.0");
+    assert.ok(["1.14.0", "1.15.0"].includes(r.json.data.version));
     assert.ok(r.json.data.capabilities.includes("admin.teens.guardian_address"));
 });
 

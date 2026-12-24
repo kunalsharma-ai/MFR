@@ -10,6 +10,7 @@ import * as qb from "./qb.js";
 import * as versions from "./versions.js";
 import * as socialFollows from "./socialfollows.js";
 import * as ratings from "./ratings.js";
+import * as partnerSurveys from "./partnerSurveys.js";
 import * as points from "./points.js";
 import * as audiences from "./audiences.js";
 import * as surveys from "./surveys.js";
@@ -267,6 +268,9 @@ router.post("/token/renew", handle((req) => token.renew(req)));
 router.get("/ratings", handle((req) => ratings.list(req.adminOrigin, req.query)));
 router.get("/ratings/:id", handle((req) => ratings.get(req.adminOrigin, req.params.id)));
 router.post("/ratings/:id/decision", handle((req) => ratings.decide(req.adminOrigin, req.params.id, req.body || {}, `madp:${req.adminActor}`)));
+
+// Partner survey cards (admin.partner_surveys, contract 1.15.0): one member, one personal link; MADP says how it ended
+router.post("/partner-surveys", handle((req) => partnerSurveys.upsert(req.adminOrigin, req.body || {})));
 
 // Social follow verification (admin.social_follows, contract 1.11.0): members' "I follow MFR" requests with a
 // screenshot; approving credits the page's points once.
