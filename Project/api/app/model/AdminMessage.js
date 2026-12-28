@@ -11,6 +11,7 @@ export default mongooseModel(
         body: { type: String, required: true, maxlength: 4000 },
         cta: { type: String, trim: true, maxlength: 300 },
         ctaLabel: { type: String, trim: true, maxlength: 60 },
+        style: { type: String, enum: ["normal", "new_year", "festival", "thank_you"], default: "normal" }, // the look when opened
         filter: { type: mongoose.Schema.Types.Mixed, default: {} },
         status: { type: String, enum: ["draft", "sent", "withdrawn"], default: "draft" },
         recipients: { type: Number, default: 0 },

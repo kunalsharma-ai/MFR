@@ -7,6 +7,7 @@
 //           scrolls. Reward balance + member card at its foot. Below 1000px it is a drawer opened from the header.
 //           There is no bottom bar.
 // Every number comes from useHub() (store.js), the single source of truth.
+import { CelebrationMark, isCelebration } from "./CelebrationCard.jsx";
 import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -83,11 +84,17 @@ export function useAlerts() {
       if (!r || r.status === "error") throw new Error((r && r.message) || "alerts");
       return (Array.isArray(r.data) ? r.data : [])
         .filter(Boolean)
-        .map((a, i) => ({ id: String(a._id || i), title: a.title || "", subtitle: a.subtitle || "", message: a.message || "", cta: a.cta || "", ctaType: a.ctaType || "", at: a.createdAt ? new Date(a.createdAt) : null }))
+        .map((a, i) => ({ id: String(a._id || i), title: a.title || "", subtitle: a.subtitle || "", message: a.message || "", cta: a.cta || "", ctaType: a.ctaType || "", ctaLabel: a.ctaLabel || "", style: a.style || "normal", read: Boolean(a.read), at: a.createdAt ? new Date(a.createdAt) : null }))
         .sort((a, b) => (b.at?.getTime() || 0) - (a.at?.getTime() || 0));
     },
     staleTime: 60_000,
   });
+}
+export const unreadAlerts = (alerts) => (alerts.data || []).filter((a) => !a.read).length;
+/** The member opened a notice: tell the API (MADP counts readers) and update the bell and menu numbers at once. */
+export function markAlertRead(qc, memberId, id) {
+  qc.setQueryData(["hub", "alerts", memberId], (list) => list?.map((a) => (a.id === id ? { ...a, read: true } : a)));
+  return Promise.resolve(api.post(`/api/v1/alerts/${encodeURIComponent(id)}/read`, {})).catch(() => {});
 }
 
 /* click-outside + Esc popover used by every header control */
@@ -295,7 +302,8 @@ export function NewsletterDialog({ url, onClose }) {
 
 function Notifications() {
   const alerts = useAlerts();
-  const n = alerts.data?.length || 0;
+  const total = alerts.data?.length || 0;
+  const n = unreadAlerts(alerts);
   const rose = useRise(alerts.data ? n : null, "notify");
   const [popup, setPopup] = React.useState(null);
   return (
@@ -308,15 +316,15 @@ function Notifications() {
             <div className="hh-menu-head"><b>{t("hdr.notifications")}</b><small>{alerts.isLoading ? t("c.loading") : t("hdr.unread", { n })}</small></div>
             {alerts.isError ? (
               <p className="hh-empty"><Icon name="alert" size={18} /> {t("msg.alertsError")}</p>
-            ) : !n && !alerts.isLoading ? (
+            ) : !total && !alerts.isLoading ? (
               <p className="hh-empty"><Icon name="check" size={18} /> {t("msg.alertsEmpty")}</p>
             ) : (
               <ul className="hh-notes-list">
                 {(alerts.data || []).slice(0, 6).map((a) => (
                   <li key={a.id}>
-                    <span className="hh-note-av" aria-hidden="true">{(a.title || "M").charAt(0)}</span>
+                    {isCelebration(a.style) ? <CelebrationMark style={a.style} /> : <span className="hh-note-av" aria-hidden="true">{(a.title || "M").charAt(0)}</span>}
                     <span className="hh-note-tx">
-                      <b>{a.subtitle || a.title}</b>
+                      <b><Link href={`/member/messages?n=${encodeURIComponent(a.id)}`} onClick={() => { close(); window.dispatchEvent(new CustomEvent("hub-open-notice", { detail: a.id })); }}>{isCelebration(a.style) ? a.title : a.subtitle || a.title}</Link></b>
                       {a.message ? <small>{a.message}</small> : null}
                       <em>{a.title}{a.at ? ` · ${a.at.toLocaleDateString()}` : ""}</em>
                     </span>
@@ -656,8 +664,8 @@ export default function HubShell({ children }) {
   const vars = paletteVars(prefs) || undefined;
   const mode = resolvedMode(prefs);
   const chatUnread = useChatUnread();
-  // Messages badge: notices plus team chat replies not read yet (chat/data.js)
-  const nAlerts = (alerts.data?.length || 0) + (chatUnread.data || 0);
+  // Messages badge: notices not opened yet plus team chat replies not read yet (chat/data.js)
+  const nAlerts = unreadAlerts(alerts) + (chatUnread.data || 0);
   return (
     <div
       className="hub v8"

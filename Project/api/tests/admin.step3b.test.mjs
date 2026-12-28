@@ -157,6 +157,20 @@ test("messages: draft, preview, send to an audience, teens only when named, read
     assert.equal((await admin("GET", `${V1}/messages`, null, { origin: MHO })).json.data.length, 0);
 });
 
+test("messages: a celebration style reaches the member, an unknown one is refused", async () => {
+    assert.equal((await admin("POST", `${V1}/messages`, { title: "Hi", body: "x", style: "blink" })).json.code, "invalid_value");
+    const c = await admin("POST", `${V1}/messages`, { title: "Happy New Year", body: "Thank you for this year.", style: "festival" });
+    const id = c.json.data.id;
+    assert.equal(c.json.data.after.style, "festival");
+    assert.equal((await admin("PUT", `${V1}/messages/${id}`, { style: "new_year" })).status, 200);
+    await admin("POST", `${V1}/messages/${id}/send`, {});
+    const mine = (await asMember(asha, "GET", "/api/v1/alerts")).json.data.find((x) => x._id === id);
+    assert.deepEqual([mine.style, mine.read], ["new_year", false]);
+    const plain = await admin("POST", `${V1}/messages`, { title: "Plain", body: "x" });
+    assert.equal(plain.json.data.after.style, "normal");
+    await admin("POST", `${V1}/messages/${id}/withdraw`);
+});
+
 test("help: entries are drafts until published, filtered by member type, and teen copy has no money", async () => {
     const bad = await admin("POST", `${V1}/help`, { slug: "paypal-time", topic: "rewards", title: "When does PayPal arrive?", body: ["Usually within 5 days."] });
     assert.equal(bad.json.code, "teen_guardrail", "an entry for everyone can't talk money");

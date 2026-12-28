@@ -14,7 +14,9 @@ import { useMember } from "@/Context";
 import Icon from "./icons.jsx";
 import { t } from "./strings";
 import { Hero, LoadingBlock, ErrorState, StatusChip } from "./ui.jsx";
-import { useAlerts, NewsletterDialog } from "./Shell.jsx";
+import { useAlerts, markAlertRead, NewsletterDialog } from "./Shell.jsx";
+import CelebrationCard, { CelebrationMark, isCelebration } from "./CelebrationCard.jsx";
+import { usePrefs, motionReduced } from "./prefs";
 import { useMyQueries } from "./help/data";
 import { memberTypeOf, relDay } from "./data";
 import { useChat, useChatSend, markChatRead, loadOlder } from "./chat/data";
@@ -71,7 +73,7 @@ export default function MessagesPage() {
   const unread = thread?.memberUnread || 0;
   const openTickets = (queries.data || []).filter((x) => ticketState(x.status) !== "done").length + desk.list.filter((x) => !x.solved).length;
   const items = [
-    ...(alerts.data || []).map((a) => ({ kind: "note", id: `n-${a.id}`, title: a.subtitle || a.title, from: a.title || t("msg.platform"), text: a.message, at: a.at, a })),
+    ...(alerts.data || []).map((a) => ({ kind: "note", id: `n-${a.id}`, title: isCelebration(a.style) ? a.title : a.subtitle || a.title, from: isCelebration(a.style) ? t("msg.platform") : a.title || t("msg.platform"), text: a.message, at: a.at, a })),
     ...(queries.data || []).map((x) => ({ kind: "ticket", id: `q-${x.id}`, title: x.subject || t("hp.noSubject"), from: t("msg.support"), text: `#${x.no} · ${t(`hp.status.${x.status}`)}`, at: x.at, q: x })),
     ...desk.list.map((x) => ({ kind: "ticket", id: `hd-${x.ticket_no}`, title: x.subject || x.topic || t("hp.noSubject"), from: t("msg.support"), text: `#${x.ticket_no} · ${t(`hp.status.${deskStatus(x)}`)}`, at: x.updated_at ? new Date(x.updated_at) : null, hd: x })),
   ].sort((x, y) => (y.at?.getTime() || 0) - (x.at?.getTime() || 0));
@@ -81,6 +83,18 @@ export default function MessagesPage() {
   const chatShown = (tab === "all" || tab === "chat") && (!needle || (chat.data?.items || []).some((m) => match(m.text)) || match(ts("cx.teamName", type)));
   const cur = sel === "chat" ? null : items.find((x) => x.id === sel) || null;
   const open = (id) => { setSel(id); setView("pane"); };
+  // the bell leads here with ?n=<notice id>, also when this page is already on screen
+  React.useEffect(() => {
+    const go = (id) => { if (id) { setTab("all"); setSel(`n-${id}`); setView("pane"); } };
+    go(new URLSearchParams(window.location.search).get("n"));
+    const on = (e) => go(e.detail);
+    window.addEventListener("hub-open-notice", on);
+    return () => window.removeEventListener("hub-open-notice", on);
+  }, []);
+  // an opened notice is read: MADP's Read count and the bell follow
+  const qc = useQueryClient();
+  const note = cur?.kind === "note" && !cur.a.read ? cur.a.id : null;
+  React.useEffect(() => { if (note && member?._id) markAlertRead(qc, member._id, note); }, [note, member?._id, qc]);
 
   return (
     <div className={`pg pg-messages cx-page cx-${SEG[type]}`}>
@@ -139,7 +153,7 @@ export default function MessagesPage() {
             {rows.map((m) => (
               <li key={m.id}>
                 <button type="button" className={`cx-row mk-${m.kind} ${sel === m.id ? "on" : ""}`} onClick={() => open(m.id)}>
-                  <span className="cx-ic" aria-hidden="true"><Icon name={m.kind === "ticket" ? "help" : "bell"} size={18} /></span>
+                  {isCelebration(m.a?.style) ? <CelebrationMark style={m.a.style} /> : <span className="cx-ic" aria-hidden="true"><Icon name={m.kind === "ticket" ? "help" : "bell"} size={18} /></span>}
                   <span className="cx-tx">
                     <small className="cx-k">{m.kind === "ticket" ? t("msg.support") : m.from}</small>
                     <b>{m.title}</b>
@@ -155,7 +169,7 @@ export default function MessagesPage() {
         </aside>
         <section className="cx-pane" aria-live="polite">
           <button type="button" className="cx-back" onClick={() => setView("list")}><Icon name="chevron" size={16} /> {t("cx.back")}</button>
-          {cur?.hd ? <DeskTicket key={cur.hd.ticket_no} no={cur.hd.ticket_no} onBack={() => { setSel("chat"); setView("list"); }} onChanged={desk.reload} /> : cur ? <Detail m={cur} setPopup={setPopup} /> : <ChatWindow chat={chat} type={type} member={member} />}
+          {cur?.hd ? <DeskTicket key={cur.hd.ticket_no} no={cur.hd.ticket_no} onBack={() => { setSel("chat"); setView("list"); }} onChanged={desk.reload} /> : cur ? <Detail key={cur.id} m={cur} type={type} setPopup={setPopup} /> : <ChatWindow chat={chat} type={type} member={member} />}
         </section>
       </div>
       <NewsletterDialog url={popup} onClose={() => setPopup(null)} />
@@ -303,7 +317,8 @@ function ChatWindow({ chat, type, member }) {
   );
 }
 
-function Detail({ m, setPopup }) {
+function Detail({ m, type, setPopup }) {
+  const still = motionReduced(usePrefs());
   if (m.kind === "ticket") {
     const q = m.q;
     return (
@@ -317,6 +332,14 @@ function Detail({ m, setPopup }) {
     );
   }
   const a = m.a;
+  if (isCelebration(a.style))
+    return (
+      <div className="cx-detail cx-cele">
+        <CelebrationCard brand="mfr" style={a.style} title={a.title} subtitle={a.subtitle} body={a.message} at={a.at} titleId="cx-cele-t"
+          logo="/images/logo/mfr-logo.png" brandName="MyFrequentRewards" sign={t("msg.platform")} teen={type === "teen"} still={still}
+          action={a.cta ? <Link className="h-btn h-btn-primary" href={a.cta}>{a.ctaLabel || t("c.open")} <Icon name="arrow" size={16} /></Link> : null} />
+      </div>
+    );
   return (
     <article className="cx-detail">
       <p className="cx-d-k">{m.from}{m.at ? ` · ${m.at.toLocaleString()}` : ""}</p>
