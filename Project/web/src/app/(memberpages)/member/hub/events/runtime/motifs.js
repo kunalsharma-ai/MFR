@@ -1,8 +1,21 @@
-/* Special-event engine 0e5d2cafa8de, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { ART } from './motif-art.js';
 const FIXED = {
-    w: '#ffffff', k: '#1f2430', r: '#dc2626', y: '#fbbf24', o: '#f97316', g: '#22a35a', u: '#2563eb', p: '#f472b6',
-    v: '#8b5cf6', n: '#8b5a2b', m: '#fdf3dc', e: '#94a3b8', l: '#e5eaf2', t: '#14b8a6', f: '#e8b48a',
+    w: '#ffffff',
+    k: '#1f2430',
+    r: '#dc2626',
+    y: '#fbbf24',
+    o: '#f97316',
+    g: '#22a35a',
+    u: '#2563eb',
+    p: '#f472b6',
+    v: '#8b5cf6',
+    n: '#8b5a2b',
+    m: '#fdf3dc',
+    e: '#94a3b8',
+    l: '#e5eaf2',
+    t: '#14b8a6',
+    f: '#e8b48a',
 };
 export const paintOf = (paint, pal) => 'abcd'.includes(paint) ? pal['abcd'.indexOf(paint)] : (FIXED[paint] ?? paint);
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -114,6 +127,7 @@ export function sheet(text) {
     const parsed = new Map();
     return {
         names: [...raw.keys()],
+        has: (name) => raw.has(name),
         get(name) {
             const known = parsed.get(name);
             if (known)

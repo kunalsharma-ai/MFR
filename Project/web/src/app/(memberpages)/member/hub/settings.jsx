@@ -386,6 +386,7 @@ export function SettingsPage() {
             {prefs.palette === "midnight" && prefs.mode === "light" ? <p className="st-foot"><Icon name="moon" size={14} /> {t("st.midnightNote")}</p> : null}
             <Seg label={events.label} value={events.mode} options={EVENT_MODES} onChange={events.set} render={(o) => t(`st.ev.${o}`)} />
             <p className="st-foot">{t("st.eventsNote")}</p>
+            <Toggle checked={events.still} onChange={events.setStill} label={t("st.eventsStill")} hint={t("st.eventsStillNote")} />
             <Seg label={t("st.density")} value={prefs.density} options={DENSITIES} onChange={(v) => setPrefs({ density: v })} render={(o) => t(`st.d.${o}`)} />
             <div className="st-preview" aria-label={t("st.preview")}>
               <span className="h-btn h-btn-primary" aria-hidden="true">{t("op.go")}</span>

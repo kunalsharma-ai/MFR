@@ -1,4 +1,4 @@
-/* Special-event engine 0e5d2cafa8de, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, clamp, dot, ease, glow, line, mix, put, rgba, rnd, TAU } from './draw.js';
 const at = (m, i) => m[i % m.length] ?? 'spark';
 const tone = (s, i) => s.pal[(i % 3)];
@@ -11,7 +11,7 @@ const veil = (s, a, colour = s.pal[1]) => {
 const cells = (s, p, size, order, draw) => {
     for (let y = 0, i = 0; y * size < s.h; y++)
         for (let x = 0; x * size < s.w; x++, i++) {
-            const q = clamp((p * 1.5 - order(x * size / s.w, y * size / s.h, i) * 0.9) / 0.5);
+            const q = clamp((p * 1.5 - order((x * size) / s.w, (y * size) / s.h, i) * 0.9) / 0.5);
             if (q < 1)
                 draw(x * size, y * size, q, i);
         }
@@ -47,7 +47,10 @@ export const OPENERS = {
         for (let i = 0; i < 5; i++) {
             const q = clamp(p * 1.7 - i * 0.12);
             const [x, y] = [mix(-80, s.w + 90, q), s.h * (0.75 - i * 0.13) - Math.sin(q * Math.PI) * s.h * 0.16];
-            line(s.c, [[x - 230, y + 34], [x, y]], rgba(s.pal[2], 0.7), 3);
+            line(s.c, [
+                [x - 230, y + 34],
+                [x, y],
+            ], rgba(s.pal[2], 0.7), 3);
             put(s, 'arrow', x, y, 78, 0.9);
             if (q > 0.5)
                 put(s, at(m, i + 1), x - 260 * (q - 0.5), y + 40, 26, q * 5, 1 - q);
@@ -68,9 +71,15 @@ export const OPENERS = {
         veil(s, 0.55 * out(p, 0.25), '#1e3a8a');
         s.c.globalAlpha = out(p);
         for (let x = 0; x < s.w; x += 44)
-            line(s.c, [[x, 0], [x, s.h * clamp(p * 2.4 - x / s.w)]], rgba('#ffffff', 0.35), 1);
+            line(s.c, [
+                [x, 0],
+                [x, s.h * clamp(p * 2.4 - x / s.w)],
+            ], rgba('#ffffff', 0.35), 1);
         for (let y = 0; y < s.h; y += 44)
-            line(s.c, [[0, y], [s.w * clamp(p * 2.4 - y / s.h), y]], rgba('#ffffff', 0.35), 1);
+            line(s.c, [
+                [0, y],
+                [s.w * clamp(p * 2.4 - y / s.h), y],
+            ], rgba('#ffffff', 0.35), 1);
         s.c.globalAlpha = 1;
     },
     bounce(s, p, m) {
@@ -85,7 +94,10 @@ export const OPENERS = {
             dot(s.c, s.w / 2, s.h * 0.45, Math.hypot(s.w, s.h) * 0.6 * ease(p * 1.3 - i * 0.12), rgba(s.pal[i % 2 ? 3 : 2], 0.16 * out(p, 0.3)));
     },
     brush(s, p) {
-        strokes(s, p, 6, s.h / 8, (i) => rgba(i % 4 === 3 ? s.pal[3] : tone(s, i), 0.8), (i, q) => [(i % 2 ? 1 - q : q) * s.w * 1.1 - s.w * 0.05, s.h * ((i + 0.5) / 6) + Math.sin(q * 5 + i) * 18], 0.45);
+        strokes(s, p, 6, s.h / 8, (i) => rgba(i % 4 === 3 ? s.pal[3] : tone(s, i), 0.8), (i, q) => [
+            (i % 2 ? 1 - q : q) * s.w * 1.1 - s.w * 0.05,
+            s.h * ((i + 0.5) / 6) + Math.sin(q * 5 + i) * 18,
+        ], 0.45);
     },
     burst(s, p, m) {
         glow(s.c, s.w / 2, s.h * 0.45, s.h * 0.8 * ease(p), s.pal[2], 0.45 * (1 - p));
@@ -125,7 +137,15 @@ export const OPENERS = {
     },
     confetti(s, p, m) {
         for (const side of [0, 1])
-            throwOut(s, p, m, 26, { x: side, y: 0.95, from: side ? Math.PI : -Math.PI / 2, to: side ? Math.PI * 1.5 : 0, fall: 0.6, size: 32, spin: 6 });
+            throwOut(s, p, m, 26, {
+                x: side,
+                y: 0.95,
+                from: side ? Math.PI : -Math.PI / 2,
+                to: side ? Math.PI * 1.5 : 0,
+                fall: 0.6,
+                size: 32,
+                spin: 6,
+            });
         for (let i = 0; i < 90; i++) {
             const side = i % 2;
             const a = side ? Math.PI + rnd(i, 1) * 1.4 : -rnd(i, 1) * 1.4;
@@ -190,7 +210,10 @@ export const OPENERS = {
         const a = out(p, 0.45);
         const branch = (x, y, dir, len, depth) => {
             const [x2, y2] = [x + Math.cos(dir) * len * q, y + Math.sin(dir) * len * q];
-            line(s.c, [[x, y], [x2, y2]], rgba('#ffffff', 0.85 * a), depth * 1.3);
+            line(s.c, [
+                [x, y],
+                [x2, y2],
+            ], rgba('#ffffff', 0.85 * a), depth * 1.3);
             if (depth > 1)
                 for (const k of [-0.55, 0, 0.55])
                     branch(x2, y2, dir + k, len * 0.62, depth - 1);

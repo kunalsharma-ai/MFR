@@ -1,4 +1,4 @@
-/* Special-event engine 0e5d2cafa8de, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, dot, glow, rgba, rnd, TAU, wrap, canvas, drawShapes } from './draw.js';
 import { sheet } from './motifs.js';
 /**
@@ -176,7 +176,7 @@ export const LANDS = {
     windmills: L('rows', 'windmill@16*48 windmill@36*36 windmill@52*28 windmill@95*46', 'tulip'),
 };
 const kept = new Map();
-/** Paints the ground and everything standing on it. The still part is drawn once per size; only water and sails move. */
+/** Paints the ground and everything standing on it, once per size. Water and sails are left to moveLand. */
 export function drawLand(s, name) {
     const land = LANDS[name];
     if (!land || land.base === 'none')
@@ -194,15 +194,25 @@ export function drawLand(s, name) {
         kept.set(key, pic);
     }
     s.c.drawImage(pic, 0, 0, s.w, s.h);
-    moving(s, land);
+}
+/** The part of a landscape that moves, for the canvas that is drawn again and again. */
+export function moveLand(s, name) {
+    const land = LANDS[name];
+    if (land)
+        moving(s, land);
 }
 function still(s, name, land) {
     const { c, w, h, pal } = s;
     // On the dark banner the land is a deep silhouette; behind a light page it is a pale one.
-    const deep = s.dark ? blend(pal[1], '#0b1020', 0.55) : blend(pal[1], '#ffffff', 0.78);
-    const mid = s.dark ? blend(pal[1], '#0b1020', 0.32) : blend(pal[1], '#ffffff', 0.7);
-    const far = blend(s.dark ? pal[1] : blend(pal[1], '#ffffff', 0.86), s.dark ? pal[0] : pal[3], 0.3);
-    const tones = [mid, deep, s.dark ? pal[2] : blend(pal[2], '#ffffff', 0.45), blend(pal[3], mid, 0.25)];
+    const deep = s.dark ? blend(pal[1], '#0b1020', 0.55) : blend(pal[1], '#ffffff', 0.56);
+    const mid = s.dark ? blend(pal[1], '#0b1020', 0.32) : blend(pal[1], '#ffffff', 0.46);
+    const far = blend(s.dark ? pal[1] : blend(pal[1], '#ffffff', 0.72), s.dark ? pal[0] : pal[3], 0.3);
+    const tones = [
+        mid,
+        deep,
+        s.dark ? pal[2] : blend(pal[2], '#ffffff', 0.45),
+        blend(pal[3], mid, 0.25),
+    ];
     const ground = (y, amp, len, off, colour, rough = 0) => {
         c.fillStyle = colour;
         c.beginPath();
@@ -214,7 +224,10 @@ function still(s, name, land) {
     };
     const ridge = (y, tall, step, seed, colour, cap) => {
         for (let i = -1; i * step < w + step; i++) {
-            const [x, top] = [i * step + rnd(i + 9, seed) * step * 0.4, h * (y - tall * (0.6 + rnd(i + 9, seed + 1) * 0.6))];
+            const [x, top] = [
+                i * step + rnd(i + 9, seed) * step * 0.4,
+                h * (y - tall * (0.6 + rnd(i + 9, seed + 1) * 0.6)),
+            ];
             const half = step * (0.75 + rnd(i + 9, seed + 2) * 0.35);
             c.fillStyle = colour;
             c.beginPath();
@@ -228,7 +241,13 @@ function still(s, name, land) {
                 c.beginPath();
                 c.moveTo(x, top);
                 const k = half * 0.3;
-                for (const [dx, dy] of [[k, 1], [k * 0.45, 0.72], [0, 1.1], [-k * 0.45, 0.7], [-k, 1]])
+                for (const [dx, dy] of [
+                    [k, 1],
+                    [k * 0.45, 0.72],
+                    [0, 1.1],
+                    [-k * 0.45, 0.7],
+                    [-k, 1],
+                ])
                     c.lineTo(x + dx, top + drop * dy);
                 c.fill();
             }
@@ -331,7 +350,14 @@ function still(s, name, land) {
     if (name === 'tablemountain') {
         c.fillStyle = far;
         c.beginPath();
-        for (const [x, y] of [[0.05, 1], [0.14, 0.44], [0.17, 0.36], [0.5, 0.36], [0.54, 0.46], [0.68, 1]])
+        for (const [x, y] of [
+            [0.05, 1],
+            [0.14, 0.44],
+            [0.17, 0.36],
+            [0.5, 0.36],
+            [0.54, 0.46],
+            [0.68, 1],
+        ])
             c.lineTo(w * x, h * y);
         c.fill();
     }

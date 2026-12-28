@@ -1,4 +1,4 @@
-/* Special-event engine 0e5d2cafa8de, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { daysBetween } from './day.js';
 export const DEFAULT_PREFS = { mode: 'all', hidden: [] };
 export function appliesTo(o, v) {
@@ -19,7 +19,17 @@ const CARE = ['hcp', 'patient', 'caregiver'];
 /** How strongly an event asks for the dashboard on a day. The highest wins; see docs/SPECIAL_EVENTS.md. */
 export function score(o, day, v) {
     const lead = day < o.start;
-    let n = o.level === 1 ? (lead ? 600 - daysBetween(day, o.start) * 10 : 1000) : o.level === 2 ? (lead ? 400 : 700) : o.level === 3 ? 500 : 200;
+    let n = o.level === 1
+        ? lead
+            ? 600 - daysBetween(day, o.start) * 10
+            : 1000
+        : o.level === 2
+            ? lead
+                ? 400
+                : 700
+            : o.level === 3
+                ? 500
+                : 200;
     if (o.countries.length)
         n += 40;
     if (o.category === 'professional' && WORK.includes(v.audience))
@@ -44,7 +54,11 @@ export function pick(list, day, v) {
     return {
         main,
         // On a day of mourning nothing festive stands beside it.
-        also: live.slice(1).map((l) => l[1]).filter((o) => o.id !== main.id && !(main.tone === 'solemn' && o.tone === 'celebration')).slice(0, 2),
+        also: live
+            .slice(1)
+            .map((l) => l[1])
+            .filter((o) => o.id !== main.id && !(main.tone === 'solemn' && o.tone === 'celebration'))
+            .slice(0, 2),
         phase: lead ? 'lead' : 'on',
         daysLeft: lead ? daysBetween(day, main.start) : 0,
         dayOf: lead ? 0 : daysBetween(main.start, day) + 1,

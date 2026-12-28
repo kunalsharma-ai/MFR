@@ -1,4 +1,4 @@
-/* Special-event engine 0e5d2cafa8de, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { clamp, ease, TAU } from './draw.js';
 const sin = (t, every, off = 0) => Math.sin((t / every + off) * TAU);
 /** 0 to 1 and back in the first `share` of each round, then rest. */
@@ -24,7 +24,13 @@ const jump = (by, every, deg = 0) => (t) => {
     const p = (t / every) % 1;
     const up = p < 0.55 ? Math.sin((p / 0.55) * Math.PI) : 0;
     const land = p >= 0.55 && p < 0.75 ? Math.sin(((p - 0.55) / 0.2) * Math.PI) : 0;
-    return { y: -up * by, sx: 1 + land * 0.08, sy: 1 - land * 0.1, turn: (up * deg * Math.PI) / 180, pivot: 0.5 };
+    return {
+        y: -up * by,
+        sx: 1 + land * 0.08,
+        sy: 1 - land * 0.1,
+        turn: (up * deg * Math.PI) / 180,
+        pivot: 0.5,
+    };
 };
 const shake = (deg, every, share = 0.4, extra) => (t) => {
     const p = (t / every) % 1;
@@ -57,7 +63,12 @@ export const MOVES = {
     beat: pulse(0.09, 1.1),
     bend: (t) => ({ turn: sin(t, 4.5) * 0.12, sy: 1 + sin(t, 4.5) * 0.05, pivot: 0.5 }),
     blink: (t) => ({ sy: 1 - beat(t, 4.2, 0.05) * 0.85, y: sin(t, 5) * 0.015 }),
-    bloom: (t) => ({ sx: 0.94 + sin(t, 6) * 0.06, sy: 0.96 + sin(t, 6, 0.1) * 0.05, glow: 0.5 + sin(t, 6) * 0.3, pivot: 0.5 }),
+    bloom: (t) => ({
+        sx: 0.94 + sin(t, 6) * 0.06,
+        sy: 0.96 + sin(t, 6, 0.1) * 0.05,
+        glow: 0.5 + sin(t, 6) * 0.3,
+        pivot: 0.5,
+    }),
     boil: emit('steam', shake(1.6, 1.5, 0.8)),
     bounce: jump(0.2, 1.5),
     breach: (t) => {
@@ -72,7 +83,12 @@ export const MOVES = {
     candles: flicker,
     chalk: hover(0.012, 4, 0.7),
     chug: emit('steam', (t) => ({ x: sin(t, 6) * 0.13, y: Math.abs(Math.sin(t * 7)) * -0.018 })),
-    clash: (t) => ({ turn: sin(t, 1.6) * 0.18, sx: 1 + beat(t, 0.8, 0.2) * 0.06, sy: 1 + beat(t, 0.8, 0.2) * 0.06, emit: 'spark' }),
+    clash: (t) => ({
+        turn: sin(t, 1.6) * 0.18,
+        sx: 1 + beat(t, 0.8, 0.2) * 0.06,
+        sy: 1 + beat(t, 0.8, 0.2) * 0.06,
+        emit: 'spark',
+    }),
     count: shake(1.2, 1.8, 0.3),
     culture: (t) => ({ turn: sin(t, 9) * 0.3, glow: 0.4 }),
     dance: (t) => ({ turn: sin(t, 1) * 0.12, y: -Math.abs(sin(t, 1)) * 0.07, pivot: 0.5 }),
@@ -94,7 +110,11 @@ export const MOVES = {
         return { turn: ease(on) * TAU * (on ? 1 : 0), y: -Math.sin(on * Math.PI) * 0.26 };
     },
     float: hover(0.055, 4.4, 3),
-    flutter: (t) => ({ sx: 0.72 + Math.abs(Math.sin(t * 3.6)) * 0.28, y: sin(t, 3.1) * 0.08, x: sin(t, 5.3) * 0.08 }),
+    flutter: (t) => ({
+        sx: 0.72 + Math.abs(Math.sin(t * 3.6)) * 0.28,
+        y: sin(t, 3.1) * 0.08,
+        x: sin(t, 5.3) * 0.08,
+    }),
     fly: (t) => ({ x: sin(t, 6.5) * 0.14, y: sin(t, 2.6) * 0.075, turn: sin(t, 6.5, 0.25) * 0.1 }),
     focus: (t) => ({ sx: 1 + sin(t, 4) * 0.03, sy: 1 + sin(t, 4) * 0.03, glow: 0.4 + sin(t, 4) * 0.3 }),
     glow: shine(3.6),
@@ -105,7 +125,12 @@ export const MOVES = {
     launch: emit('steam', (t) => {
         const p = (t / 7) % 1;
         const up = clamp((p - 0.25) / 0.5);
-        return { y: -up * up * 1.6, x: Math.sin(t * 30) * 0.006 * (p < 0.3 ? 1 : 0), a: p > 0.72 ? clamp((p - 0.9) * 10) : 1, glow: 0.5 };
+        return {
+            y: -up * up * 1.6,
+            x: Math.sin(t * 30) * 0.006 * (p < 0.3 ? 1 : 0),
+            a: p > 0.72 ? clamp((p - 0.9) * 10) : 1,
+            glow: 0.5,
+        };
     }),
     letters: emit('note', hover(0.03, 4.5, 1.5)),
     lift: push(3.4, 0, -0.12, (t) => ({ glow: 0.35 + beat(t, 3.4, 0.5) * 0.4 })),
@@ -115,7 +140,13 @@ export const MOVES = {
     measure: (t) => ({ x: sin(t, 4) * 0.09 }),
     needle: shake(4, 2.6, 0.5),
     nod: sway(5, 2.2),
-    open: (t) => ({ sy: 1 + beat(t, 3.4, 0.3) * 0.07, sx: 1 - beat(t, 3.4, 0.3) * 0.03, pivot: 0.5, glow: 0.4, emit: 'spark' }),
+    open: (t) => ({
+        sy: 1 + beat(t, 3.4, 0.3) * 0.07,
+        sx: 1 - beat(t, 3.4, 0.3) * 0.03,
+        pivot: 0.5,
+        glow: 0.4,
+        emit: 'spark',
+    }),
     orbit: (t) => ({ x: sin(t, 8) * 0.16, y: sin(t, 8, 0.25) * 0.08, turn: sin(t, 8) * 0.18 }),
     paint: sway(6, 3.2, 0),
     play: emit('note', sway(4, 2.1, 0)),
@@ -131,7 +162,12 @@ export const MOVES = {
     rise: (t) => ({ y: 0.05 - (sin(t, 8) + 1) * 0.05, glow: 0.65 + sin(t, 4) * 0.2 }),
     rock: sway(7, 3),
     roll: (t) => ({ x: sin(t, 7) * 0.2, y: Math.abs(Math.sin(t * 5)) * -0.01 }),
-    row: (t) => ({ x: sin(t, 7) * 0.16 + sin(t, 1.4) * 0.02, y: sin(t, 1.4) * 0.018, turn: sin(t, 2.8) * 0.04, emit: 'drop' }),
+    row: (t) => ({
+        x: sin(t, 7) * 0.16 + sin(t, 1.4) * 0.02,
+        y: sin(t, 1.4) * 0.018,
+        turn: sin(t, 2.8) * 0.04,
+        emit: 'drop',
+    }),
     rub: (t) => ({ x: sin(t, 0.9) * 0.03, turn: sin(t, 0.9) * 0.05 }),
     sail: (t) => ({ x: sin(t, 10) * 0.18, y: sin(t, 3) * 0.025, turn: sin(t, 3.6) * 0.07 }),
     scan: shine(2.4),
@@ -144,16 +180,29 @@ export const MOVES = {
     spin: spin(16),
     splash: emit('drop', hover(0.03, 2.8, 2)),
     stack: (t) => ({ sy: 1 - beat(t, 2.8, 0.2) * 0.05, y: 0, pivot: 0.5 }),
-    stamp: push(2.4, 0, 0, (t) => ({ sx: 1.08 - beat(t, 2.4, 0.3) * 0.12, sy: 1.08 - beat(t, 2.4, 0.3) * 0.12 })),
+    stamp: push(2.4, 0, 0, (t) => ({
+        sx: 1.08 - beat(t, 2.4, 0.3) * 0.12,
+        sy: 1.08 - beat(t, 2.4, 0.3) * 0.12,
+    })),
     steam: emit('steam', hover(0.012, 5, 0.8)),
     strum: emit('note', shake(3, 1.8, 0.5)),
-    strut: (t) => ({ x: sin(t, 6) * 0.13, y: -Math.abs(Math.sin(t * 4)) * 0.035, turn: Math.sin(t * 4) * 0.05, pivot: 0.5 }),
+    strut: (t) => ({
+        x: sin(t, 6) * 0.13,
+        y: -Math.abs(Math.sin(t * 4)) * 0.035,
+        turn: Math.sin(t * 4) * 0.05,
+        pivot: 0.5,
+    }),
     sway: sway(5, 4),
     swim: (t) => ({ x: sin(t, 7) * 0.18, y: sin(t, 3.4) * 0.05, turn: sin(t, 1.6) * 0.06 }),
     swing: sway(9, 3.6, -0.5, () => ({ glow: 0.5 })),
-    switch: (t) => ({ glow: 0.25 + (((t / 4) % 1) > 0.25 ? 0.6 : 0.1), y: sin(t, 5) * 0.02 }),
+    switch: (t) => ({ glow: 0.25 + ((t / 4) % 1 > 0.25 ? 0.6 : 0.1), y: sin(t, 5) * 0.02 }),
     talk: emit('ring', pulse(0.04, 1.9)),
-    tick: (t) => ({ turn: Math.round(sin(t, 2)) * 0.03, sx: 1 + beat(t, 1, 0.12) * 0.03, sy: 1 + beat(t, 1, 0.12) * 0.03, glow: 0.4 }),
+    tick: (t) => ({
+        turn: Math.round(sin(t, 2)) * 0.03,
+        sx: 1 + beat(t, 1, 0.12) * 0.03,
+        sy: 1 + beat(t, 1, 0.12) * 0.03,
+        glow: 0.4,
+    }),
     tie: sway(4, 2.6, 0),
     tip: (t) => ({ turn: -beat(t, 3.6, 0.45) * 0.32, y: -beat(t, 3.6, 0.45) * 0.12, pivot: 0.5 }),
     toss: (t) => {
@@ -171,10 +220,25 @@ export const MOVES = {
     wave: sway(9, 2.4),
     wiggle: (t) => ({ turn: sin(t, 1.6) * 0.09, sx: 1 + sin(t, 0.8) * 0.05 }),
     wobble: sway(10, 2),
-    write: emit('note', (t) => ({ x: sin(t, 3.2) * 0.12, y: sin(t, 1.1) * 0.02, turn: sin(t, 1.6) * 0.06, pivot: 0.5 })),
+    write: emit('note', (t) => ({
+        x: sin(t, 3.2) * 0.12,
+        y: sin(t, 1.1) * 0.02,
+        turn: sin(t, 1.6) * 0.06,
+        pivot: 0.5,
+    })),
 };
 export function poseAt(move, t, calm) {
-    const pose = { x: 0, y: 0, turn: 0, sx: 1, sy: 1, a: 1, glow: 0.35, pivot: 0, ...(MOVES[move ?? ''] ?? MOVES.float)(calm ? t * 0.5 : t) };
+    const pose = {
+        x: 0,
+        y: 0,
+        turn: 0,
+        sx: 1,
+        sy: 1,
+        a: 1,
+        glow: 0.35,
+        pivot: 0,
+        ...(MOVES[move ?? ''] ?? MOVES.float)(calm ? t * 0.5 : t),
+    };
     if (calm)
         delete pose.emit;
     return pose;

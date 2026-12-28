@@ -668,8 +668,9 @@ export default function HubShell({ children }) {
   }, [prefs.text]);
 
   const section = sectionOf(pathname);
-  const mode = resolvedMode(prefs);
+  const own = resolvedMode(prefs);
   const [eventColours, setEventColours] = React.useState(null); // of a special day, over the member's own palette
+  const mode = eventColours?.dark && own === "light" ? "dark" : own; // a night festival shows the dark look
   const vars = eventVars(eventColours, mode !== "light") || paletteVars(prefs) || undefined;
   const chatUnread = useChatUnread();
   // Messages badge: notices not opened yet plus team chat replies not read yet (chat/data.js)
@@ -689,7 +690,7 @@ export default function HubShell({ children }) {
       data-rail={rail ? "1" : undefined}
       style={vars}
     >
-      <EventThemeProvider hub={hub} dark={mode !== "light"} still={motionReduced(prefs)} onColours={setEventColours}>
+      <EventThemeProvider hub={hub} dark={own !== "light"} still={motionReduced(prefs)} onColours={setEventColours} section={section.key}>
       <Header hub={hub} prefs={prefs} section={section} navOpen={navOpen} onMenu={() => setNavOpen(true)} />
       <Celebrate hub={hub} />
       <AllPrimaryDone hub={hub} />

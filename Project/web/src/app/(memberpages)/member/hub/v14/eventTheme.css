@@ -1,4 +1,10 @@
-/* Special-day themes (eventTheme.jsx). The card and the page picture bring their own styles. */
-.evx-page { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+/* Special-day themes (eventTheme.jsx). The background, the greeting line and the look of the day bring their own styles;
+   the parts they dress are named in eventParts.js. */
+.evx-page { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .evx-card:not(:empty) { margin-bottom: 20px; }
 .evx-card .evt { margin: 0; }
+/* the background lies in the hub, over its own ground and under everything else */
+.hub.v8[data-evt-skin] { position: relative; isolation: isolate; }
+/* the menu is dark on a special day, so the logo for dark grounds is the one to show */
+.hub.v8[data-evt-skin] .hn .hn-head-logo.on-light { display: none; }
+.hub.v8[data-evt-skin] .hn .hn-head-logo.on-dark { display: block; }

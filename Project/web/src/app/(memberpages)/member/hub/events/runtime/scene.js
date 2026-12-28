@@ -1,99 +1,143 @@
-/* Special-event engine 0e5d2cafa8de, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
-import { blend, clamp, dot, glow, liftAll, put, rgba, rnd, spriteCache, TAU } from './draw.js';
+/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+import { blend, canvas, clamp, dot, glow, liftAll, put, rgba, rnd, spriteCache, TAU, } from './draw.js';
 import { drawFlag } from './flags.js';
-import { drawLand } from './land.js';
+import { drawLand, moveLand } from './land.js';
 import { LAYERS } from './layers.js';
+import { MOTIFS, motifSvg } from './motifs.js';
 import { poseAt } from './moves.js';
 import { OPENERS } from './openers.js';
+import { skyOf } from './tokens.js';
 import { drawTrim } from './trims.js';
+import { WALLS } from './walls.js';
 /** How lively each audience's dashboard is. */
 export const DENSITY = {
-    consumer: 1, teen: 1.15, professional: 0.6, hcp: 0.5, patient: 0.6, caregiver: 0.6, admin: 0.55,
+    consumer: 1,
+    teen: 1.15,
+    professional: 0.6,
+    hcp: 0.5,
+    patient: 0.6,
+    caregiver: 0.6,
+    admin: 0.55,
 };
 /** Audiences whose centrepiece and scenes move at half pace. */
 const CALM = new Set(['patient', 'caregiver', 'hcp']);
+export const ALL_LAYERS = { base: true, art: true, air: true, accents: true };
 const SKY = new Set('aurora sunrise moon stars beams clouds rainbow mandala geometry tiles grid blueprint mesh stripes breath gears hexes irisring bars fingerprint bokeh prism powder splat brush'.split(' '));
 const FRONT = new Set('fall drift rise swirl snow rain confetti embers flames hop grass float splash bubbles orbit swim trail birds shooting candlecount fireworks'.split(' '));
-/** Paints one whole frame. Kept apart from the loop so a still picture and a test can use it too. */
-export function paintScene(s, o, puffs = []) {
-    const { theme, tone } = o;
-    const calm = tone === 'solemn' || CALM.has(o.audience);
+const split = (theme) => theme.layers.map((l) => l.split(':'));
+/** Long lines run behind headings, so they stay thin and pale; what is small may be bright. */
+const LONG = new Set('ribbons threads strings notes ecg script circuit gantt roots brush rings net'.split(' '));
+const paintLayer = (s, l, i) => {
+    s.c.save();
+    if (LONG.has(l[0]))
+        s.c.globalAlpha *= s.dark ? 0.5 : 0.38;
+    LAYERS[l[0]]?.(s, l[1] ? l[1].split('+') : [], Number(l[2] || 4), i * 50 + 1);
+    s.c.restore();
+};
+/** How tall the landscape at the foot of the window is. */
+const landOf = (h, w) => Math.min(380, h * 0.44, w * 0.62);
+/** The drawings of an event, the most telling first. */
+export const motifsOf = (theme) => {
+    const [hero, more] = theme.hero.split(':');
+    const hang = theme.trim.startsWith('hang:') ? [theme.trim.slice(5)] : [];
+    const flying = split(theme).flatMap(([, m]) => (m && !/^[\d]*$/.test(m) ? m.split('+') : []));
+    return [
+        ...new Set([
+            hero === 'flag' ? `flag/${more}` : hero,
+            ...theme.with.filter((m) => !m.startsWith('flag')),
+            ...hang,
+            ...flying,
+            ...theme.tap,
+        ]),
+    ].filter((m) => m.startsWith('flag/') || MOTIFS.has(m));
+};
+/** Layer 1: everything that stands still, painted once per window size. */
+function paintBase(s, o) {
     const { c, w, h, pal } = s;
-    if (s.front) {
-        const sky = c.createLinearGradient(0, 0, w * 0.35, h);
-        sky.addColorStop(0, blend(pal[1], '#0b1020', 0.18));
-        sky.addColorStop(0.55, blend(pal[1], pal[0], 0.55));
-        sky.addColorStop(1, blend(pal[0], pal[2], 0.16));
-        c.fillStyle = sky;
-        c.fillRect(0, 0, w, h);
-        glow(c, w * 0.77, h * 0.45, h * 1.05, pal[2], 0.34);
-    }
-    else {
-        // Behind the page only a breath of colour: the dashboard's own ground stays in charge.
-        glow(c, w * 0.02, 0, Math.max(w, h) * 0.5, pal[0], s.dark ? 0.2 : 0.13);
-        glow(c, w * 0.98, h * 0.12, Math.max(w, h) * 0.45, pal[2], s.dark ? 0.17 : 0.17);
-        glow(c, w * 0.6, h, Math.max(w, h) * 0.5, pal[1], s.dark ? 0.2 : 0.1);
-    }
-    const layers = theme.layers.map((l) => l.split(':'));
-    // Sky first, then the ground, then patterns, the centrepiece, and last what flies in front of it.
-    const depth = (kind) => (SKY.has(kind) ? 0 : FRONT.has(kind) ? 2 : 1);
-    const paint = (l, i) => {
-        c.save();
-        LAYERS[l[0]]?.(s, l[1] ? l[1].split('+') : [], Number(l[2] || 4), i * 50 + 1);
-        c.restore();
-    };
-    if (!s.front)
-        c.globalAlpha = s.dark ? 0.75 : 0.85;
-    layers.forEach((l, i) => depth(l[0]) === 0 && paint(l, i));
-    if (s.front)
-        drawLand(s, theme.land);
-    else {
-        // A low strip of the landscape at the foot of the window.
-        const strip = Math.min(200, h * 0.26);
+    const { theme } = o;
+    const quiet = CALM.has(o.audience) || o.audience === 'professional' || o.audience === 'admin' ? 0.8 : 1;
+    const sky = c.createLinearGradient(0, 0, w * 0.2, h);
+    skyOf(theme, o.dark, o.world.sky).forEach((colour, i) => sky.addColorStop(i / 2, colour));
+    c.fillStyle = sky;
+    c.fillRect(0, 0, w, h);
+    const far = Math.max(w, h);
+    glow(c, w * 0.04, h * 0.05, far * 0.42, pal[0], o.dark ? 0.34 : 0.2);
+    glow(c, w * 0.94, h * 0.2, far * 0.4, pal[2], o.dark ? 0.24 : 0.34);
+    glow(c, w * 0.6, h * 1.02, far * 0.5, o.dark ? pal[2] : pal[3], o.dark ? 0.2 : 0.5);
+    if (o.world.night && o.dark)
+        for (let i = 0; i < (w * h) / 9000; i++)
+            dot(c, rnd(i, 31) * w, rnd(i, 32) * h * 0.8, 0.4 + rnd(i, 33) * 1.2, rgba('#ffffff', 0.15 + rnd(i, 34) * 0.5));
+    const layers = split(theme);
+    c.save();
+    c.globalAlpha = (o.dark ? 0.8 : 0.9) * quiet;
+    layers.forEach((l, i) => SKY.has(l[0]) && paintLayer(s, l, i));
+    c.restore();
+    // The pattern takes the smaller drawings: the centrepiece has places of its own.
+    const [, ...small] = motifsOf(theme);
+    WALLS[o.world.wall]?.(s, small.slice(0, 3), (o.dark ? 0.15 : 0.17) * quiet);
+    const strip = landOf(h, w);
+    c.save();
+    c.translate(0, h - strip);
+    drawLand({ ...s, h: strip }, theme.land);
+    c.restore();
+}
+/** Layers 3 and 4: one frame of what moves. */
+function paintAir(s, o, on, frame) {
+    const { c, w, h } = s;
+    if (on.air) {
+        const strip = landOf(h, w);
         c.save();
         c.translate(0, h - strip);
-        c.globalAlpha = s.dark ? 0.6 : 0.7;
-        drawLand({ ...s, h: strip }, theme.land);
+        moveLand({ ...s, h: strip }, o.theme.land);
+        c.restore();
+        const layers = split(o.theme).filter(([kind]) => !SKY.has(kind));
+        // First what stands on the ground, then what flies in front of it.
+        layers.forEach((l, i) => !FRONT.has(l[0]) && paintLayer(s, l, i));
+        layers.forEach((l, i) => FRONT.has(l[0]) && paintLayer(s, l, i));
+    }
+    if (on.accents && o.theme.trim !== 'none') {
+        c.save();
+        c.translate(frame.left, frame.top);
+        drawTrim({ ...s, w: w - frame.left }, o.theme.trim);
         c.restore();
     }
-    layers.forEach((l, i) => depth(l[0]) === 1 && paint(l, i));
-    if (s.front)
-        hero(s, o, calm);
-    layers.forEach((l, i) => depth(l[0]) === 2 && paint(l, i));
-    c.globalAlpha = 1;
-    if (s.front)
-        drawTrim(s, theme.trim);
+}
+/** The centrepiece on its own, for the greeting line. */
+function paintHero(s, o, puffs) {
+    hero(s, o, o.tone === 'solemn' || CALM.has(o.audience));
     for (const p of puffs)
-        taps(s, theme, p);
+        taps(s, o.theme, p);
 }
 function hero(s, o, calm) {
     const { c, w, h, t, pal } = s;
     const { theme } = o;
     const [name, move] = theme.hero.split(':');
-    const narrow = w < 620;
-    const size = Math.min(h * (narrow ? 0.4 : 0.66), w * 0.34);
-    const [x, y] = [w * (narrow ? 0.78 : 0.77), h * (narrow ? 0.7 : 0.53)];
+    const mates = w > h * 1.5;
+    const size = Math.min(h * 0.74, w * 0.72);
+    const [x, y] = [w * 0.5, h * 0.53];
     if (name === 'flag') {
         glow(c, x, y, size * 1.1, pal[3], 0.3);
         drawFlag(c, move, x - size * 0.62, y - size * 0.46, size * 1.25, calm ? t * 0.6 : t, s.dpr);
     }
     else {
         const p = poseAt(move, t, calm);
-        glow(c, x, y, size * (0.75 + p.glow * 0.35), pal[3], 0.25 + p.glow * 0.4);
+        glow(c, x, y, size * (0.66 + p.glow * 0.2), pal[2], 0.22 + p.glow * 0.4);
         c.save();
         c.translate(x + p.x * size, y + p.y * size + p.pivot * size);
         c.rotate(p.turn);
         c.scale(p.sx, p.sy);
         c.shadowColor = rgba(blend(pal[3], '#ffffff', 0.5), 0.85);
-        c.shadowBlur = 14 * s.dpr;
+        c.shadowBlur = 8 * s.dpr;
         put(s, name, 0, -p.pivot * size, size, 0, p.a);
         c.restore();
         if (p.emit)
             emits(s, p.emit, x + p.x * size, y + p.y * size, size);
     }
+    if (!mates)
+        return;
     theme.with.forEach((mate, i) => {
         const side = i % 2 ? 1 : -1;
-        const mx = x + side * size * (narrow ? 0.62 : 0.86) + Math.sin(t * 0.5 + i) * 5;
+        const mx = x + side * size * 0.8 + Math.sin(t * 0.5 + i) * 4;
         put(s, mate, mx, y + size * (0.26 - i * 0.12) + Math.sin(t * (calm ? 0.6 : 1.1) + i * 2) * 7, size * 0.36, Math.sin(t * 0.8 + i) * 0.13);
     });
 }
@@ -147,38 +191,51 @@ const wake = () => {
 };
 if (typeof document !== 'undefined')
     document.addEventListener('visibilitychange', wake);
-/** Runs a scene on a canvas that fills its parent box. */
-export function mountScene(el, o) {
+/** Keeps a canvas at the size of its box and, unless it stands still, in the shared loop. */
+function run(el, o, how, paint) {
     const c = el.getContext('2d');
     if (!c)
-        return { tap() { }, destroy() { } };
-    const front = o.place === 'banner';
-    let dpr = Math.min(window.devicePixelRatio || 1, front ? 2 : 1.25);
-    const density = DENSITY[o.audience] * (o.tone === 'solemn' ? 0.55 : 1) * (front ? 1 : 0.6);
-    const colours = front || o.dark ? liftAll(o.theme.pal) : o.theme.pal;
+        return { at: () => 0, stop() { } };
+    let dpr = Math.min(window.devicePixelRatio || 1, how.dpr);
+    let gap = 1000 / how.fps;
+    const density = DENSITY[o.audience] * (o.tone === 'solemn' ? 0.55 : 1) * how.amount;
+    const colours = o.dark ? liftAll(o.theme.pal) : o.theme.pal;
     let sprite = spriteCache(colours, dpr);
     let [w, h] = [0, 0];
     let seen = true;
     let born = 0;
     let last = 0;
     let slow = 0;
-    let puffs = [];
+    let drawn = 0;
     const draw = (t) => {
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         c.clearRect(0, 0, w, h);
-        paintScene({ c, w, h, t, pal: o.theme.pal, density, front, dark: front || o.dark, dpr, day: o.day ?? 1, sprite }, o, puffs);
+        paint({
+            c,
+            w,
+            h,
+            t,
+            pal: o.theme.pal,
+            density,
+            front: false,
+            dark: o.dark,
+            dpr,
+            day: o.day ?? 1,
+            sprite,
+        });
     };
     const size = () => {
-        const box = el.getBoundingClientRect();
-        [w, h] = [Math.round(box.width), Math.round(box.height)];
+        const [nw, nh] = [el.clientWidth, el.clientHeight];
+        // Phones hide their address bar while scrolling; a slightly taller box is no reason to paint again.
+        if (nw === w && nh <= h && h - nh < 120 && drawn)
+            return;
+        [w, h] = [nw, nh];
         el.width = Math.max(1, Math.round(w * dpr));
         el.height = Math.max(1, Math.round(h * dpr));
         if (w && h)
-            draw(o.still ? 12 : last);
+            draw(o.still ? how.still : last);
+        drawn = 1;
     };
-    // The page behind the cards needs fewer frames than the banner.
-    const gap = front ? 1000 / 62 : 1000 / 31;
-    let drawn = 0;
     const tick = (now) => {
         if (!seen || !w || now - drawn < gap - 2)
             return;
@@ -186,15 +243,19 @@ export function mountScene(el, o) {
         const cost = performance.now();
         last = (now - born) / 1000;
         drawn = now;
-        puffs = puffs.filter((p) => last - p.at < 1.2);
         draw(last);
-        // A slow device gets a coarser picture instead of a stuttering page.
+        // A slow device first gets a coarser picture, then fewer frames, instead of a stuttering page.
         slow = slow * 0.95 + (performance.now() - cost) * 0.05;
-        if (slow > 9 && dpr > 0.75) {
-            dpr = Math.max(0.75, dpr * 0.75);
+        if (slow > 7) {
+            if (dpr > 0.75) {
+                dpr = Math.max(0.75, dpr * 0.75);
+                sprite = spriteCache(colours, dpr);
+                w = 0;
+                size();
+            }
+            else
+                gap = Math.min(1000 / 12, gap * 1.4);
             slow = 0;
-            sprite = spriteCache(colours, dpr);
-            size();
         }
     };
     const resize = new ResizeObserver(size);
@@ -204,28 +265,153 @@ export function mountScene(el, o) {
     });
     sight.observe(el);
     size();
-    if (!o.still) {
+    if (!o.still && how.fps) {
         running.add(tick);
         wake();
     }
     return {
-        tap(x, y) {
-            if (!o.still && o.tone !== 'solemn')
-                puffs = [...puffs.slice(-4), { x, y, at: last, seed: Math.floor(x + y) % 7 }];
-        },
-        destroy() {
+        at: () => last,
+        stop() {
             running.delete(tick);
             resize.disconnect();
             sight.disconnect();
+            // Gives the picture's memory back at once.
+            el.width = el.height = 0;
         },
     };
+}
+/** The centrepiece of the greeting line, moving on a small canvas of its own. */
+export function mountHero(el, o) {
+    let puffs = [];
+    const it = run(el, o, { dpr: 2, fps: 40, amount: 1, still: 12 }, (s) => {
+        puffs = puffs.filter((p) => s.t - p.at < 1.2);
+        paintHero({ ...s, front: true }, o, puffs);
+    });
+    return {
+        tap(x, y) {
+            if (!o.still && o.tone !== 'solemn')
+                puffs = [...puffs.slice(-4), { x, y, at: it.at(), seed: Math.floor(x + y) % 7 }];
+        },
+        destroy: it.stop,
+    };
+}
+/** Where the large drawings stand: share of the free width and height, size, and how they move. */
+const PLACES = [
+    [97, 96, 1, 'sway'],
+    [3, 30, 0.42, 'float'],
+    [98, 34, 0.5, 'float'],
+    [2, 97, 0.56, 'sway'],
+];
+/** The background of a whole dashboard: layer upon layer in one box that never takes a click. */
+export function mountWorld(host, o) {
+    const on = { ...ALL_LAYERS, ...o.layers };
+    const box = document.createElement('div');
+    box.className = 'evt-page';
+    box.setAttribute('aria-hidden', 'true');
+    box.toggleAttribute('data-still', o.still);
+    const stops = [];
+    const add = (cls) => {
+        const el = document.createElement('canvas');
+        el.className = cls;
+        box.append(el);
+        return el;
+    };
+    host.prepend(box);
+    if (on.base) {
+        const el = add('evt-sky');
+        stops.push(run(el, { ...o, still: true }, { dpr: 1.5, fps: 0, amount: 1, still: 12 }, (s) => paintBase(s, o)).stop);
+    }
+    const light = document.createElement('i');
+    light.className = 'evt-light';
+    light.style.setProperty('--evt-c', rgba(o.theme.pal[2], o.dark ? 0.2 : 0.3));
+    box.append(light);
+    const art = document.createElement('div');
+    art.className = 'evt-art';
+    box.append(art);
+    const names = motifsOf(o.theme);
+    const pal = o.dark ? liftAll(o.theme.pal) : o.theme.pal;
+    let shown = -1;
+    const section = (n) => {
+        if (n === shown)
+            return;
+        shown = n;
+        light.dataset.at = String(n % 4);
+        if (!on.art)
+            return;
+        art.replaceChildren(...PLACES.slice(0, o.tone === 'solemn' ? 1 : 4).map(([x, y, size, move], i) => {
+            // The centrepiece keeps its corner; the others change from section to section.
+            const small = names.slice(1);
+            const name = i === 0 || !small.length ? names[0] : small[(n + i - 1) % small.length];
+            const el = document.createElement('span');
+            el.className = `evt-${move}`;
+            el.style.cssText = `--x:${n % 2 && i ? 100 - x : x};--y:${y};--s:${size};--d:${-i * 2.3}s`;
+            const pic = name?.startsWith('flag/') ? spriteCache(pal, 2)(name, 260) : undefined;
+            if (pic)
+                el.append(pic);
+            else if (name)
+                el.innerHTML = motifSvg(name, pal, 100);
+            return el;
+        }));
+    };
+    section(0);
+    if (on.air || on.accents) {
+        const el = add('evt-air');
+        let frame = { top: 0, left: 0 };
+        let read = -9;
+        stops.push(run(el, o, { dpr: 1.25, fps: 31, amount: 0.72, still: 12 }, (s) => {
+            if (s.t - read > 1 || s.t < read) {
+                read = s.t;
+                const at = o.frame?.() ?? frame;
+                const own = box.getBoundingClientRect();
+                frame = { top: Math.max(0, at.top - own.top), left: Math.max(0, at.left - own.left) };
+            }
+            paintAir(s, o, on, frame);
+        }).stop);
+    }
+    requestAnimationFrame(() => box.classList.add('on'));
+    return {
+        tap() { },
+        section,
+        destroy() {
+            stops.forEach((stop) => stop());
+            box.remove();
+        },
+    };
+}
+/** The landscape and the pattern as pictures for the side menu and the top bar, which are dark in both modes. */
+export async function barPictures(o) {
+    const deep = { ...o, dark: true };
+    const paint = (w, h, f) => {
+        const el = canvas(w * 1.5, h * 1.5);
+        const c = el.getContext('2d');
+        c.scale(1.5, 1.5);
+        const sprite = spriteCache(liftAll(o.theme.pal), 1.5);
+        f({ c, w, h, t: 12, pal: o.theme.pal, density: 1, front: false, dark: true, dpr: 1.5, day: 1, sprite });
+        return new Promise((done) => el.toBlob((b) => done(b ? URL.createObjectURL(b) : ''), 'image/webp', 0.86));
+    };
+    const small = motifsOf(o.theme).slice(0, 4);
+    const [side, top] = await Promise.all([
+        paint(300, 640, (s) => {
+            WALLS[deep.world.wall]?.(s, small.slice(1), 0.13);
+            const strip = 210;
+            s.c.translate(0, s.h - strip);
+            drawLand({ ...s, h: strip }, o.theme.land);
+            moveLand({ ...s, h: strip }, o.theme.land);
+        }),
+        paint(720, 84, (s) => {
+            for (let i = 0; i < 12; i++)
+                put(s, small[i % small.length] ?? 'spark', (i + 0.5) * 60, 42 + (i % 2 ? 20 : -20), i % 3 ? 20 : 30, (rnd(i, 2) - 0.5) * 0.7, 0.34);
+        }),
+    ]);
+    return { side, top };
 }
 /** Plays the opening once over the whole window. It never takes a click, and removes itself. */
 export function playOpening(o, host = document.body) {
     const open = OPENERS[o.tone === 'solemn' ? 'fade' : o.theme.open] ?? OPENERS.fade;
     const el = document.createElement('canvas');
     el.setAttribute('aria-hidden', 'true');
-    el.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000;contain:strict';
+    el.style.cssText =
+        'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000;contain:strict';
     const c = el.getContext('2d');
     if (!c)
         return () => { };
@@ -246,7 +432,19 @@ export function playOpening(o, host = document.body) {
             return stop();
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         c.clearRect(0, 0, w, h);
-        open({ c, w, h, t: (now - start) / 1000, pal: o.theme.pal, density: 1, front: true, dark: true, dpr, day: 1, sprite }, p, o.theme.tap);
+        open({
+            c,
+            w,
+            h,
+            t: (now - start) / 1000,
+            pal: o.theme.pal,
+            density: 1,
+            front: true,
+            dark: true,
+            dpr,
+            day: 1,
+            sprite,
+        }, p, o.theme.tap);
     };
     host.append(el);
     running.add(tick);

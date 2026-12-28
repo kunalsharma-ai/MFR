@@ -1,4 +1,4 @@
-/* Special-event engine 0e5d2cafa8de, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, dot, glow, line, put, rgba, rnd, wrap } from './draw.js';
 const sag = (x, span, deep) => Math.sin((wrap(x, span) / span) * Math.PI) * deep;
 const rope = (s, span, deep, colour, w = 1.6) => line(s.c, Array.from({ length: Math.ceil(s.w / 10) + 2 }, (_, j) => [j * 10, 3 + sag(j * 10, span, deep)]), colour, w);
@@ -63,7 +63,13 @@ export const TRIMS = {
             for (let j = 0; j < 6; j++)
                 s.c.arc(15 - j * 6, 24, 3, 0, Math.PI);
             s.c.lineTo(-18, 0);
-            for (const [hx, hy, r] of [[0, 12, 5], [-11, 8, 2.4], [11, 8, 2.4], [-11, 17, 2.4], [11, 17, 2.4]]) {
+            for (const [hx, hy, r] of [
+                [0, 12, 5],
+                [-11, 8, 2.4],
+                [11, 8, 2.4],
+                [-11, 17, 2.4],
+                [11, 17, 2.4],
+            ]) {
                 s.c.moveTo(hx + r, hy);
                 s.c.arc(hx, hy, r, 0, 7, true);
             }
@@ -99,7 +105,11 @@ export const TRIMS = {
     circuit(s) {
         for (let x = 14, i = 0; x < s.w; x += 38, i++) {
             const len = 10 + rnd(i, 1) * 17;
-            line(s.c, [[x, 0], [x, len * 0.5], [x + 8, len]], rgba(s.pal[3], 0.5), 2);
+            line(s.c, [
+                [x, 0],
+                [x, len * 0.5],
+                [x + 8, len],
+            ], rgba(s.pal[3], 0.5), 2);
             dot(s.c, x + 8, len, 3.6, rgba(s.pal[2], 0.45 + Math.sin(s.t * 1.8 + i * 1.7) * 0.4));
         }
     },
@@ -157,7 +167,10 @@ export function drawTrim(s, trim) {
         s.c.save();
         s.c.translate(x, 3 + sag(x, step * 2, 6));
         s.c.rotate(Math.sin(s.t * 1.15 + i * 0.9) * 0.13);
-        line(s.c, [[0, 0], [0, long]], rgba(s.pal[3], 0.6), 1.3);
+        line(s.c, [
+            [0, 0],
+            [0, long],
+        ], rgba(s.pal[3], 0.6), 1.3);
         put(s, motif, 0, long + size * 0.46, size);
         s.c.restore();
     }

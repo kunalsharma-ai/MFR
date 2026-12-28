@@ -1,4 +1,4 @@
-/* Special-event engine 0e5d2cafa8de, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { flagSprite } from './flags.js';
 import { MOTIFS, paintOf } from './motifs.js';
 export const TAU = Math.PI * 2;
@@ -19,11 +19,15 @@ export const rgba = (hex, a) => `rgba(${rgb(hex).join(',')},${a})`;
 /** Colour a, moved towards colour b by t. */
 export const blend = (a, b, t) => {
     const [x, y] = [rgb(a), rgb(b)];
-    return `#${x.map((v, i) => Math.round(mix(v, y[i], t)).toString(16).padStart(2, '0')).join('')}`;
+    return `#${x
+        .map((v, i) => Math.round(mix(v, y[i], t))
+        .toString(16)
+        .padStart(2, '0'))
+        .join('')}`;
 };
 /** WCAG relative luminance. */
 export const luminance = (hex) => {
-    const [r, g, b] = rgb(hex).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    const [r, g, b] = rgb(hex).map((v) => v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 /** The palette for drawings on a dark ground: the same hues, never so deep that they sink into it. */
@@ -97,7 +101,8 @@ export function put(s, name, x, y, size, turn = 0, alpha = 1, sx = 1, sy = 1) {
         return;
     const { c } = s;
     c.save();
-    c.globalAlpha *= clamp(alpha);
+    // Behind the page a large drawing is pale, so a heading it passes stays easy to read.
+    c.globalAlpha *= clamp(alpha) * (s.front || size <= 32 ? 1 : Math.max(0.36, (32 / size) ** 1.4));
     c.translate(x, y);
     if (turn)
         c.rotate(turn);

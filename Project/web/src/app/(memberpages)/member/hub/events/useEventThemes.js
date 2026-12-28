@@ -1,9 +1,10 @@
-/* Special-event engine 0e5d2cafa8de, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 // The React part of the special-event themes, the same in every panel's member site. It reads the coming days from the
 // panel's own server, and hands the right one to the animation engine. The engine is only downloaded on a day that has
 // something to show. Themes start and end by themselves at midnight of the member's own clock; the calendar is read again
 // every ten minutes while the page is open, so nobody has to refresh.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { deviceChoice, onDeviceChoice, setDeviceChoice } from './device.js';
 import { DEFAULT_PREFS, pick } from './pick.js';
 
 const EVERY = 10 * 60 * 1000;
@@ -14,17 +15,28 @@ const today = (d = new Date()) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-$
  * load()          resolves to { on, country, events, prefs }
  * save(prefs)     keeps the member's choice
  * audience        consumer | professional | teen | patient | caregiver | hcp
- * onColours(c)    { accent, accent2, ... } to put on, or null to go back to the member's own colours
- * Returns page (ref of the box for the page picture), banner (ref of the box for the event card), prefs and choose(prefs).
+ * dark            the member's own choice of dark mode
+ * onColours(c)    { accent, accent2, ..., dark } to put on, or null to go back to the member's own colours; dark is true
+ *                 on a night festival: show the dark look, whatever the member's own mode is
+ * skin            { target(), parts }: the element to dress and where its bars, cards, icons and buttons are
+ * section         the path of the open page; each section gets drawings of its own
+ * Returns page (ref of the box for the background), banner (ref of the box for the greeting line), prefs, choose(prefs),
+ * and still / setStill: the background, colours and icons stay, but nothing moves.
  */
-export function useEventThemes({ load, save, audience, name, dark, still, onColours }) {
+export function useEventThemes({ load, save, audience, name, dark, still, onColours, skin, section }) {
   const page = useRef(null);
   const host = useRef(null);
   const show = useRef(null);
   const latest = useRef({});
-  latest.current = { load, save, audience, name, dark, still, onColours };
+  latest.current = { load, save, audience, name, dark, still, onColours, skin, section };
   const [data, setData] = useState(null);
   const [prefs, setPrefs] = useState(null);
+  const [calm, setCalm] = useState(false);
+  useEffect(() => {
+    const read = () => setCalm(deviceChoice('still'));
+    read();
+    return onDeviceChoice(read);
+  }, []);
 
   const choose = useCallback((next) => {
     setPrefs(next);
@@ -66,15 +78,23 @@ export function useEventThemes({ load, save, audience, name, dark, still, onColo
     }
     let live = true;
     const start = () => {
-      if (show.current || !pick(events, today(), { audience: latest.current.audience, country, prefs })) return;
+      if (show.current || !pick(events, today(), { audience: latest.current.audience, country, prefs }))
+        return;
       import('./runtime/index.js')
         .then(({ startShow }) => {
           if (!live || show.current) return;
           const now = latest.current;
           show.current = startShow({
-            events, prefs, country,
-            audience: now.audience, name: now.name, dark: now.dark, still: now.still,
+            events,
+            prefs,
+            country,
+            audience: now.audience,
+            name: now.name,
+            dark: now.dark,
+            still: now.still,
             page: page.current,
+            section: now.section,
+            skin: now.skin && { target: now.skin.target(), parts: now.skin.parts },
             onPrefs: choose,
             colours: (c) => latest.current.onColours?.(c),
           });
@@ -91,19 +111,20 @@ export function useEventThemes({ load, save, audience, name, dark, still, onColo
   }, [data, prefs, choose]);
 
   useEffect(() => {
-    show.current?.update({ audience, name, dark, still });
-  }, [audience, name, dark, still]);
+    show.current?.update({ audience, name, dark, still, section });
+  }, [audience, name, dark, still, section]);
   useEffect(
     () => () => {
       show.current?.destroy();
       show.current = null;
     },
-    []
+    [],
   );
 
+  const setStill = useCallback((on) => setDeviceChoice('still', on), []);
   const banner = useCallback((el) => {
     host.current = el;
     show.current?.banner(el);
   }, []);
-  return { page, banner, prefs: prefs || DEFAULT_PREFS, choose, ready: Boolean(data?.on) };
+  return { page, banner, prefs: prefs || DEFAULT_PREFS, choose, still: calm, setStill };
 }

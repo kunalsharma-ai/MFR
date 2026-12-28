@@ -1,4 +1,4 @@
-/* Special-event engine 0e5d2cafa8de, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, clamp, dot, ease, glow, line, mix, put, rgba, rnd, TAU, wrap } from './draw.js';
 const many = (s, n) => Math.max(1, Math.round(n * s.density * clamp(Math.sqrt(s.w / 1100), 0.45, 1.25)));
 const unit = (s) => clamp(Math.min(s.h, s.w * 0.5) / 260, 0.7, 1.5);
@@ -12,9 +12,13 @@ const travel = (o) => (s, m, n, k) => {
     for (let i = 0; i < many(s, n); i++) {
         const near = 0.55 + rnd(i, k + 1) * 0.75;
         const size = (o.size ?? 26) * near * u;
-        const x = rnd(i, k + 2) * (s.w + 160) + (o.vx ?? 0) * near * s.t + Math.sin(s.t * (0.5 + rnd(i, k) * 0.6) + i) * (o.sway ?? 0) * u;
+        const x = rnd(i, k + 2) * (s.w + 160) +
+            (o.vx ?? 0) * near * s.t +
+            Math.sin(s.t * (0.5 + rnd(i, k) * 0.6) + i) * (o.sway ?? 0) * u;
         const y = rnd(i, k + 3) * (s.h + 120) + (o.vy ?? 0) * near * s.t;
-        const turn = o.spin ? s.t * o.spin * (rnd(i, k + 4) - 0.5) * 2 + rnd(i, k + 5) * TAU : Math.sin(s.t * 0.8 + i) * 0.16;
+        const turn = o.spin
+            ? s.t * o.spin * (rnd(i, k + 4) - 0.5) * 2 + rnd(i, k + 5) * TAU
+            : Math.sin(s.t * 0.8 + i) * 0.16;
         const flat = o.tumble ? Math.cos(s.t * (0.8 + rnd(i, k + 6)) + i) : 1;
         put(s, pick(m, i), wrap(x, s.w + 160) - 80, wrap(y, s.h + 120) - 60, size, turn, (o.a ?? 0.95) * (0.55 + near * 0.35), flat);
     }
@@ -89,7 +93,11 @@ export const LAYERS = {
         const [x, y, r] = [s.w * (s.front ? 0.58 : 0.88), s.h * 0.27, Math.min(s.h * 0.16, 58)];
         glow(s.c, x, y, r * 3.6, s.pal[3], 0.4 + Math.sin(s.t * 0.6) * 0.06);
         dot(s.c, x, y, r, blend(s.pal[3], '#ffffff', 0.35));
-        for (const [dx, dy, q] of [[-0.3, -0.2, 0.2], [0.25, 0.3, 0.26], [0.3, -0.35, 0.12]])
+        for (const [dx, dy, q] of [
+            [-0.3, -0.2, 0.2],
+            [0.25, 0.3, 0.26],
+            [0.3, -0.35, 0.12],
+        ])
             dot(s.c, x + dx * r, y + dy * r, q * r, rgba(s.pal[2], 0.18));
     },
     stars(s, _, n, k) {
@@ -174,7 +182,10 @@ export const LAYERS = {
             s.c.lineTo(s.w + 20, s.h * (0.24 + i * 0.13));
             s.c.fill();
         });
-        line(s.c, [[s.w * 0.42, s.h * 0.72], [x, s.h * 0.5]], rgba('#ffffff', 0.8), 3);
+        line(s.c, [
+            [s.w * 0.42, s.h * 0.72],
+            [x, s.h * 0.5],
+        ], rgba('#ffffff', 0.8), 3);
     },
     irisring(s, _, n) {
         for (let i = 0; i < n; i++) {
@@ -216,7 +227,10 @@ export const LAYERS = {
             }
             if (p < 0.24) {
                 const up = ease(p / 0.24);
-                line(c, [[x, mix(s.h, y, Math.max(0, up - 0.16))], [x, mix(s.h, y, up)]], rgba(s.pal[3], 0.85), 2);
+                line(c, [
+                    [x, mix(s.h, y, Math.max(0, up - 0.16))],
+                    [x, mix(s.h, y, up)],
+                ], rgba(s.pal[3], 0.85), 2);
                 continue;
             }
             if (kind === 4)
@@ -231,7 +245,10 @@ export const LAYERS = {
                 const fall = q * q * s.h * (kind === 2 ? 0.36 : 0.12);
                 const [ex, ey] = [x + Math.cos(a) * r, y + Math.sin(a) * r * 0.92 + fall];
                 if (kind === 2)
-                    line(c, [[x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.5 + fall * 0.4], [ex, ey]], rgba(s.pal[2], 0.55 * (1 - q)), 1.4);
+                    line(c, [
+                        [x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.5 + fall * 0.4],
+                        [ex, ey],
+                    ], rgba(s.pal[2], 0.55 * (1 - q)), 1.4);
                 dot(c, ex, ey, 2.5 * (1 - q * 0.6), rgba(j % 4 ? colour : s.pal[3], clamp(1.25 - q * 1.25)));
             }
         }
@@ -271,15 +288,16 @@ export const LAYERS = {
         }
     },
     countdown(s) {
-        // Sixty ticks round the centrepiece, one lit each second.
-        if (!s.front)
-            return;
+        // Sixty ticks round a great clock in the sky, one lit each second.
         const [x, y, r] = [s.w * 0.77, s.h * 0.53, Math.min(s.h * 0.44, s.w * 0.2)];
         for (let i = 0; i < 60; i++) {
             const a = (i / 60) * TAU - Math.PI / 2;
             const long = i % 5 ? 0.94 : 0.89;
             const on = i <= Math.floor(s.t) % 60;
-            line(s.c, [[x + Math.cos(a) * r * long, y + Math.sin(a) * r * long], [x + Math.cos(a) * r, y + Math.sin(a) * r]], rgba(on ? s.pal[2] : s.pal[3], on ? 0.95 : 0.3), 3);
+            line(s.c, [
+                [x + Math.cos(a) * r * long, y + Math.sin(a) * r * long],
+                [x + Math.cos(a) * r, y + Math.sin(a) * r],
+            ], rgba(on ? s.pal[2] : s.pal[3], on ? 0.95 : 0.3), 3);
         }
     },
     confetti(s, _, n, k) {
@@ -311,7 +329,11 @@ export const LAYERS = {
     },
     splat(s, _, n) {
         for (let i = 0; i < n; i++) {
-            const [x, y, r] = [rnd(i, 21) * s.w, s.h * (0.12 + rnd(i, 22) * 0.76), (20 + rnd(i, 23) * 30) * unit(s) * ease((s.t - i * 0.25) * 2)];
+            const [x, y, r] = [
+                rnd(i, 21) * s.w,
+                s.h * (0.12 + rnd(i, 22) * 0.76),
+                (20 + rnd(i, 23) * 30) * unit(s) * ease((s.t - i * 0.25) * 2),
+            ];
             const colour = rgba(i % 4 === 3 ? s.pal[3] : ink(s, i), 0.5);
             dot(s.c, x, y, r, colour);
             for (let j = 0; j < 8; j++) {
@@ -370,7 +392,10 @@ export const LAYERS = {
         for (let i = 0; i < many(s, n) * 1.6; i++) {
             const near = 0.5 + rnd(i, k) * 0.6;
             const [x, y] = [rnd(i, k + 1) * s.w, wrap(rnd(i, k + 2) * s.h + s.t * 260 * near, s.h + 30) - 15];
-            line(s.c, [[x, y], [x - 2, y + 15 * near]], rgba(lit(s), 0.4 * near), 1.5);
+            line(s.c, [
+                [x, y],
+                [x - 2, y + 15 * near],
+            ], rgba(lit(s), 0.4 * near), 1.5);
         }
     },
     snow(s, _, n, k) {
@@ -456,7 +481,8 @@ export const LAYERS = {
             const p = (s.t * 0.55 + rnd(i, 7)) % 1;
             const size = 34 * unit(s);
             const up = p < 0.6 ? Math.sin((p / 0.6) * Math.PI) : 0;
-            const x = wrap(((i + 0.5) / count) * s.w + (Math.floor(s.t * 0.55 + rnd(i, 7)) + Math.min(1, p / 0.6)) * 26, s.w + size) - size / 2;
+            const x = wrap(((i + 0.5) / count) * s.w + (Math.floor(s.t * 0.55 + rnd(i, 7)) + Math.min(1, p / 0.6)) * 26, s.w + size) -
+                size / 2;
             put(s, pick(m, i), x, s.h - size * 0.52 - up * s.h * 0.15, size, up * 0.2 * (i % 2 ? 1 : -1), 1, 1, p > 0.6 && p < 0.72 ? 0.9 : 1);
         }
     },
@@ -469,7 +495,10 @@ export const LAYERS = {
             s.c.save();
             s.c.translate(x, 0);
             s.c.rotate(Math.sin(s.t * (0.9 + rnd(i, 6) * 0.4) + i) * 0.12);
-            line(s.c, [[0, -4], [0, rope]], rgba(lit(s), 0.6), 1.5);
+            line(s.c, [
+                [0, -4],
+                [0, rope],
+            ], rgba(lit(s), 0.6), 1.5);
             if (/lantern|fanous/.test(m[0] ?? ''))
                 glow(s.c, 0, rope + size / 2, size * 1.1, s.pal[2], 0.42);
             put(s, pick(m, i), 0, rope + size * 0.48, size);
@@ -489,7 +518,9 @@ export const LAYERS = {
         for (let i = 0; i < n; i++) {
             const size = (22 + rnd(i, k) * 16) * unit(s);
             const row = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
-            const x = flock ? wrap(s.t * 24 - Math.abs(row) * 34, s.w + 260) - 60 : wrap(rnd(i, k + 1) * s.w + s.t * (18 + rnd(i, k + 2) * 18), s.w + 80) - 40;
+            const x = flock
+                ? wrap(s.t * 24 - Math.abs(row) * 34, s.w + 260) - 60
+                : wrap(rnd(i, k + 1) * s.w + s.t * (18 + rnd(i, k + 2) * 18), s.w + 80) - 40;
             const y = (flock ? s.h * 0.26 + row * 13 : s.h * (0.12 + rnd(i, k + 3) * 0.45)) + Math.sin(s.t * 1.3 + i) * 6;
             put(s, pick(m, i), x, y, size, 0, 0.95, 1, 0.7 + Math.abs(Math.sin(s.t * 4 + i)) * 0.35);
         }
@@ -531,7 +562,10 @@ export const LAYERS = {
             if (p > 0.22)
                 continue;
             const q = p / 0.22;
-            const [x, y] = [s.w * (0.1 + rnd(round + i, 3) * 0.6) + q * 260, s.h * (0.05 + rnd(round + i, 4) * 0.2) + q * 90];
+            const [x, y] = [
+                s.w * (0.1 + rnd(round + i, 3) * 0.6) + q * 260,
+                s.h * (0.05 + rnd(round + i, 4) * 0.2) + q * 90,
+            ];
             for (let j = 0; j < 12; j++)
                 dot(s.c, x - j * 9, y - j * 3.1, 2.4 - j * 0.18, rgba(lit(s), Math.sin(q * Math.PI) * (1 - j / 12)));
         }
@@ -573,7 +607,11 @@ export const LAYERS = {
     // Patterns
     geometry(s, _, n) {
         for (let i = 0; i < n; i++) {
-            const [x, y, r] = [((i + 0.5) / n) * s.w, s.h * (0.3 + (i % 2) * 0.35), s.h * (0.17 + rnd(i, 1) * 0.12)];
+            const [x, y, r] = [
+                ((i + 0.5) / n) * s.w,
+                s.h * (0.3 + (i % 2) * 0.35),
+                s.h * (0.17 + rnd(i, 1) * 0.12),
+            ];
             s.c.save();
             s.c.translate(x, y);
             s.c.rotate(s.t * 0.06 * (i % 2 ? 1 : -1));
@@ -597,7 +635,10 @@ export const LAYERS = {
     },
     mandala(s, m) {
         const r = Math.min(s.h * 0.86, 380);
-        for (const [q, dir] of [[1.5, 1], [1, -1]])
+        for (const [q, dir] of [
+            [1.5, 1],
+            [1, -1],
+        ])
             put(s, m[0] ?? 'rangoli', s.w * 0.76, s.h * 0.55, r * q, s.t * 0.07 * dir, s.dark ? 0.24 : 0.2);
     },
     orbit(s, m, n) {
@@ -697,7 +738,10 @@ export const LAYERS = {
     },
     mesh(s) {
         const size = 62;
-        const at = (x, y) => [x * size + Math.sin(s.t * 0.5 + y * 2 + x) * 14, y * size + Math.cos(s.t * 0.4 + x * 1.7) * 12];
+        const at = (x, y) => [
+            x * size + Math.sin(s.t * 0.5 + y * 2 + x) * 14,
+            y * size + Math.cos(s.t * 0.4 + x * 1.7) * 12,
+        ];
         for (let y = 0; y * size < s.h + size; y++)
             for (let x = 0; x * size < s.w + size; x++) {
                 line(s.c, [at(x + 1, y), at(x, y), at(x, y + 1)], rgba(lit(s), 0.2), 1.1);
@@ -726,20 +770,31 @@ export const LAYERS = {
             s.c.lineTo(x + w + 26, s.h - h);
             s.c.lineTo(x + w + 26, s.h);
             s.c.fill();
-            line(s.c, [[x + w - 3, s.h - h], [x + w + 28, s.h - h]], s.pal[3], 4);
+            line(s.c, [
+                [x + w - 3, s.h - h],
+                [x + w + 28, s.h - h],
+            ], s.pal[3], 4);
         }
     },
     // Lines
     ribbons(s, _, n) {
         for (let i = 0; i < n; i++) {
-            const pts = Array.from({ length: Math.ceil(s.w / 22) + 2 }, (_, j) => [j * 22, s.h * (0.2 + (i / n) * 0.55) + Math.sin(j * 0.34 + s.t * 1.1 + i * 1.3) * s.h * 0.075]);
+            const pts = Array.from({ length: Math.ceil(s.w / 22) + 2 }, (_, j) => [
+                j * 22,
+                s.h * (0.2 + (i / n) * 0.55) + Math.sin(j * 0.34 + s.t * 1.1 + i * 1.3) * s.h * 0.075,
+            ]);
             line(s.c, pts, rgba(ink(s, i), 0.62), 11);
             line(s.c, pts.map(([x, y]) => [x, y - 3]), rgba('#ffffff', 0.2), 2.5);
         }
     },
     threads(s, _, n) {
         for (let i = 0; i < n; i++) {
-            const pts = Array.from({ length: Math.ceil(s.w / 20) + 2 }, (_, j) => [j * 20, s.h * (0.28 + (i / n) * 0.5) + Math.sin(j * 0.2 + s.t * 0.7 + i * 2) * s.h * 0.12 + Math.sin(j * 0.5 - s.t) * 5]);
+            const pts = Array.from({ length: Math.ceil(s.w / 20) + 2 }, (_, j) => [
+                j * 20,
+                s.h * (0.28 + (i / n) * 0.5) +
+                    Math.sin(j * 0.2 + s.t * 0.7 + i * 2) * s.h * 0.12 +
+                    Math.sin(j * 0.5 - s.t) * 5,
+            ]);
             line(s.c, pts, rgba(ink(s, i), 0.75), 2.4);
             const bead = pts[Math.floor(wrap(s.t * 3 + i * 9, pts.length))];
             dot(s.c, bead[0], bead[1], 5, s.pal[2]);
@@ -776,14 +831,27 @@ export const LAYERS = {
             const head = wrap(s.t * 150 + i * 260, s.w + 260);
             const at = (x) => {
                 const p = wrap(x + i * 60, 190);
-                return p < 14 ? -Math.sin((p / 14) * Math.PI) * 7 : p < 24 ? 9 : p < 32 ? -44 : p < 42 ? 22 : p > 66 && p < 92 ? -Math.sin(((p - 66) / 26) * Math.PI) * 11 : 0;
+                return p < 14
+                    ? -Math.sin((p / 14) * Math.PI) * 7
+                    : p < 24
+                        ? 9
+                        : p < 32
+                            ? -44
+                            : p < 42
+                                ? 22
+                                : p > 66 && p < 92
+                                    ? -Math.sin(((p - 66) / 26) * Math.PI) * 11
+                                    : 0;
             };
             s.c.lineWidth = 2.4;
             for (let x = 0; x < s.w; x += 5) {
                 const age = head - x;
                 if (age < 0 || age > 420)
                     continue;
-                line(s.c, [[x, y0 + at(x)], [x + 5, y0 + at(x + 5)]], rgba(lit(s), (1 - age / 420) * 0.8), 2.4);
+                line(s.c, [
+                    [x, y0 + at(x)],
+                    [x + 5, y0 + at(x + 5)],
+                ], rgba(lit(s), (1 - age / 420) * 0.8), 2.4);
             }
         }
     },
@@ -809,7 +877,10 @@ export const LAYERS = {
         for (let i = 0; i < n; i++) {
             const len = Math.ceil(s.w / 12);
             const show = Math.floor(len * ease((s.t - i * 0.6) / 3)) + 1;
-            const pts = Array.from({ length: Math.min(len, show) }, (_, j) => [j * 13, s.h * (0.3 + i * 0.22) + Math.sin(j * 0.8) * 13 + Math.sin(j * 2.1 + Math.floor(s.t * 3)) * 1.6]);
+            const pts = Array.from({ length: Math.min(len, show) }, (_, j) => [
+                j * 13,
+                s.h * (0.3 + i * 0.22) + Math.sin(j * 0.8) * 13 + Math.sin(j * 2.1 + Math.floor(s.t * 3)) * 1.6,
+            ]);
             line(s.c, pts, rgba(ink(s, i), 0.62), 6.5);
         }
     },
@@ -818,7 +889,13 @@ export const LAYERS = {
             const p = ease((s.t - i * 0.4) / 2.4);
             const y = s.h * (0.14 + (i / n) * 0.76);
             for (let j = 0; j < 5; j++)
-                line(s.c, [[s.w * 0.3, y + j * 6], [s.w * 0.3 + s.w * (0.32 + rnd(i * 5 + j, 1) * 0.36) * p, y + j * 6 + Math.sin(s.t * 0.5 + i) * 7 - 12 * p]], rgba(i % 4 === 3 ? s.pal[3] : ink(s, i), 0.4), 7);
+                line(s.c, [
+                    [s.w * 0.3, y + j * 6],
+                    [
+                        s.w * 0.3 + s.w * (0.32 + rnd(i * 5 + j, 1) * 0.36) * p,
+                        y + j * 6 + Math.sin(s.t * 0.5 + i) * 7 - 12 * p,
+                    ],
+                ], rgba(i % 4 === 3 ? s.pal[3] : ink(s, i), 0.4), 7);
         }
     },
     gantt(s, _, n) {
@@ -829,7 +906,11 @@ export const LAYERS = {
             s.c.fillRect(x, y, w, 15);
             s.c.fillStyle = rgba(ink(s, i), 0.75);
             s.c.fillRect(x, y, w * p, 15);
-            line(s.c, [[x + w, y + 7], [x + w + 12, y + 7], [x + w + 12, y + 26]], rgba(lit(s), 0.3), 1.4);
+            line(s.c, [
+                [x + w, y + 7],
+                [x + w + 12, y + 7],
+                [x + w + 12, y + 26],
+            ], rgba(lit(s), 0.3), 1.4);
         }
     },
     lemniscate(s) {
@@ -845,7 +926,10 @@ export const LAYERS = {
         for (let x = 0, i = 0; x < s.w + 20; x += 17, i++) {
             const a = x / 62 + s.t * 0.9;
             const [y1, y2] = [s.h * 0.5 + Math.sin(a) * s.h * 0.25, s.h * 0.5 - Math.sin(a) * s.h * 0.25];
-            line(s.c, [[x, y1], [x, y2]], rgba(lit(s), 0.18), 1.5);
+            line(s.c, [
+                [x, y1],
+                [x, y2],
+            ], rgba(lit(s), 0.18), 1.5);
             dot(s.c, x, y1, 3.6 + Math.cos(a) * 1.8, rgba(s.pal[2], 0.85));
             dot(s.c, x, y2, 3.6 - Math.cos(a) * 1.8, rgba(blend(s.pal[0], '#ffffff', 0.3), 0.85));
         }
@@ -855,7 +939,12 @@ export const LAYERS = {
             const y = s.h * (0.1 + (i / n) * 0.8);
             const bend = s.w * (0.18 + rnd(i, 1) * 0.5);
             const drop = (rnd(i, 2) - 0.5) * s.h * 0.3;
-            const pts = [[0, y], [bend, y], [bend + Math.abs(drop), y + drop], [s.w, y + drop]];
+            const pts = [
+                [0, y],
+                [bend, y],
+                [bend + Math.abs(drop), y + drop],
+                [s.w, y + drop],
+            ];
             line(s.c, pts, rgba(lit(s), 0.26), 2);
             dot(s.c, bend, y, 4, rgba(s.pal[2], 0.8));
             const x = wrap(s.t * 90 + i * 170, s.w);
@@ -887,7 +976,10 @@ export const LAYERS = {
     },
     net(s, m, n, k) {
         const count = Math.max(4, Math.round(n * clamp(s.w / 1000, 0.5, 1)));
-        const at = Array.from({ length: count }, (_, i) => [((i + 0.5) / count) * s.w + Math.sin(s.t * 0.3 + i * 2) * 18, s.h * (0.14 + rnd(i, k) * 0.68) + Math.cos(s.t * 0.36 + i) * 11]);
+        const at = Array.from({ length: count }, (_, i) => [
+            ((i + 0.5) / count) * s.w + Math.sin(s.t * 0.3 + i * 2) * 18,
+            s.h * (0.14 + rnd(i, k) * 0.68) + Math.cos(s.t * 0.36 + i) * 11,
+        ]);
         at.forEach((a, i) => {
             for (let j = i + 1; j < Math.min(count, i + 4); j++) {
                 const b = at[j];
@@ -982,7 +1074,10 @@ export const LAYERS = {
             const y = s.h * (0.2 + (i / n) * 0.66);
             const pts = Array.from({ length: Math.max(2, len) }, (_, j) => {
                 const tall = 4 + 7 * (0.5 + 0.5 * Math.sin(j * 0.071 + i * 2)) * (0.4 + 0.6 * Math.abs(Math.sin(j * 0.019 + i)));
-                return [s.w * 0.36 + j * s.w * 0.0022 + Math.sin(j * 0.42) * 4, y + Math.cos(j * 0.42) * tall];
+                return [
+                    s.w * 0.36 + j * s.w * 0.0022 + Math.sin(j * 0.42) * 4,
+                    y + Math.cos(j * 0.42) * tall,
+                ];
             });
             line(s.c, pts, rgba(lit(s), 0.42 * (p > 0.85 ? (1 - p) / 0.15 : 1)), 2);
         }
