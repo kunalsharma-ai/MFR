@@ -36,6 +36,7 @@ import "./hub-v7.css";
 import Celebrate from "./v8/celebrate.jsx";
 import AllPrimaryDone from "./v11/allDone.jsx";
 import ProfilePrompt from "./v13/profilePrompt.jsx";
+import { SocialPopup, useSocial } from "./social/index.jsx";
 import "./v8/v8.css";
 import "./v9/v9.css";
 import "./v9/cards.css";
@@ -53,6 +54,8 @@ export const NAV = [
     { key: "profile", href: "/member/profiles", icon: "profile", label: "nav.myProfile", short: "nav.profile", hint: "nav.hProfile", tone: 2 },
     { key: "surveys", href: "/member/surveys", icon: "surveys", label: "nav.surveys", hint: "nav.hSurveys", tone: 3 },
     { key: "rewards", href: "/member/rewards", icon: "rewards", label: "nav.rewards", hint: "nav.hRewards", tone: 5 },
+    // in the menu once it is switched on for the member in MADP (useSocial)
+    { key: "social", href: "/member/social-rewards", icon: "megaphone", label: "nav.social", hint: "nav.hSocial", tone: 7 },
   ] },
   { group: "nav.groupProgress", items: [
     { key: "quality", href: "/member/quality", icon: "quality", label: "nav.quality", short: "nav.qualityShort", hint: "nav.hQuality", tone: 6 },
@@ -68,6 +71,7 @@ export const NAV = [
   ] },
 ];
 const ALL = NAV.flatMap((g) => g.items);
+const inMenu = (it, social) => it.key !== "social" || Boolean(social.section);
 
 const isActive = (pathname, href) => typeof pathname === "string" && (pathname === href || pathname.startsWith(`${href}/`));
 const isOn = (pathname, it) => isActive(pathname, it.href) || (it.also || []).some((h) => isActive(pathname, h));
@@ -526,7 +530,8 @@ function JumpTo() {
   }, []);
   React.useEffect(() => { if (open) { setQ(""); setAt(0); setTimeout(() => input.current?.focus(), 20); } }, [open]);
   const norm = (x) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const list = ALL.filter((it) => !q || norm(`${t(it.label)} ${t(it.hint)}`).includes(norm(q)));
+  const social = useSocial();
+  const list = ALL.filter((it) => inMenu(it, social) && (!q || norm(`${t(it.label)} ${t(it.hint)}`).includes(norm(q))));
   const go = (it) => { if (!it) return; setOpen(false); play("tap"); router.push(it.href); };
   return (
     <>
@@ -577,6 +582,7 @@ function useDrawer() {
 // The fixed left menu: it never moves while the page scrolls (only the main content does). Below 1000px it becomes
 // a drawer opened from the header menu button.
 function SideNav({ pathname, open, onClose, hub, alerts, surveys, rail, onRail }) {
+  const social = useSocial();
   const { type } = hub;
   const drawer = useDrawer();
   const ref = React.useRef(null);
@@ -603,7 +609,7 @@ function SideNav({ pathname, open, onClose, hub, alerts, surveys, rail, onRail }
             <div className="hn-group" key={g.group}>
               <p className="hn-gt">{t(g.group)}</p>
               <ul>
-                {g.items.map((it) => {
+                {g.items.filter((it) => inMenu(it, social)).map((it) => {
                   const on = isOn(pathname, it);
                   const b = navBadge(it.key, hub, alerts, surveys);
                   return (
@@ -685,6 +691,7 @@ export default function HubShell({ children }) {
       <Celebrate hub={hub} />
       <AllPrimaryDone hub={hub} />
       <ProfilePrompt hub={hub} />
+      <SocialPopup />
       <SideNav pathname={pathname} open={navOpen} onClose={() => setNavOpen(false)} hub={hub} alerts={nAlerts} surveys={openSurveys} rail={rail} onRail={toggleRail} />
       <div className="hub-body">
         <main id="hub-main" className="hub-main" tabIndex={-1}>
