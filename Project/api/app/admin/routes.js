@@ -11,6 +11,7 @@ import * as versions from "./versions.js";
 import * as socialFollows from "./socialfollows.js";
 import * as ratings from "./ratings.js";
 import * as partnerSurveys from "./partnerSurveys.js";
+import * as profilePrompt from "../member/profilePrompt.js";
 import * as points from "./points.js";
 import * as audiences from "./audiences.js";
 import * as surveys from "./surveys.js";
@@ -140,6 +141,10 @@ router.get("/quality/tiers", handle((req) => quality.tierList(req.adminOrigin)))
 // Quality score settings set from MADP's Quality thresholds screen (admin.quality_settings, contract 1.7.0)
 router.get("/quality/settings", handle((req) => quality.settings(req.adminOrigin)));
 router.put("/quality/settings", handle((req) => quality.updateSettings(req.adminOrigin, req.body || {}, req.adminActor)));
+// The "please finish your profile" pop-up of the member area (admin.profile_prompt, contract 1.16.0): switches per
+// segment, the words, the days between two, and how many members saw, opened and finished
+router.get("/profile-prompt", handle((req) => profilePrompt.adminGet(req.adminOrigin)));
+router.put("/profile-prompt", handle((req) => profilePrompt.adminPut(req.adminOrigin, req.body || {}, req.adminActor)));
 router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));
 router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrigin, req.params.id)));
 router.post("/members/:id/quality", handle((req) => quality.changeScore(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));

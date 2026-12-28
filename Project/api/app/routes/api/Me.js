@@ -1,5 +1,6 @@
 import express from "express";
 import * as partnerSurveys from "../../admin/partnerSurveys.js";
+import { promptFor, record as recordPrompt } from "../../member/profilePrompt.js";
 import {
     Survey as surveyController,
     User as userController,
@@ -712,4 +713,11 @@ router.post("/admin-session/end", async (req, res) => {
     res.clearCookie("authorization");
     return res.json({ status: "success", message: "Admin session ended", data: [] });
 });
+
+// The "please finish your profile" pop-up (member/profilePrompt.js): what to show now, and what the member did with it
+router
+    .route("/profile-prompt")
+    .get(expressRoute(async (req) => ({ message: "", data: await promptFor(req) }), userController))
+    .post(expressRoute(async (req) => ({ message: "", data: await recordPrompt(req, String(req.body?.event || "")) }), userController));
+
 export default router;
