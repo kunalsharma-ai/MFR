@@ -141,6 +141,9 @@
 /* notice / ticket detail */
 .hub .cx-detail { padding: 26px; display: grid; gap: 12px; justify-items: start; align-content: start; overflow-y: auto; }
 .hub .cx-detail h2 { margin: 0; font-size: 1.15rem; }
+.hub .cx-cele { --cele-card: var(--card, #fff); --cele-ink: var(--text); padding: 16px; justify-items: stretch; }
+/* the hub's own heading colours are for light cards; this title sits on the dark art */
+.hub.v8[data-type] .cx-cele .cele-top h2 { color: #fff; -webkit-text-fill-color: #fff; font-size: clamp(22px, 3.4vw, 32px); }
 .hub .cx-d-k { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .hub .cx-d-x { margin: 0; color: var(--text); font-size: .9rem; line-height: 1.6; white-space: pre-wrap; }
 
