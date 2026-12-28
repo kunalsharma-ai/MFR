@@ -13,6 +13,7 @@ import * as ratings from "./ratings.js";
 import * as partnerSurveys from "./partnerSurveys.js";
 import * as profilePrompt from "../member/profilePrompt.js";
 import * as socialRewards from "../member/socialRewards.js";
+import * as connect from "../member/connect.js";
 import * as points from "./points.js";
 import * as audiences from "./audiences.js";
 import * as surveys from "./surveys.js";
@@ -153,6 +154,11 @@ router.put("/social-rewards/settings", handle((req) => socialRewards.adminSave(r
 router.get("/social-rewards", handle((req) => socialRewards.adminList(req.adminOrigin, req.query)));
 router.get("/social-rewards/:id", handle((req) => socialRewards.adminOne(req.adminOrigin, req.params.id)));
 router.post("/social-rewards/:id/status", handle((req) => socialRewards.adminAct(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+// Connect (admin.connect, contract 1.20.0): switched on by MADP, and the dates of the members' and parents' answers
+// (member/connect.js)
+router.get("/connect/settings", handle((req) => connect.adminSettings(req.adminOrigin)));
+router.put("/connect/settings", handle((req) => connect.adminSave(req.adminOrigin, req.body || {}, req.adminActor)));
+router.get("/connect/members", handle((req) => connect.adminMembers(req.adminOrigin, req.query)));
 router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));
 router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrigin, req.params.id)));
 router.post("/members/:id/quality", handle((req) => quality.changeScore(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));

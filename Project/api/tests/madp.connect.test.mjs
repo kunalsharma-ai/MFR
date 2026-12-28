@@ -1,0 +1,279 @@
+// MADP Panel API Contract 1.20.0, admin.connect: Connect in the member dashboard (app/member/connect.js). Real routes
+// and MongoDB: what shows when, what is sent to Connect, the notice, and a parent's yes or no.
+//   MONGO_URL=mongodb://127.0.0.1:27017/mfr_connect node --test --test-force-exit tests/madp.connect.test.mjs
+import test from "node:test";
+import crypto from "node:crypto";
+import http from "node:http";
+import { EventEmitter } from "node:events";
+import assert from "node:assert/strict";
+
+process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
+process.env.EMAIL_SERVICE_URL = "http://email:3000"; // played by this test
+const SECRET = "test-admin-secret-0123456789abcdef";
+const ORIGIN = "www.myfrequentrewards.com", OTHER = "www.myhealthopinions.com";
+const CATEGORY = "b2c";
+const TEEN = "b2c-minor";
+const CONTRACT_FILE = "../app/admin/contract.js";
+process.env.MADP_ADMIN_API_SECRETS = SECRET;
+process.env.MADP_ADMIN_API_ORIGINS = `${ORIGIN},${OTHER}`;
+
+const { default: mongoose } = await import("mongoose");
+const { default: express } = await import("express");
+const { default: cookieParser } = await import("cookie-parser");
+const { default: fileUpload } = await import("express-fileupload");
+const { default: appRoute } = await import("../app/routes/index.js");
+const { setOrigin } = await import("../app/utils/index.js");
+const { generate } = await import("../app/utils/token.js");
+const { sign } = await import("../app/admin/auth.js");
+
+await mongoose.connect(process.env.MONGO_URL || "mongodb://127.0.0.1:27017/mfr_connect");
+await mongoose.connection.db.dropDatabase();
+const IndexModels = await import("../app/model/index.js");
+await Promise.all(Object.values(IndexModels).map((m) => m.init?.().then(() => m.createIndexes()).catch(() => {})));
+const app = express();
+app.use([express.json({ type: (req) => !req.url.startsWith("/api/v1/admin/") && /json/i.test(req.headers["content-type"] || "") }), express.urlencoded({ extended: false }), cookieParser(), fileUpload(), setOrigin, appRoute]);
+const server = await new Promise((r) => { const s = app.listen(0, "127.0.0.1", () => r(s)); });
+const PORT = server.address().port;
+test.after(async () => { server.close(); await mongoose.connection.db.dropDatabase(); await mongoose.disconnect(); });
+
+async function call(method, p, body, { as = ORIGIN } = {}) {
+    const path = `/api/v1/admin${p}`, raw = body ? JSON.stringify(body) : "", actor = "11111111-2222-4333-8444-555555555555";
+    const ts = String(Math.floor(Date.now() / 1000)), nonce = crypto.randomBytes(16).toString("hex");
+    const res = await fetch(`http://127.0.0.1:${PORT}${path}`, { method, body: raw || undefined, headers: { "content-type": "application/json", "x-madp-timestamp": ts, "x-madp-origin": as, "x-madp-actor": actor, "x-madp-nonce": nonce, "x-madp-signature": sign(SECRET, { nonce, timestamp: ts, method, path, origin: as, actor, body: raw }) } });
+    return { status: res.status, body: await res.json().catch(() => ({})) };
+}
+/** A call from the member site: the Host header is the brand (setOrigin), so it goes through node:http. */
+async function member(method, p, tok, data) {
+    const form = data instanceof URLSearchParams;
+    const body = data ? Buffer.from(form ? String(data) : JSON.stringify(data)) : null;
+    return new Promise((resolve, reject) => {
+        const headers = { host: ORIGIN, ...(tok ? { authorization: `Bearer ${tok}` } : {}), ...(body ? { "content-type": form ? "application/x-www-form-urlencoded" : "application/json", "content-length": body.length } : {}) };
+        const r = http.request({ host: "127.0.0.1", port: PORT, method, path: `/api/v1${p}`, headers }, (res) => {
+            let s = ""; res.on("data", (c) => (s += c)); res.on("end", () => { let j = {}; try { j = JSON.parse(s); } catch { /* not json */ } resolve({ status: res.statusCode, body: j, text: s }); });
+        });
+        r.on("error", reject);
+        if (body) r.write(body);
+        r.end();
+    });
+}
+const db = mongoose.connection.db;
+const up = true;
+const person = async (first, more = {}) => (await db.collection("User").insertOne({ origin: ORIGIN, isActive: true, isDeleted: false, createdAt: new Date(), updatedAt: new Date(), name: { first, last: "Demo" }, mail: `${first.toLowerCase()}@example.invalid`, category: CATEGORY, ...more })).insertedId;
+const tara = await person("Tara", { category: TEEN });
+const teenToken = generate({ _id: String(tara), origin: ORIGIN });
+const asha = await person("Asha"), ravi = await person("Ravi");
+const ashaToken = generate({ _id: String(asha), origin: ORIGIN }), raviToken = generate({ _id: String(ravi), origin: ORIGIN });
+const after = test.after;
+/** What the parent's browser does with the link: opens the page, or presses one of its buttons. */
+const parent = (method, t, answer) => (method === "GET" ? member("GET", `/connect-parent?t=${t}`) : member("POST", "/connect-parent", undefined, new URLSearchParams({ t, answer })));
+const PARENT = "pia.demo@example.invalid";
+const parentReady = async () => {
+    const g = await db.collection("TeenGuardian").insertOne({ origin: ORIGIN, email: PARENT, name: { first: "Pia", last: "Demo" }, onboarding: { submittedAt: new Date(), answers: {} } });
+    const reg = await db.collection("TeenRegistration").insertOne({ origin: ORIGIN, teen: tara, guardian: g.insertedId, status: "active", decision: { value: "yes", at: new Date() }, history: [], createdAt: new Date() });
+    await db.collection("TeenConsent").insertOne({ registration: reg.insertedId, party: "guardian", version: "test", acceptedAt: new Date(), statements: [] });
+};
+const parentGone = () => db.collection("TeenRegistration").updateOne({ teen: tara }, { $set: { status: "withdrawn" } });
+
+/* The panel's mail service, and Connect itself, played here: the real calls over HTTP, with no message sent. */
+const mails = [], launches = [];
+let mailWorks = true, answer = () => [201, { url: "https://connect.example.test/launch#code=demo", code: "demo", expiresAt: "2026-12-28T20:00:00.000Z" }];
+const realRequest = http.request;
+http.request = function (options, done) {
+    if (options?.hostname !== "email") return realRequest.apply(this, arguments);
+    const req = new EventEmitter();
+    req.setTimeout = () => req;
+    let sent = "";
+    req.write = (c) => { sent += c; return true; };
+    req.end = (c) => {
+        if (c) sent += c;
+        if (mailWorks) mails.push(JSON.parse(sent));
+        const res = new EventEmitter();
+        res.statusCode = mailWorks ? 200 : 500;
+        setImmediate(() => { done(res); res.emit("data", JSON.stringify({ status: mailWorks ? "success" : "error" })); res.emit("end"); });
+    };
+    return req;
+};
+const connectServer = await new Promise((r) => {
+    const s = http.createServer((req, res) => {
+        let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => {
+            launches.push({ path: req.url, auth: req.headers.authorization, body: JSON.parse(b) });
+            const [status, data] = answer(); res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(data));
+        });
+    }).listen(0, "127.0.0.1", () => r(s));
+});
+after(() => { http.request = realRequest; connectServer.close(); });
+
+const KEY = "demo-connect-key-for-tests-only-0123456789";
+const save = (more = {}) => ({ live: true, url: `http://127.0.0.1:${connectServer.address().port}`, listing: "notice", noticeDays: 14, notice: { title: "New: Connect", message: "Say hello to Connect." }, categories: [CATEGORY, TEEN], guardianMails: true, reason: "Demo reason for the test", ...more });
+const state = async (tok) => (await member("GET", "/me/connect", tok)).body.data;
+const act = (tok, action, more = {}) => member("POST", "/me/connect", tok, { action, ...more });
+const answers = () => db.collection("ConnectAnswer");
+const tokenIn = (m) => m.content.match(/connect-parent\?t=([\w-]{43})/)[1];
+
+test("Connect stays hidden until MADP switches it on, and only for the chosen member types", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const { CONTRACT_VERSION, CAPABILITIES } = await import(CONTRACT_FILE);
+    assert.equal(CONTRACT_VERSION, "1.20.0");
+    assert.ok(CAPABILITIES.includes("admin.connect"));
+    const first = await call("GET", "/connect/settings");
+    assert.equal(first.status, 200);
+    assert.equal(first.body.data.live, false);
+    assert.equal(first.body.data.keySet, false);
+    assert.deepEqual(await state(ashaToken), { show: false });
+    assert.equal((await act(ashaToken, "open")).status, 404);
+
+    const noKey = await call("PUT", "/connect/settings", save());
+    assert.equal(noKey.status, 400);
+    assert.equal(noKey.body.code, "no_key");
+    for (const wrong of [{ url: "http://connect.example.test" }, { url: "https://user:pw@connect.example.test" }, { listing: "all" }, { noticeDays: 400 }, { categories: "all" }, { reason: "" }, { notice: { title: "", message: "" } }])
+        assert.equal((await call("PUT", "/connect/settings", save({ key: KEY, ...wrong }))).status, 400, JSON.stringify(wrong));
+
+    const saved = await call("PUT", "/connect/settings", save({ key: KEY, categories: [TEEN] }));
+    assert.equal(saved.status, 200);
+    assert.equal(saved.body.data.keySet, true);
+    assert.ok(!JSON.stringify(saved.body).includes(KEY), "the key is never answered");
+    const stored = await db.collection("ConnectSetting").findOne({ origin: ORIGIN });
+    assert.ok(!JSON.stringify(stored).includes(KEY), "and is stored encrypted");
+    assert.deepEqual(await state(ashaToken), { show: false }, "her member type is not chosen");
+
+    assert.equal((await call("PUT", "/connect/settings", save())).status, 200, "a left-out key stays");
+    assert.equal((await state(ashaToken)).show, true);
+    assert.equal((await call("GET", "/connect/settings", undefined, { as: OTHER })).body.data.live, false, "another brand has its own settings");
+});
+
+test("opening Connect: a one-use address for this member only, without name or e-mail", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const r = await act(ashaToken, "open", { section: "messages", externalUserId: String(ravi) });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.data, { url: "https://connect.example.test/launch#code=demo" });
+    assert.deepEqual(launches.at(-1), { path: "/api/v1/panel-network/launch", auth: `Bearer ${KEY}`, body: { externalUserId: String(asha), section: "messages" } });
+    await act(ashaToken, "open", { section: "admin" });
+    assert.deepEqual(launches.at(-1).body, { externalUserId: String(asha) });
+
+    const normal = answer;
+    for (const [status, reason, code] of [[404, "not_ready", "preparing"], [403, "suspended", "suspended"], [403, "off", "closed"], [403, "guardian", "preparing"], [500, "", "unreachable"]]) {
+        answer = () => [status, { error: { code: "x", message: "internal words", details: { reason } } }];
+        const e = await act(ashaToken, "open");
+        assert.equal(e.body.code, code);
+        assert.ok(!e.body.message.includes("internal"));
+    }
+    answer = () => [200, { url: "javascript:alert(1)" }];
+    assert.equal((await act(ashaToken, "open")).status, 424);
+    answer = normal;
+    assert.equal((await member("POST", "/me/connect", undefined, { action: "open" })).status, 401);
+});
+
+test("the notice: shown until answered, its first date kept, and No thanks reaches MADP without a name", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const before = new Date(Date.now() - 1000).toISOString();
+    assert.equal((await state(ashaToken)).notice.title, "New: Connect");
+    await act(ashaToken, "seen");
+    const first = (await answers().findOne({ user: asha })).noticeAt;
+    assert.ok(first);
+    assert.ok((await state(ashaToken)).notice, "seen is not answered");
+    await act(ashaToken, "ok");
+    assert.equal((await state(ashaToken)).notice, null);
+    assert.equal(+(await answers().findOne({ user: asha })).noticeAt, +first);
+
+    const no = await act(raviToken, "no");
+    assert.equal(no.body.data.optedOut, true);
+    assert.equal(no.body.data.notice, null);
+    const list = (await call("GET", `/connect/members?since=${encodeURIComponent(before)}&limit=500`)).body.data;
+    assert.equal(list.total, 2);
+    assert.deepEqual(Object.keys(list.items[0]).sort(), ["changedAt", "guardianConsentAt", "guardianDeclinedAt", "id", "noticeAt", "optedOutAt"]);
+    const rv = list.items.find((x) => x.id === String(ravi));
+    assert.ok(rv.noticeAt && rv.optedOutAt);
+    assert.equal(list.items.find((x) => x.id === String(asha)).optedOutAt, null);
+    assert.equal((await call("GET", "/connect/members?limit=1&page=2")).body.data.items.length, 1);
+    assert.equal((await call("GET", `/connect/members?since=${encodeURIComponent(new Date(Date.now() + 60000).toISOString())}`)).body.data.total, 0);
+    assert.equal((await call("GET", "/connect/members?since=soon")).status, 400);
+    assert.equal((await call("GET", "/connect/members", undefined, { as: OTHER })).body.data.total, 0);
+    const c = (await call("GET", "/connect/settings")).body.data.counts;
+    assert.deepEqual(c, { noticed: 2, optedOut: 1, guardianYes: 0, guardianNo: 0 });
+});
+
+test("a panel where members join by themselves shows no notice and records none", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    await call("PUT", "/connect/settings", save({ listing: "join" }));
+    await answers().deleteOne({ user: asha });
+    assert.equal((await state(ashaToken)).notice, null);
+    await act(ashaToken, "seen");
+    assert.equal(await answers().countDocuments({ user: asha }), 0);
+    await call("PUT", "/connect/settings", save());
+});
+
+test("a teen: closed until the parent says yes on the page behind the mail's link", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    await parentReady();
+    let s = await state(teenToken);
+    assert.equal(s.state, "guardian");
+    assert.equal(s.notice, null);
+    assert.equal(s.guardian.canAsk, true);
+    assert.ok(!JSON.stringify(s).includes(PARENT), "the parent's address is masked");
+    const before = launches.length;
+    assert.equal((await act(teenToken, "open")).status, 403);
+    assert.equal(launches.length, before, "Connect is not even asked");
+    assert.equal((await act(teenToken, "ok")).status, 403, "a teen cannot answer the adults' notice");
+
+    await call("PUT", "/connect/settings", save({ guardianMails: false }));
+    assert.equal((await state(teenToken)).guardian.canAsk, false);
+    assert.equal((await act(teenToken, "ask")).status, 409);
+    assert.equal(mails.length, 0, "no mail while MADP has them off");
+    await call("PUT", "/connect/settings", save());
+
+    mailWorks = false;
+    assert.equal((await act(teenToken, "ask")).status, 424);
+    assert.equal((await state(teenToken)).guardian.canAsk, true, "a mail that did not go is not counted");
+    mailWorks = true;
+    const two = await Promise.all([act(teenToken, "ask"), act(teenToken, "ask")]);
+    assert.deepEqual(two.map((r) => r.status).sort(), [200, 409], "two presses, one mail");
+    assert.equal(mails.length, 1);
+    assert.equal(mails[0].to, PARENT);
+    assert.ok(!JSON.stringify(two).includes("connect-parent"), "the teen never gets the link");
+    assert.equal((await act(teenToken, "ask")).status, 409);
+
+    const tok = tokenIn(mails[0]);
+    assert.ok(!JSON.stringify(await answers().find().toArray()).includes(tok), "only a hash is stored");
+    const shown = await parent("GET", tok);
+    assert.equal(shown.status, 200);
+    assert.match(shown.text, /May Tara use Connect\?/);
+    assert.equal((await state(teenToken)).state, "guardian", "opening the link answers nothing");
+    assert.equal((await parent("GET", "x".repeat(43))).status, 404);
+    assert.equal((await parent("POST", "x".repeat(43), "yes")).status, 404);
+
+    assert.equal((await parent("POST", tok, "yes")).status, 200);
+    assert.equal((await state(teenToken)).state, "open");
+    assert.equal((await act(teenToken, "open")).status, 200);
+
+    assert.equal((await parent("POST", tok, "no")).status, 200);
+    s = await state(teenToken);
+    assert.equal(s.state, "guardian");
+    assert.equal(s.guardian.declined, true);
+    assert.equal(s.guardian.canAsk, false, "a no is not asked again");
+    assert.equal((await act(teenToken, "open")).status, 403);
+    const row = (await call("GET", "/connect/members")).body.data.items.at(-1);
+    assert.ok(row.guardianConsentAt && row.guardianDeclinedAt, "MADP gets both dates");
+
+    await answers().updateOne({ user: tara }, { $unset: { guardianConsentAt: 1, guardianDeclinedAt: 1 }, $set: { askedAt: new Date(Date.now() - 15 * 24 * 3600 * 1000) } });
+    assert.equal((await parent("POST", tok, "yes")).status, 410, "an old link cannot say yes");
+    assert.equal((await parent("POST", tok, "no")).status, 200, "but can always say no");
+});
+
+test("without the panel's own guardian consent a teen's yes for Connect does not open it", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    await answers().updateOne({ user: tara }, { $set: { guardianConsentAt: new Date() }, $unset: { guardianDeclinedAt: 1 } });
+    assert.equal((await state(teenToken)).state, "open");
+    await parentGone();
+    assert.equal((await state(teenToken)).state, "guardian");
+    assert.equal((await act(teenToken, "open")).status, 403);
+});
+
+test("switching off closes it at once; deleting a member for good deletes the answers", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    await call("PUT", "/connect/settings", save({ live: false }));
+    assert.deepEqual(await state(ashaToken), { show: false });
+    assert.equal((await act(ashaToken, "open")).status, 404);
+    const { forget } = await import("../app/member/connect.js");
+    await forget(ORIGIN, ravi);
+    assert.equal(await answers().countDocuments({ user: ravi }), 0);
+});

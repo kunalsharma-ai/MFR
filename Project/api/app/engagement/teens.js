@@ -155,7 +155,7 @@ export async function moderateIdea(admin, origin, entryId, status) {
 }
 
 // ---- guardian links --------------------------------------------------------------------------------------------------
-async function guardianOf(teenId, origin) {
+export async function guardianOf(teenId, origin) {
     const reg = await TeenRegistration.findOne({ teen: oid(teenId), origin, status: "active" }).sort({ createdAt: -1 }).lean();
     if (!reg) return null;
     const g = await TeenGuardian.findById(reg.guardian).lean();

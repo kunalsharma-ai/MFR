@@ -2,6 +2,7 @@ import express from "express";
 import * as partnerSurveys from "../../admin/partnerSurveys.js";
 import { promptFor, record as recordPrompt } from "../../member/profilePrompt.js";
 import * as socialRewards from "../../member/socialRewards.js";
+import * as connect from "../../member/connect.js";
 import {
     Survey as surveyController,
     User as userController,
@@ -731,5 +732,11 @@ router
     .route("/social-rewards/popup")
     .get(socialRewards.memberRoute((req) => socialRewards.popupFor(req)))
     .post(socialRewards.memberRoute((req) => socialRewards.record(req, String(req.body?.event || ""))));
+
+// Connect (member/connect.js): whether the menu shows it, the member's answers, and the one-use address to open it
+router
+    .route("/connect")
+    .get(connect.memberRoute((req) => connect.stateFor(req)))
+    .post(connect.memberRoute((req) => connect.act(req)));
 
 export default router;

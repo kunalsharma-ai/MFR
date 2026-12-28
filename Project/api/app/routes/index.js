@@ -25,6 +25,7 @@ import contactRouter from "./api/Contact.js";
 import changesRouter from "./api/Changes.js";
 import { socials as socialsRouter, follow as followRouter } from "./api/Socials.js";
 
+import { parentPage } from "../member/connect.js";
 import { isAuthenticated } from "../utils/index.js";
 import { requireAdmin } from "../utils/access.js";
 import { bindRequest } from "../utils/requestContext.js";
@@ -91,6 +92,9 @@ router
     .use("/api/v1/chat", isAuthenticated, chatRouter)
     .use("/api/v1/help", isAuthenticated, helpRouter)
     .use("/api/v1/content", contentRouter)
+    // the page behind the link in the mail to a teen's parent (no sign-in, one-parent token)
+    .get("/api/v1/connect-parent", parentPage)
+    .post("/api/v1/connect-parent", parentPage)
     // follow MFR on social media for bonus points: the pages, the member's requests and the admin's decision
     // members' ratings from the About section (Rate us / Reviews); approved in MADP (contract 1.12.0)
     .use("/api/v1/testimonial", testimonialRouter)

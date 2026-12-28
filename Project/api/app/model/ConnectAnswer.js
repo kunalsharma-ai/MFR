@@ -1,0 +1,24 @@
+import mongoose from "mongoose";
+import { mongooseModel } from "../utils/index.js";
+
+// What one member (or a teen's parent) answered about Connect. MADP reads the dates over /api/v1/admin/connect/members.
+export default mongooseModel(
+    "ConnectAnswer",
+    {
+        user: { type: mongoose.Schema.Types.ObjectId, required: true },
+        noticeAt: { type: Date }, // the notice was on the member's screen
+        answeredAt: { type: Date }, // the member closed it with one of its buttons
+        optedOutAt: { type: Date },
+        askedAt: { type: Date }, // the teen's last request to the parent
+        asks: { type: Number, default: 0 },
+        tokenHash: { type: String, select: false }, // the parent's link; the link itself is only in the e-mail
+        guardianConsentAt: { type: Date },
+        guardianDeclinedAt: { type: Date },
+        guardianVersion: { type: String }, // the wording the parent answered
+        changedAt: { type: Date },
+    },
+    [
+        [{ origin: 1, user: 1 }, { unique: true, name: "origin_user_unique" }],
+        [{ origin: 1, changedAt: 1, _id: 1 }, { name: "origin_changed" }],
+    ]
+);

@@ -1,0 +1,327 @@
+// Connect: SampConnect inside the member dashboards (MADP Panel API Contract 1.20.0, admin.connect; approved by Kunal on
+// 28 Dec 2026).
+//
+// MADP is in charge: it makes the accounts, decides who may use Connect and switches it on here. This panel
+//   - shows one Connect entry to the member types MADP chose, and opens it for the signed-in member with a one-use address
+//     asked from Connect by this server (the key never reaches the browser, and no name or e-mail is sent),
+//   - tells members about it and records their "No thanks" (T2O and MFR; on a `join` panel nobody is listed unasked),
+//   - asks a teen's parent. Without the parent's yes nothing opens.
+// MADP reads the answers' dates from /admin/connect/members.
+// The same file is used by the T2O, MFR and MHO backends; only connectPanel.js differs.
+import crypto from "crypto";
+import mongoose from "mongoose";
+import { ConnectAnswer, ConnectSetting, User } from "../model/index.js";
+import { AdminError } from "../admin/http.js";
+import { maskEmail } from "../admin/mask.js";
+import { BRAND, guardianAgreed, parentOf, sendMail } from "./connectPanel.js";
+
+const DAY = 24 * 60 * 60 * 1000;
+export const SECTIONS = ["my-space", "my-calendar", "my-journey", "live", "vibe", "streaks-rewards", "avatar-studio", "publish", "celebration", "insights", "communities", "games", "brain-arena", "learning-hub", "network", "messages"];
+const ASK = { everyDays: 1, max: 5, validDays: 14 }; // a teen may ask once a day, five times; a yes works for 14 days
+const CONSENT_VERSION = "connect-teen-2026-12-28";
+const NOTICE = Object.freeze({
+    title: "New: Connect, your digital space",
+    message: "Meet other members, join communities, play games and keep your streak. Other members can find you by your first name and initial. They never see your e-mail, phone, surveys or answers.",
+});
+
+// not a 502-504: the sites take those for their own server being down
+const NOT_THERE = 424;
+
+const low = (v) => String(v ?? "").trim().toLowerCase();
+const oid = (v) => new mongoose.Types.ObjectId(String(v));
+const isId = (v) => /^[a-f0-9]{24}$/i.test(String(v || ""));
+const isTeen = (category) => low(category).includes("minor");
+const iso = (d) => (d ? new Date(d).toISOString() : null);
+const hash = (v) => crypto.createHash("sha256").update(String(v)).digest("hex");
+
+/** A problem the member can understand, said in plain words. */
+export class ConnectError extends Error {
+    constructor(message, status = 409, code = "") { super(message); this.status = status; this.code = code; }
+}
+
+/* ------------------------------------------------------------------------------------------------ the key */
+const box = () => {
+    const secret = process.env.CHANNEL_SECRETS_KEY || process.env.JWT_SECRET;
+    if (!secret) throw new Error("JWT_SECRET is not set");
+    return crypto.createHash("sha256").update(`connect:${secret}`).digest();
+};
+function seal(text) {
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv("aes-256-gcm", box(), iv);
+    const body = Buffer.concat([c.update(text, "utf8"), c.final()]);
+    return ["v1", iv, c.getAuthTag(), body].map((p) => (typeof p === "string" ? p : p.toString("base64url"))).join(".");
+}
+function unseal(sealed) {
+    try {
+        const [v, iv, tag, body] = String(sealed || "").split(".");
+        if (v !== "v1") return null;
+        const d = crypto.createDecipheriv("aes-256-gcm", box(), Buffer.from(iv, "base64url"));
+        d.setAuthTag(Buffer.from(tag, "base64url"));
+        return Buffer.concat([d.update(Buffer.from(body, "base64url")), d.final()]).toString("utf8");
+    } catch {
+        return null; // the server's secret changed: MADP must send the key again
+    }
+}
+
+/* ------------------------------------------------------------------------------------------------ MADP's side */
+const settingOf = (origin) => ConnectSetting.findOne({ origin }).select("+key").lean();
+
+export async function adminSettings(origin) {
+    const s = (await settingOf(origin)) || {};
+    const count = (q) => ConnectAnswer.countDocuments({ origin, ...q });
+    const [noticed, optedOut, guardianYes, guardianNo] = await Promise.all([
+        count({ noticeAt: { $ne: null } }),
+        count({ optedOutAt: { $ne: null } }),
+        count({ guardianConsentAt: { $ne: null }, guardianDeclinedAt: null }),
+        count({ guardianDeclinedAt: { $ne: null } }),
+    ]);
+    return {
+        live: s.live === true,
+        url: s.url || "",
+        keySet: Boolean(unseal(s.key)),
+        listing: s.listing || "join",
+        noticeDays: s.noticeDays ?? 14,
+        notice: s.notice || { ...NOTICE },
+        categories: s.categories || [],
+        guardianMails: s.guardianMails === true,
+        counts: { noticed, optedOut, guardianYes, guardianNo },
+        updatedBy: s.updatedBy || null,
+        updatedAt: iso(s.changedAt),
+        reason: s.reason || "",
+    };
+}
+
+function addressOf(value) {
+    let u;
+    try { u = new URL(String(value || "")); } catch { throw new AdminError("validation", "Give the full address of Connect."); }
+    const here = ["localhost", "127.0.0.1"].includes(u.hostname);
+    if ((u.protocol !== "https:" && !(here && u.protocol === "http:")) || u.username || u.password)
+        throw new AdminError("validation", "The address of Connect must start with https://.");
+    return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
+}
+
+export async function adminSave(origin, body, actor) {
+    const bad = (m) => { throw new AdminError("validation", m); };
+    const before = await settingOf(origin);
+    if (typeof body.live !== "boolean") bad("Say whether Connect is live.");
+    if (!["join", "notice"].includes(body.listing)) bad("listing must be join or notice.");
+    const noticeDays = Number(body.noticeDays);
+    if (!Number.isInteger(noticeDays) || noticeDays < 0 || noticeDays > 90) bad("noticeDays must be between 0 and 90.");
+    const title = String(body.notice?.title || "").trim(), message = String(body.notice?.message || "").trim();
+    if (!title || title.length > 120 || !message || message.length > 1000) bad("Write the notice's title (up to 120) and message (up to 1000 characters).");
+    if (!Array.isArray(body.categories) || body.categories.length > 60 || body.categories.some((c) => typeof c !== "string" || c.length > 60)) bad("categories must be a list of member types.");
+    const reason = String(body.reason || "").trim();
+    if (reason.length < 3 || reason.length > 500) bad("Write a reason (3 to 500 characters).");
+    if (body.key !== undefined && (typeof body.key !== "string" || body.key.length < 20 || body.key.length > 300)) bad("That is not a Connect key.");
+    const key = body.key ? seal(body.key) : before?.key;
+    if (body.live && !unseal(key)) throw new AdminError("no_key", "Connect cannot be live without its key.");
+    const url = body.url || body.live ? addressOf(body.url) : "";
+    await ConnectSetting.updateOne(
+        { origin },
+        { $set: { live: body.live, url, ...(key ? { key } : {}), listing: body.listing, noticeDays, notice: { title, message }, categories: [...new Set(body.categories.map(low))].filter(Boolean).sort(), guardianMails: body.guardianMails === true, reason, updatedBy: String(actor || "MADP").slice(0, 120), changedAt: new Date() } },
+        { upsert: true }
+    );
+    return adminSettings(origin);
+}
+
+/** The answers' dates, oldest change first. No names or contact details. */
+export async function adminMembers(origin, { since, page, limit } = {}) {
+    const from = since ? new Date(String(since)) : null;
+    if (from && Number.isNaN(from.getTime())) throw new AdminError("validation", "since must be a date.");
+    const pageSize = Math.min(500, Math.max(1, Number.parseInt(limit, 10) || 100));
+    const at = Math.max(1, Number.parseInt(page, 10) || 1);
+    const q = { origin, changedAt: from ? { $gte: from } : { $ne: null } };
+    const [total, rows] = await Promise.all([
+        ConnectAnswer.countDocuments(q),
+        ConnectAnswer.find(q).sort({ changedAt: 1, _id: 1 }).skip((at - 1) * pageSize).limit(pageSize).lean(),
+    ]);
+    return {
+        total, page: at, pageSize,
+        items: rows.map((r) => ({ id: String(r.user), noticeAt: iso(r.noticeAt), optedOutAt: iso(r.optedOutAt), guardianConsentAt: iso(r.guardianConsentAt), guardianDeclinedAt: iso(r.guardianDeclinedAt), changedAt: iso(r.changedAt) })),
+    };
+}
+
+/* ------------------------------------------------------------------------------------------------ the member */
+// An admin looking at a member's dashboard is not that member: no Connect, no answer in their name.
+const notAMember = (req) => !req.user?._id || req.user.isApp || Boolean(req.adminSession);
+const answerOf = (req) => ConnectAnswer.findOne({ origin: req.origin, user: oid(req.user._id) }).lean();
+const write = (req, set, more = {}) =>
+    ConnectAnswer.updateOne({ origin: req.origin, user: oid(req.user._id) }, { $set: { ...set, changedAt: new Date() }, ...more }, { upsert: true });
+
+async function openTo(req) {
+    if (notAMember(req)) return null;
+    const s = await settingOf(req.origin);
+    if (!s?.live || !s.url || !(s.categories || []).includes(low(req.user.category)) || !unseal(s.key)) return null;
+    return s;
+}
+const saidYes = (a) => Boolean(a?.guardianConsentAt) && !a.guardianDeclinedAt;
+
+/** GET /me/connect: whether the menu shows Connect, and what to show first. */
+export async function stateFor(req) {
+    const s = await openTo(req);
+    if (!s) return { show: false };
+    const a = await answerOf(req);
+    if (isTeen(req.user.category)) {
+        if (saidYes(a) && (await guardianAgreed(req))) return { show: true, teen: true, state: "open", notice: null };
+        const parent = await parentOf(req);
+        const wait = a?.askedAt ? a.askedAt.getTime() + ASK.everyDays * DAY > Date.now() : false;
+        return {
+            show: true, teen: true, state: "guardian", notice: null,
+            guardian: { to: parent ? maskEmail(parent.email) : null, askedAt: iso(a?.askedAt), declined: Boolean(a?.guardianDeclinedAt), canAsk: Boolean(parent) && s.guardianMails === true && !wait && (a?.asks || 0) < ASK.max && !a?.guardianDeclinedAt },
+        };
+    }
+    const due = s.listing === "notice" && !a?.answeredAt && !a?.optedOutAt;
+    return { show: true, teen: false, state: "open", optedOut: Boolean(a?.optedOutAt), notice: due ? { ...(s.notice || NOTICE), days: s.noticeDays ?? 14, privacy: BRAND.privacy } : null };
+}
+
+/** POST /me/connect { action, section? } */
+export async function act(req) {
+    const action = String(req.body?.action || "");
+    const s = await openTo(req);
+    if (!s) throw new ConnectError("Connect isn't open for you yet.", 404, "closed");
+    const teen = isTeen(req.user.category);
+    const a = await answerOf(req);
+    const now = new Date();
+
+    if (["seen", "ok", "no"].includes(action)) {
+        if (teen) throw new ConnectError("Your parent or guardian decides this.", 403, "guardian");
+        // on a join panel no notice is shown, so a date for one would be untrue
+        if (s.listing !== "notice" && action !== "no") return stateFor(req);
+        const first = a?.noticeAt ? {} : { noticeAt: now };
+        if (action === "seen") { if (!a?.noticeAt) await write(req, first); }
+        else await write(req, { ...first, answeredAt: now, ...(action === "no" ? { optedOutAt: now } : {}) });
+        return stateFor(req);
+    }
+    if (action === "ask") return askParent(req, s, a, teen);
+    if (action === "open") {
+        if (teen && !(saidYes(a) && (await guardianAgreed(req)))) throw new ConnectError("Your parent or guardian needs to say yes first.", 403, "guardian");
+        const section = SECTIONS.includes(req.body?.section) ? req.body.section : undefined;
+        return launch(s, String(req.user._id), section);
+    }
+    throw new ConnectError("Unknown action.", 400);
+}
+
+async function launch(s, externalUserId, section) {
+    let status, body;
+    try {
+        const r = await fetch(`${s.url}/api/v1/panel-network/launch`, {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${unseal(s.key)}` },
+            body: JSON.stringify({ externalUserId, ...(section ? { section } : {}) }),
+            redirect: "error", // the key goes to this address only
+            signal: AbortSignal.timeout(10_000),
+        });
+        status = r.status;
+        body = await r.json().catch(() => null);
+    } catch {
+        throw new ConnectError("Connect can't be reached right now. Please try again in a moment.", NOT_THERE, "unreachable");
+    }
+    if (status === 200 || status === 201) {
+        const url = (body?.data ?? body)?.url;
+        if (/^https:\/\//.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url)) return { url };
+    }
+    const why = body?.error?.details?.reason ?? body?.error?.reason;
+    if (status === 404) throw new ConnectError("Your Connect space is being prepared. This takes a few minutes after joining. Please try again soon.", 409, "preparing");
+    if (status === 403 && why === "guardian") throw new ConnectError("We are passing on your parent's yes. Please try again in a few minutes.", 409, "preparing");
+    if (status === 403 && why === "suspended") throw new ConnectError("Your Connect access is paused. Please contact support.", 403, "suspended");
+    if (status === 403) throw new ConnectError("Connect is closed right now. Please come back later.", 403, "closed");
+    console.error("connect launch answered", status, body?.error?.code || "");
+    throw new ConnectError("Connect can't be opened right now. Please try again in a moment.", NOT_THERE, "unreachable");
+}
+
+/** Express handler for /me/connect: ConnectErrors keep their own status, code and words. */
+export const memberRoute = (work) => async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+        return res.json({ status: "success", message: "", data: await work(req) });
+    } catch (e) {
+        if (e instanceof ConnectError) return res.status(e.status).json({ status: "error", code: e.code, message: e.message, data: null });
+        console.error("connect:", e.message);
+        return res.status(500).json({ status: "error", code: "server", message: "Something went wrong. Please try again.", data: null });
+    }
+};
+
+/* ------------------------------------------------------------------------------------------------ the parent */
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const firstOf = (u) => u?.name?.first || "Your teen";
+const PROMISES = [
+    "Games played against the computer, and posts written by our own team.",
+    "No messages, no friend requests and no calls. No other member can find or see your teen.",
+    "We send Connect a first name and a member number. Never an e-mail, a phone number, survey answers or health information.",
+    "You can change your answer to No at any time with the link in our e-mail.",
+];
+
+async function askParent(req, s, a, teen) {
+    if (!teen) throw new ConnectError("This is only for teen members.", 400);
+    const state = await stateFor(req);
+    if (state.state === "open") return state;
+    if (!state.guardian.canAsk) throw new ConnectError(state.guardian.declined ? "Your parent or guardian said no." : state.guardian.askedAt ? "We have already asked. Please wait for the answer." : "We can't ask your parent or guardian yet.", 409);
+    const parent = await parentOf(req);
+    const token = crypto.randomBytes(32).toString("base64url");
+    // Taking the turn first: two quick presses send one mail.
+    const free = { origin: req.origin, user: oid(req.user._id), $or: [{ askedAt: null }, { askedAt: { $lte: new Date(Date.now() - ASK.everyDays * DAY) } }] };
+    const turn = { $set: { askedAt: new Date(), tokenHash: hash(token) }, $inc: { asks: 1 } };
+    let got;
+    try { got = await ConnectAnswer.updateOne(free, turn, { upsert: !a }); } catch (e) { if (e.code !== 11000) throw e; }
+    if (!got || !(got.modifiedCount || got.upsertedCount)) throw new ConnectError("We have already asked. Please wait for the answer.", 409);
+    const user = await User.findById(req.user._id).select("name").lean();
+    const link = `https://${req.origin}/api/v1/connect-parent?t=${token}`;
+    const sent = await sendMail(req, parent.email, `May ${firstOf(user)} use Connect on ${BRAND.name}?`, mail(parent, user, link));
+    if (!sent) {
+        await ConnectAnswer.updateOne({ origin: req.origin, user: oid(req.user._id) }, { $unset: { askedAt: 1, tokenHash: 1 }, $inc: { asks: -1 } });
+        throw new ConnectError("The e-mail could not be sent. Please try again later.", NOT_THERE);
+    }
+    return stateFor(req);
+}
+
+const mail = (parent, user, link) => `<!doctype html><html lang="en"><body style="margin:0;background:#f3f5fa;font-family:Arial,sans-serif;color:#1c2333">
+<div style="max-width:560px;margin:0 auto;padding:28px 16px"><div style="background:#ffffff;border-radius:14px;padding:28px">
+<p style="margin:0 0 16px;font-weight:bold;color:${BRAND.color}">${esc(BRAND.name)}</p>
+<h1 style="font-size:22px;margin:0 0 14px">May ${esc(firstOf(user))} use Connect?</h1>
+<p style="line-height:1.6">Hello${parent.name ? ` ${esc(parent.name)}` : ""}, ${esc(firstOf(user))} would like to open Connect, the new activity space in our dashboard. It stays closed until you say yes.</p>
+<ul style="line-height:1.6;padding-left:20px">${PROMISES.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+<p style="margin:24px 0"><a href="${esc(link)}" style="background:${BRAND.color};color:#ffffff;text-decoration:none;padding:13px 22px;border-radius:9px;display:inline-block">Read and answer</a></p>
+<p style="line-height:1.6;font-size:13px;color:#5a6275">A yes can be given for ${ASK.validDays} days. Please don't forward this e-mail: the link answers in your name.</p>
+</div></div></body></html>`;
+
+const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:light-dark(#f3f5fa,#12151d);color:light-dark(#1c2333,#e9ecf5)}main{max-width:560px;margin:6vh auto;padding:28px;background:light-dark(#fff,#1b202c);border-radius:16px}h1{font-size:1.5rem;line-height:1.3}b.brand{color:light-dark(${BRAND.color},${BRAND.light})}li{margin:.4em 0}form{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}button{font:inherit;font-weight:600;padding:12px 24px;min-height:44px;border-radius:10px;cursor:pointer;border:1px solid ${BRAND.color}}button.yes{background:${BRAND.color};color:#fff}button.no{background:transparent;color:inherit}button:focus-visible{outline:3px solid light-dark(#1c2333,#fff);outline-offset:2px}</style></head>
+<body><main><b class="brand">${esc(BRAND.name)}</b>${body}</main></body></html>`;
+
+/** GET shows the question; only the POST behind the buttons answers it, because mail scanners open links. */
+export async function parentPage(req, res) {
+    res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" });
+    const show = (status, title, body) => res.status(status).type("html").send(page(title, `<h1>${esc(title)}</h1>${body}`));
+    try {
+        const token = String((req.method === "POST" ? req.body?.t : req.query?.t) || "");
+        const a = /^[\w-]{43}$/.test(token) ? await ConnectAnswer.findOne({ origin: req.origin, tokenHash: hash(token) }).lean() : null;
+        const user = a && (await User.findOne({ _id: a.user, isDeleted: { $ne: true } }).select("name").lean());
+        if (!user) return show(404, "This link doesn't work any more", "<p>If your teen asked again, please use the newest e-mail.</p>");
+        const name = firstOf(user);
+        const late = a.askedAt.getTime() + ASK.validDays * DAY < Date.now();
+        const answered = a.guardianDeclinedAt ? "no" : a.guardianConsentAt ? "yes" : "";
+        const form = (yes) => `<form method="post" action="/api/v1/connect-parent"><input type="hidden" name="t" value="${esc(token)}">${yes ? '<button class="yes" name="answer" value="yes">Yes, allow it</button>' : ""}<button class="no" name="answer" value="no">${answered === "yes" ? "Change to No" : "No"}</button></form>`;
+        const answer = req.method === "POST" ? String(req.body?.answer || "") : "";
+        if (answer === "yes") {
+            if (late && answered !== "yes") return show(410, "This link is too old for a yes", `<p>${esc(name)} can ask you again from the dashboard.</p>`);
+            const now = new Date();
+            await ConnectAnswer.updateOne({ _id: a._id }, { $set: { guardianConsentAt: now, guardianVersion: CONSENT_VERSION, changedAt: now }, $unset: { guardianDeclinedAt: 1 } });
+            return show(200, "Thank you. You said yes.", `<p>${esc(name)} can open Connect in a few minutes. Keep our e-mail: its link lets you change this to No at any time.</p>`);
+        }
+        if (answer === "no") {
+            const now = new Date();
+            await ConnectAnswer.updateOne({ _id: a._id }, { $set: { guardianDeclinedAt: now, guardianVersion: CONSENT_VERSION, changedAt: now } });
+            return show(200, "You said no.", `<p>Connect stays closed for ${esc(name)}. Nothing else changes.</p>`);
+        }
+        if (answered === "yes") return show(200, `${name} may use Connect`, `<p>You said yes. You can change this at any time.</p>${form(false)}`);
+        if (answered === "no") return show(200, `Connect is closed for ${name}`, `<p>You said no.${late ? "" : " You can still change it."}</p>${late ? "" : form(true)}`);
+        if (late) return show(410, "This link is too old for a yes", `<p>${esc(name)} can ask you again from the dashboard. Connect stays closed until you say yes.</p>`);
+        return show(200, `May ${name} use Connect?`, `<p>Connect is the new activity space in our dashboard. For teens it is limited:</p><ul>${PROMISES.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>${form(true)}`);
+    } catch (e) {
+        console.error("connect parent page:", e.message);
+        return show(500, "Something went wrong", "<p>Please try the link again in a moment.</p>");
+    }
+}
+
+/** Deleting an account for good also deletes its answers. */
+export const forget = (origin, user) => (isId(user) ? ConnectAnswer.deleteMany({ origin, user: oid(user) }) : null);

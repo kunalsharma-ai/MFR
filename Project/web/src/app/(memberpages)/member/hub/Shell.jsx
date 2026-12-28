@@ -37,6 +37,7 @@ import Celebrate from "./v8/celebrate.jsx";
 import AllPrimaryDone from "./v11/allDone.jsx";
 import ProfilePrompt from "./v13/profilePrompt.jsx";
 import { SocialPopup, useSocial } from "./social/index.jsx";
+import { ConnectPopup, useConnect } from "./connect/index.jsx";
 import "./v8/v8.css";
 import "./v9/v9.css";
 import "./v9/cards.css";
@@ -56,6 +57,8 @@ export const NAV = [
     { key: "rewards", href: "/member/rewards", icon: "rewards", label: "nav.rewards", hint: "nav.hRewards", tone: 5 },
     // in the menu once it is switched on for the member in MADP (useSocial)
     { key: "social", href: "/member/social-rewards", icon: "megaphone", label: "nav.social", hint: "nav.hSocial", tone: 7 },
+    // SampConnect, likewise (useConnect)
+    { key: "connect", href: "/member/connect", icon: "network", label: "nav.connect", hint: "nav.hConnect", tone: 4 },
   ] },
   { group: "nav.groupProgress", items: [
     { key: "quality", href: "/member/quality", icon: "quality", label: "nav.quality", short: "nav.qualityShort", hint: "nav.hQuality", tone: 6 },
@@ -71,7 +74,7 @@ export const NAV = [
   ] },
 ];
 const ALL = NAV.flatMap((g) => g.items);
-const inMenu = (it, social) => it.key !== "social" || Boolean(social.section);
+const inMenu = (it, social, connect) => (it.key !== "social" || Boolean(social.section)) && (it.key !== "connect" || connect.show);
 
 const isActive = (pathname, href) => typeof pathname === "string" && (pathname === href || pathname.startsWith(`${href}/`));
 const isOn = (pathname, it) => isActive(pathname, it.href) || (it.also || []).some((h) => isActive(pathname, h));
@@ -480,7 +483,8 @@ function Header({ hub, prefs, onMenu, section, navOpen }) {
 
 // Issue #147: no count next to My Profile; next to Surveys, the surveys available to the member: the same "Open now"
 // number the Surveys page shows (open survey invitations + the topic profiles shown there as survey cards).
-function navBadge(key, hub, alerts, surveys) {
+function navBadge(key, hub, alerts, surveys, connect) {
+  if (key === "connect" && connect) return { n: connect, tip: "nav.bMessages" };
   if (key === "surveys" && surveys) return { n: surveys, tip: "nav.bSurveysOpen" };
   if (key === "messages" && alerts) return { n: alerts, tip: "nav.bMessages" };
   return null;
@@ -531,7 +535,8 @@ function JumpTo() {
   React.useEffect(() => { if (open) { setQ(""); setAt(0); setTimeout(() => input.current?.focus(), 20); } }, [open]);
   const norm = (x) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const social = useSocial();
-  const list = ALL.filter((it) => inMenu(it, social) && (!q || norm(`${t(it.label)} ${t(it.hint)}`).includes(norm(q))));
+  const connect = useConnect();
+  const list = ALL.filter((it) => inMenu(it, social, connect) && (!q || norm(`${t(it.label)} ${t(it.hint)}`).includes(norm(q))));
   const go = (it) => { if (!it) return; setOpen(false); play("tap"); router.push(it.href); };
   return (
     <>
@@ -583,6 +588,7 @@ function useDrawer() {
 // a drawer opened from the header menu button.
 function SideNav({ pathname, open, onClose, hub, alerts, surveys, rail, onRail }) {
   const social = useSocial();
+  const connect = useConnect();
   const { type } = hub;
   const drawer = useDrawer();
   const ref = React.useRef(null);
@@ -609,9 +615,9 @@ function SideNav({ pathname, open, onClose, hub, alerts, surveys, rail, onRail }
             <div className="hn-group" key={g.group}>
               <p className="hn-gt">{t(g.group)}</p>
               <ul>
-                {g.items.filter((it) => inMenu(it, social)).map((it) => {
+                {g.items.filter((it) => inMenu(it, social, connect)).map((it) => {
                   const on = isOn(pathname, it);
-                  const b = navBadge(it.key, hub, alerts, surveys);
+                  const b = navBadge(it.key, hub, alerts, surveys, connect.unread);
                   return (
                     <li key={it.key}>
                       <Link href={it.href} title={rail ? t(it.label) : undefined} className={`hn-link s-${it.key} t${it.tone} ${on ? "is-on" : ""}`} aria-current={on ? "page" : undefined} onClick={() => { play("tap"); onClose(); }}>
@@ -692,6 +698,7 @@ export default function HubShell({ children }) {
       <AllPrimaryDone hub={hub} />
       <ProfilePrompt hub={hub} />
       <SocialPopup />
+      <ConnectPopup />
       <SideNav pathname={pathname} open={navOpen} onClose={() => setNavOpen(false)} hub={hub} alerts={nAlerts} surveys={openSurveys} rail={rail} onRail={toggleRail} />
       <div className="hub-body">
         <main id="hub-main" className="hub-main" tabIndex={-1}>
