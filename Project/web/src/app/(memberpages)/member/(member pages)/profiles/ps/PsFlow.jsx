@@ -11,6 +11,7 @@ import { readQuestion } from "@/util/questions";
 const DateField = React.lazy(() => import("@/components/Form/Date"));
 import PhoneElement from "@/app/(memberpages)/survey/components/Phone";
 import { typeOf } from "./questionTypes";
+import { firstOpen } from "./firstOpen.js";
 import CheckboxElement from "@/app/(memberpages)/survey/components/Checkbox";
 import { useToast } from "@/hooks";
 import { bumpRewards } from "@/hooks/useRewardsRefresh";
@@ -306,6 +307,26 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
   const deferred = React.useRef(null); // Continue / an auto-advance that waits for a follow-up question still loading
   const top = React.useRef(null);
 
+  // An unfinished profile opens at its first question still without an answer (Dec 2026: the "please complete your profile"
+  // pop-up leads here), not at question 1. The server says which one; without an answer in time it starts at the beginning.
+  const [starting, setStarting] = React.useState(!wasDone);
+  React.useEffect(() => {
+    if (wasDone) return undefined;
+    let live = true;
+    const slow = new Promise((r) => { setTimeout(r, 4000); });
+    Promise.race([Promise.resolve(api.get("/api/v1/me/profile-status")), slow]).catch(() => null).then((r) => {
+      if (!live) return;
+      const row = (Array.isArray(r?.data) ? r.data : []).find((x) => x?.slug === String(survey.slug || "").trim().toLowerCase());
+      const start = firstOpen(pages, row?.missing);
+      if (start) {
+        resume.current = start.name; // the answers saved after it are kept
+        setPageIdx(start.page); setCurName(start.name); setMode("q");
+      }
+      setStarting(false);
+    });
+    return () => { live = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- names on the current page (Survey.jsx: phone-whatsapp pairs are added, duplicates removed)
   const page = pages[pageIdx] || [];
   const names = React.useMemo(() => {
@@ -421,9 +442,9 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
     if (mode !== "q" || waiting || !defQs.length || defQs.some((q) => q.isLoading)) return;
     // the question of an Edit button is not on the page (nothing to ask any more): back to the answers
     if (editOne) { if (!flow.some((x) => x.name === editOne)) { setEditOne(null); setMode("review"); } return; }
-    if (cur) return;
+    if (cur || starting) return;
     if (pageIdx + 1 < pages.length) { setPageIdx(pageIdx + 1); setCurName(null); } else setMode("review");
-  }, [mode, waiting, cur, pageIdx, pages.length, defQs, editOne]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, waiting, cur, pageIdx, pages.length, defQs, editOne, starting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => { top.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }, [cur?.name, mode]);
 
@@ -684,7 +705,7 @@ export default function PsFlow({ survey, user, endpage = "/api/v1/me/profile", o
           {mode === "review" ? (
             <Review survey={survey} names={allNames} theme={th} hasNext={hasNext} asSurvey={asSurvey} onHub={onHub} onNext={onNextProfile}
               onEdit={() => { setPageIdx(0); setCurName(null); setEditOne(null); setMode("q"); }} onEditOne={startEditOne} />
-          ) : cur ? (
+          ) : cur && !starting ? (
             <QuestionCard key={cur.name + ":" + pageIdx} it={cur} form={form} value={form.watch(cur.name)} err={err} dir={dir}
               pos={idx + 1} total={flow.length + (waiting ? 1 : 0)} secLabel={pages.length > 1 ? page[0] : survey.name}
               onAnswer={answer} onNext={onNext} onBack={onBack} showBack={idx > 0 || pageIdx > 0 || wasDone || true}

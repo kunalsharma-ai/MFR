@@ -1,0 +1,16 @@
+/* "Please complete your profile" pop-up (Dec 2026) */
+.hub .pp13 { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; background: rgba(10, 20, 40, .5); backdrop-filter: blur(4px); animation: pp13-in .25s ease both; }
+.hub .pp13-card { position: relative; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 0 26px 24px; border-radius: 24px; background: var(--card, #fff); color: var(--text, #0f172a); text-align: center; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .45); animation: pp13-pop .35s cubic-bezier(.2, 1.2, .4, 1) both; }
+.hub .pp13-top { display: grid; justify-items: center; gap: 18px; margin: 0 -26px; padding: 24px 24px 0; background: linear-gradient(180deg, rgba(255, 138, 0, .16), transparent); }
+.hub .pp13-logo { display: inline-flex; padding: 8px 14px; border-radius: 12px; background: #fff; }
+.hub .pp13-logo img { display: block; width: 150px; height: auto; }
+.hub .pp13-art { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 24px; color: #fff; background: linear-gradient(135deg, #ff8a00, #ff5e7e); box-shadow: 0 16px 30px -12px rgba(255, 94, 126, .65); }
+.hub .pp13-title { margin: 18px 0 8px; font-size: 22px; line-height: 1.25; font-weight: 800; }
+.hub .pp13-text { margin: 0 0 14px; font-size: 15px; line-height: 1.55; color: var(--muted, #475569); }
+.hub .pp13-left { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(255, 138, 0, .16); }
+.hub .pp13-actions { display: grid; gap: 8px; margin-top: 18px; }
+.hub .pp13-actions .h-btn { width: 100%; justify-content: center; }
+.hub .pp13-x { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(127, 127, 127, .14); color: inherit; cursor: pointer; }
+@keyframes pp13-in { from { opacity: 0; } }
+@keyframes pp13-pop { from { opacity: 0; transform: translateY(16px) scale(.95); } }
+@media (prefers-reduced-motion: reduce) { .hub .pp13, .hub .pp13-card { animation: none; } }

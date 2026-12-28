@@ -14,6 +14,11 @@ import { v12 } from "./v12/strings.js";
 import { chat } from "./chat/strings.js";
 
 export const en = {
+  // "please complete your profile" pop-up
+  "pp.left": "{n} questions left",
+  "pp.leftOne": "1 question left",
+  "pp.later": "Later",
+  "pp.close": "Close, remind me later",
   // shell
   "nav.dashboard": "Dashboard",
   "nav.profile": "Profile",
