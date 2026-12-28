@@ -20,6 +20,7 @@ import { requireAdmin, requireMember } from "../../utils/access.js";
 import { storeShot, findShot } from "../../utils/socialShots.js";
 import { decide } from "../../admin/socialfollows.js";
 import { AdminError } from "../../admin/http.js";
+import { replacesFollowCard } from "../../member/socialRewards.js";
 
 // A signed-in member when a valid token comes with the call; anyone otherwise (a bad token is ignored, not refused).
 function optionalMember(req, res, next) {
@@ -119,6 +120,7 @@ const row = (f, u) => ({
 
 export const follow = express.Router();
 follow.post("/verify", requireMember, wrap(async (req, res) => {
+    if (await replacesFollowCard(req)) return bad(res, 409, "This has moved: please use the Social Media Rewards page.");
     const platform = norm(req.body?.platform);
     const socialId = String(req.body?.socialId ?? "").trim();
     const shot = req.files?.screenshot;
