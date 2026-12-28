@@ -57,6 +57,12 @@
 .smr-pop { position: fixed; inset: 0; z-index: 1400; display: flex; padding: 16px; overflow: auto; background: rgba(9, 8, 30, .68); animation: smr-fade .25s; }
 .smr-pop-card { position: relative; flex: none; margin: auto; display: grid; grid-template-columns: minmax(0, 390px) minmax(0, 1fr); width: min(100%, 860px); border-radius: 30px; overflow: hidden; background: var(--s-card); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 40px 110px rgba(5, 5, 30, .6); animation: smr-land .7s cubic-bezier(.2, 1.2, .3, 1); }
 .smr-pop-card > .smr-x { position: absolute; z-index: 3; top: 12px; right: 12px; }
+.smr-clock { position: absolute; z-index: 3; top: 12px; left: 12px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: #fff; background: rgba(20, 10, 50, .5); font: inherit; }
+.smr-clock > * { grid-area: 1 / 1; }
+.smr-clock b { font-size: .92rem; font-variant-numeric: tabular-nums; }
+.smr-clock > svg:first-child { width: 40px; height: 40px; transform: rotate(-90deg); fill: none; stroke-width: 3; }
+.smr-clock circle { stroke: rgba(255, 255, 255, .25); }
+.smr-clock circle + circle { stroke: #ffd35c; stroke-linecap: round; stroke-dasharray: 1; transition: stroke-dashoffset 1s linear; }
 .smr-pop-body { display: grid; align-content: center; gap: 14px; padding: 48px 34px 24px; text-align: center; }
 .smr-pop-body > * { animation: smr-up .5s cubic-bezier(.2, 1, .3, 1) backwards; }
 .smr-pop-body > :nth-child(1) { animation-delay: .25s; }
