@@ -130,7 +130,7 @@ test("start values: not live, posts, videos and stories on for adults, follows, 
     assert.equal(s.waitDays, 7);
     assert.equal(s.accounts.length, 5);
     assert.deepEqual(await section(ashaToken), { show: false });
-    assert.deepEqual(await popup(ashaToken), { show: false });
+    assert.deepEqual(await popup(ashaToken), { show: false, section: false, open: false });
     assert.equal((await send(ashaToken, VIDEO)).status, 403);
 });
 
@@ -342,7 +342,7 @@ test("the launch pop-up: once a day, quiet after Later, never after the section 
     const p = await popup(ashaToken);
     assert.equal(p.show, true);
     assert.match(p.title, /^NEW! Earn Rewards by Engaging/);
-    assert.equal(p.best, 320);
+    assert.deepEqual(p.offers[0], { key: "video", points: 320 });
     await did(ashaToken, "shown");
     assert.equal((await popup(ashaToken)).show, false);
     await did(ashaToken, "later");
@@ -353,7 +353,7 @@ test("the launch pop-up: once a day, quiet after Later, never after the section 
     await did(ashaToken, "open");
     const after = await popup(ashaToken);
     assert.equal(after.show, false);
-    assert.equal(after.banner, true, "the way in stays on the dashboard");
+    assert.equal(after.open, true, "the way in stays on the dashboard");
     const seg = (await settings()).segments.find((s) => s.category === CATEGORY);
     assert.deepEqual([seg.saw, seg.opened, seg.later], [1, 1, 1]);
 });
@@ -366,7 +366,7 @@ test("switched off again: nothing new can be sent, but members still see what th
     assert.equal(s.open, false);
     assert.deepEqual(s.activities, []);
     assert.ok(s.submissions.length > 0);
-    assert.equal((await popup(ashaToken)).show, false);
+    assert.deepEqual(await popup(ashaToken), { show: false, section: true, open: false });
     assert.equal((await send(ashaToken, { ...VIDEO, url: "https://youtu.be/YYYYYYYYYY1" })).status, 403);
 });
 

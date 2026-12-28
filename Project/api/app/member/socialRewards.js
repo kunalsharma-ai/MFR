@@ -295,25 +295,28 @@ export async function submit(req, now = new Date()) {
 }
 
 /* ------------------------------------------------------------------------------------------------ launch pop-up */
-/** { show: false } or the pop-up. It never opens in the same visit as the "complete your profile" one, which goes first. */
+/**
+ * { show, section, open, ... }: `section` puts the page in the menu, `open` the banner on the dashboard, `show` opens the
+ * pop-up. It never opens in the same visit as the "complete your profile" one, which goes first.
+ */
 export async function popupFor(req, now = new Date()) {
-    const no = { show: false };
     const settings = await settingsOf(req.origin);
-    if (!settings.popup.on.includes(low(req.user?.category))) return no;
     const open = await openTo(req, settings);
-    if (!open.length) return no;
-    const best = Math.max(...open.map((a) => a.points));
+    if (!open.length) {
+        const sent = !notAMember(req) && Boolean(await SocialReward.exists({ origin: req.origin, user: req.user._id }));
+        return { show: false, section: sent, open: false };
+    }
     const key = { origin: req.origin, user: String(req.user._id) };
     const [state, profile] = await Promise.all([SocialRewardPrompt.findOne(key).lean(), ProfilePrompt.findOne(key).select("lastShownAt").lean()]);
-    // the banner on the dashboard stays after the pop-up stopped
-    const banner = { ...no, banner: true, best, activities: open.map((a) => a.key) };
-    if (state?.openedAt || (state?.shown || 0) >= settings.popup.maxShown) return banner;
-    if (state?.laterUntil && state.laterUntil > now) return banner;
+    const quiet = { show: false, section: true, open: true, offers: open.map((a) => ({ key: a.key, points: a.points })) };
+    if (!settings.popup.on.includes(low(req.user.category))) return quiet;
+    if (state?.openedAt || (state?.shown || 0) >= settings.popup.maxShown) return quiet;
+    if (state?.laterUntil && state.laterUntil > now) return quiet;
     const recent = (at, ms) => at && now.getTime() - new Date(at).getTime() < ms;
-    if (recent(state?.lastShownAt, 20 * HOUR) || recent(profile?.lastShownAt, 12 * HOUR)) return banner;
-    if ((await profilePromptFor(req, now)).show) return banner;
+    if (recent(state?.lastShownAt, 20 * HOUR) || recent(profile?.lastShownAt, 12 * HOUR)) return quiet;
+    if ((await profilePromptFor(req, now)).show) return quiet;
     const { title, message, button } = settings.popup;
-    return { ...banner, show: true, title, message, button, offers: open.map((a) => ({ key: a.key, points: a.points })) };
+    return { ...quiet, show: true, title, message, button };
 }
 
 export async function record(req, event, now = new Date()) {
