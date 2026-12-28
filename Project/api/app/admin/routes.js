@@ -12,6 +12,7 @@ import * as socialFollows from "./socialfollows.js";
 import * as ratings from "./ratings.js";
 import * as partnerSurveys from "./partnerSurveys.js";
 import * as profilePrompt from "../member/profilePrompt.js";
+import * as eventThemes from "../member/eventThemes.js";
 import * as points from "./points.js";
 import * as audiences from "./audiences.js";
 import * as surveys from "./surveys.js";
@@ -145,6 +146,9 @@ router.put("/quality/settings", handle((req) => quality.updateSettings(req.admin
 // segment, the words, the days between two, and how many members saw, opened and finished
 router.get("/profile-prompt", handle((req) => profilePrompt.adminGet(req.adminOrigin)));
 router.put("/profile-prompt", handle((req) => profilePrompt.adminPut(req.adminOrigin, req.body || {}, req.adminActor)));
+// Special-event themes of the member dashboards (member/eventThemes.js), contract 1.18.0
+router.get("/event-themes", handle((req) => eventThemes.adminGet(req.adminOrigin)));
+router.put("/event-themes", handle((req) => eventThemes.adminPut(req.adminOrigin, req.body || {})));
 router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));
 router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrigin, req.params.id)));
 router.post("/members/:id/quality", handle((req) => quality.changeScore(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));

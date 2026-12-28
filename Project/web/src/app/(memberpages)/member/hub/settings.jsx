@@ -15,6 +15,7 @@ import { SurveyPrefs, EngageNotifications, MarketingConsent, PrivacyCentre, Guar
 import { usePreferences, useSavePreferences } from "./engage/data";
 import { InstallApp } from "./engage/pwa.jsx";
 import { PaletteList } from "./Shell.jsx";
+import { EVENT_MODES, useEventChoice } from "./v14/eventTheme.jsx";
 import { memberTypeOf, money } from "./data";
 import { usePrefs, setPrefs, MODES, DENSITIES, TEXT_SIZES, CONTRASTS, MOTIONS, currentLanguage, setLanguage, languageOf, resolvedMode, locale } from "./prefs";
 import { play, SOUND_CATEGORIES } from "./sound";
@@ -300,6 +301,7 @@ function Panel({ c, children, wide }) {
 export function SettingsPage() {
   const member = useMember();
   const prefs = usePrefs();
+  const events = useEventChoice();
   const type = memberTypeOf(member);
   const teen = type === "teen";
   const [lang, setLang] = React.useState("en");
@@ -382,6 +384,8 @@ export function SettingsPage() {
               </label>
             ) : null}
             {prefs.palette === "midnight" && prefs.mode === "light" ? <p className="st-foot"><Icon name="moon" size={14} /> {t("st.midnightNote")}</p> : null}
+            <Seg label={events.label} value={events.mode} options={EVENT_MODES} onChange={events.set} render={(o) => t(`st.ev.${o}`)} />
+            <p className="st-foot">{t("st.eventsNote")}</p>
             <Seg label={t("st.density")} value={prefs.density} options={DENSITIES} onChange={(v) => setPrefs({ density: v })} render={(o) => t(`st.d.${o}`)} />
             <div className="st-preview" aria-label={t("st.preview")}>
               <span className="h-btn h-btn-primary" aria-hidden="true">{t("op.go")}</span>

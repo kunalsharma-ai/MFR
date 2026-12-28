@@ -1,0 +1,4 @@
+/* Special-day themes (eventTheme.jsx). The card and the page picture bring their own styles. */
+.evx-page { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.evx-card:not(:empty) { margin-bottom: 20px; }
+.evx-card .evt { margin: 0; }

@@ -36,6 +36,7 @@ import "./hub-v7.css";
 import Celebrate from "./v8/celebrate.jsx";
 import AllPrimaryDone from "./v11/allDone.jsx";
 import ProfilePrompt from "./v13/profilePrompt.jsx";
+import { EventBanner, EventThemeProvider, eventVars } from "./v14/eventTheme.jsx";
 import "./v8/v8.css";
 import "./v9/v9.css";
 import "./v9/cards.css";
@@ -661,8 +662,9 @@ export default function HubShell({ children }) {
   }, [prefs.text]);
 
   const section = sectionOf(pathname);
-  const vars = paletteVars(prefs) || undefined;
   const mode = resolvedMode(prefs);
+  const [eventColours, setEventColours] = React.useState(null); // of a special day, over the member's own palette
+  const vars = eventVars(eventColours, mode !== "light") || paletteVars(prefs) || undefined;
   const chatUnread = useChatUnread();
   // Messages badge: notices not opened yet plus team chat replies not read yet (chat/data.js)
   const nAlerts = unreadAlerts(alerts) + (chatUnread.data || 0);
@@ -681,6 +683,7 @@ export default function HubShell({ children }) {
       data-rail={rail ? "1" : undefined}
       style={vars}
     >
+      <EventThemeProvider hub={hub} dark={mode !== "light"} still={motionReduced(prefs)} onColours={setEventColours}>
       <Header hub={hub} prefs={prefs} section={section} navOpen={navOpen} onMenu={() => setNavOpen(true)} />
       <Celebrate hub={hub} />
       <AllPrimaryDone hub={hub} />
@@ -688,9 +691,11 @@ export default function HubShell({ children }) {
       <SideNav pathname={pathname} open={navOpen} onClose={() => setNavOpen(false)} hub={hub} alerts={nAlerts} surveys={openSurveys} rail={rail} onRail={toggleRail} />
       <div className="hub-body">
         <main id="hub-main" className="hub-main" tabIndex={-1}>
+          {section.key === "dashboard" && isActive(pathname, "/member/dashboard") ? <EventBanner /> : null}
           {children}
         </main>
       </div>
+      </EventThemeProvider>
     </div>
   );
 }

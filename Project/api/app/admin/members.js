@@ -1,6 +1,6 @@
 // Members module of the super admin console (spec module 1), for one brand at a time (req.adminOrigin).
 import mongoose from "mongoose";
-import { User, Response, Answers, Option, Redemption, SupportTicket, TeenRegistration, Category, SegmentChange, Tombstone, PartnerSurvey, ProfilePrompt } from "../model/index.js";
+import { User, Response, Answers, Option, Redemption, SupportTicket, TeenRegistration, Category, SegmentChange, Tombstone, PartnerSurvey, ProfilePrompt, EventThemePref } from "../model/index.js";
 import { entries as ledgerEntries, balances } from "../engagement/ledger.js";
 import { memberType } from "../engagement/http.js";
 import * as Marketing from "../engagement/marketing.js";
@@ -297,6 +297,7 @@ export async function purge(origin, id, reason, actor = null) {
         TeenRegistration.deleteMany({ origin, user: u._id }),
         PartnerSurvey.deleteMany({ origin, user: u._id }), // the member's personal survey links
         ProfilePrompt.deleteMany({ origin, user: String(u._id) }), // what they did with the profile pop-up
+        EventThemePref.deleteMany({ origin, user: String(u._id) }), // which special-day themes they wanted
         SupportTicket.updateMany({ origin, "issueRaisedBy.user": u._id }, { $set: { "issueRaisedBy.name": "Deleted member", "issueRaisedBy.email": null } }),
     ]);
     await Tombstone.create([{ kind: "member", user: String(u._id), origin }, { kind: "answers", user: String(u._id), origin }]);
