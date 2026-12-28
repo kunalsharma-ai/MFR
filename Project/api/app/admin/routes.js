@@ -13,6 +13,7 @@ import * as ratings from "./ratings.js";
 import * as partnerSurveys from "./partnerSurveys.js";
 import * as profilePrompt from "../member/profilePrompt.js";
 import * as eventThemes from "../member/eventThemes.js";
+import * as socialRewards from "../member/socialRewards.js";
 import * as points from "./points.js";
 import * as audiences from "./audiences.js";
 import * as surveys from "./surveys.js";
@@ -146,7 +147,14 @@ router.put("/quality/settings", handle((req) => quality.updateSettings(req.admin
 // segment, the words, the days between two, and how many members saw, opened and finished
 router.get("/profile-prompt", handle((req) => profilePrompt.adminGet(req.adminOrigin)));
 router.put("/profile-prompt", handle((req) => profilePrompt.adminPut(req.adminOrigin, req.body || {}, req.adminActor)));
-// Special-event themes of the member dashboards (member/eventThemes.js), contract 1.18.0
+// Social Media Rewards (admin.social_rewards, contract 1.18.0): what members can do and earn, their submissions with
+// link and screenshot, the decision, and the points once the waiting days are over
+router.get("/social-rewards/settings", handle((req) => socialRewards.adminSettings(req.adminOrigin)));
+router.put("/social-rewards/settings", handle((req) => socialRewards.adminSave(req.adminOrigin, req.body || {}, req.adminActor)));
+router.get("/social-rewards", handle((req) => socialRewards.adminList(req.adminOrigin, req.query)));
+router.get("/social-rewards/:id", handle((req) => socialRewards.adminOne(req.adminOrigin, req.params.id)));
+router.post("/social-rewards/:id/status", handle((req) => socialRewards.adminAct(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+// Special-event themes of the member dashboards (member/eventThemes.js), contract 1.19.0
 router.get("/event-themes", handle((req) => eventThemes.adminGet(req.adminOrigin)));
 router.put("/event-themes", handle((req) => eventThemes.adminPut(req.adminOrigin, req.body || {})));
 router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));

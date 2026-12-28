@@ -1,4 +1,4 @@
-// Special-event themes of the member dashboards (MADP Panel API Contract 1.18.0, admin.event_themes; asked for by Kunal
+// Special-event themes of the member dashboards (MADP Panel API Contract 1.19.0, admin.event_themes; asked for by Kunal
 // on 28 Dec 2026). MADP owns the calendar: it works out the dates and sends the next months here whenever they change.
 // This side keeps them, gives a member's dashboard the days of the member's own country, and remembers what the member
 // chose to see. The dashboard itself switches a theme on and off on the member's own date, so nothing runs here daily,

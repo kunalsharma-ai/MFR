@@ -18,6 +18,7 @@ import { BalanceStrip, StreakCard, PendingPanel, LedgerTable } from "./engage/ac
 import { RewardsExtras } from "./engage/rewards.jsx";
 import { QualityTiers, QualityTrend, ReferralExtras, ReferralStatus, ShareButtons } from "./engage/growth.jsx";
 import { SocialFollowCard } from "./engage/social-follow.jsx";
+import { SocialBanner, useSocial } from "./social/index.jsx";
 import { monthlyPoints, fmt, money, relDay } from "./data";
 import { useHub, levelStart } from "./store";
 import { useAlerts } from "./Shell.jsx";
@@ -391,6 +392,7 @@ export function ActivityPage() {
 /* =============================== REFERRALS =============================== */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function ReferralsPage() {
+  const social = useSocial();
   const member = useMember();
   const hub = useHub();
   const ref = hub.referrals;
@@ -464,7 +466,8 @@ export function ReferralsPage() {
         }
       />
       <CardBoundary name="referrals"><ReferralExtras /></CardBoundary>
-      <CardBoundary name="social-follow"><SocialFollowCard /></CardBoundary>
+      {/* once Social Media Rewards is on, following is done there and the server refuses the old form */}
+      <CardBoundary name="social-follow">{social.open ? <SocialBanner /> : <SocialFollowCard />}</CardBoundary>
       <div className="rf-grid">
         <Reveal className="rf-share">
           <section aria-labelledby="rs-title">

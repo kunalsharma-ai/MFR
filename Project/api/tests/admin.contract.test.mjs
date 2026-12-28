@@ -32,7 +32,7 @@ test("every declared admin group has routes in admin/routes.js", () => {
         "admin.members.contact": "/members/:id/contact", "admin.chat": "/chat/threads",
         "admin.profiles.create": "router.post(\"/profiles\"", "admin.question_bank.option": "/questions/:name/options/:id/retire",
         "admin.social_follows": "/social-follows/:id/decision", "admin.ratings": "/ratings/:id/decision",
-        "admin.teens.guardian_address": "/teens/registrations/:id/guardian-email", "admin.partner_surveys": "/partner-surveys", "admin.profile_prompt": "/profile-prompt", "admin.messages.styles": "/messages",
+        "admin.teens.guardian_address": "/teens/registrations/:id/guardian-email", "admin.partner_surveys": "/partner-surveys", "admin.profile_prompt": "/profile-prompt", "admin.messages.styles": "/messages", "admin.social_rewards": "/social-rewards",
         "admin.event_themes": "/event-themes"
     };
     for (const c of CAPABILITIES.filter((x) => x !== "contract.discovery")) {

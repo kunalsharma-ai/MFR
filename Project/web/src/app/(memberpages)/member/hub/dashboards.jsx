@@ -5,6 +5,7 @@
 //   Teen          – "Quest board": level badge hero, quest cards with XP, sticker shelf, power meter
 import React from "react";
 import Home8 from "./v8/home.jsx";
+import { SocialBanner } from "./social/index.jsx";
 import Link from "next/link";
 import StatBand from "./statband.jsx";
 import Icon from "./icons.jsx";
@@ -512,7 +513,7 @@ function TeenDashboard({ hub }) {
 // Round 6 (v7): each member type has its own dashboard (home7.jsx). journey.jsx (round 4) and the round 3 layouts
 // below stay for reference.
 export default function MemberDashboard() {
-  return <Home8 />;
+  return <><SocialBanner /><Home8 /></>;
 }
 export function LegacyDashboard() {
   const hub = useHub();

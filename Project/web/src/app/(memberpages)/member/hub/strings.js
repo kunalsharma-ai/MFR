@@ -26,6 +26,8 @@ export const en = {
   "nav.rewards": "Rewards",
   "nav.quality": "Quality Score",
   "nav.referrals": "Referrals",
+  "nav.social": "Social Media Rewards",
+  "nav.hSocial": "Post about us, earn points",
   "nav.activity": "Activity",
   "nav.account": "My Account",
   "nav.settings": "Settings",
