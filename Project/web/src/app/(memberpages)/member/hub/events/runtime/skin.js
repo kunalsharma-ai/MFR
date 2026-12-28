@@ -1,4 +1,4 @@
-/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, liftAll, rgba, spriteCache } from './draw.js';
 import { motifSvg } from './motifs.js';
 import { motifsOf } from './scene.js';
@@ -75,7 +75,7 @@ export function mountSkin(target, parts) {
                 `${S} ::selection{background:${t.fill};color:#fff}`,
                 rule(parts.clear, 'background:transparent!important'),
                 rule(parts.header, `${bar};background:var(--evt-pic-top) center/auto 100% repeat-x,linear-gradient(100deg,${t.deep},${deep} 55%,${t.deep})!important;border-bottom:2px solid;border-image:linear-gradient(90deg,${c},${t.fill},${c}) 1`),
-                rule(parts.side, `${bar};background:var(--evt-pic-side) left bottom/300px auto no-repeat,linear-gradient(180deg,${t.deep},${deep})!important;border-inline-end:1px solid ${rgba(c, 0.45)}!important`),
+                rule(parts.side, `${bar};background:linear-gradient(0deg,${rgba(deep, 0.72)} 90px,${rgba(deep, 0)} 260px),var(--evt-pic-side) left bottom/300px auto no-repeat,linear-gradient(180deg,${t.deep},${deep})!important;border-inline-end:1px solid ${rgba(c, 0.45)}!important`),
                 rule(parts.logos, 'background:#fff!important;border-radius:12px;padding:4px 9px;box-sizing:border-box'),
                 parts.pops && own.length
                     ? `${all(parts.pops)}{${own.map((v, i) => `${v}:var(--evt0-${i});`).join('')}${ink[0] ? `color:var(${ink[0]})` : ''}}`
@@ -95,6 +95,7 @@ export function mountSkin(target, parts) {
                 rule([parts.cards, parts.edges].filter(Boolean).join(','), `border-color:${rgba(t.accent, 0.3)}!important;box-shadow:0 0 0 1px ${rgba(c, dark ? 0.24 : 0.36)},0 14px 34px -18px ${rgba(t.deep, dark ? 0.9 : 0.5)}!important`),
                 rule(parts.titles, `content:"";display:inline-block;flex:none;width:1.2em;height:1.2em;margin-inline-end:.42em;vertical-align:-.24em;background:var(--evt-s) center/contain no-repeat`, '::before'),
                 rule(parts.heroes, `background:linear-gradient(100deg,${t.deep} 20%,${rgba(t.deep, 0)}),var(--evt-pic-top) center/auto 84px,linear-gradient(115deg,${t.deep},${deep})!important;color:#fff;${inBar}`),
+                rule(parts.heroes, 'color:#fff', ' h1'),
                 rule(parts.bright, `background:linear-gradient(100deg,#fff 25%,#fff0),var(--evt-pic-top) center/auto 84px,radial-gradient(80% 130% at 88% 20%,${rgba(c, 0.55)},transparent 70%),linear-gradient(115deg,#fff,${blend('#ffffff', t.fill, 0.2)})!important`),
                 rule(parts.panels, `background:linear-gradient(100deg,${t.card} 25%,${rgba(t.card, 0)}),var(--evt-pic-top) center/auto 84px,radial-gradient(80% 130% at 88% 20%,${rgba(c, dark ? 0.32 : 0.5)},transparent 70%),linear-gradient(115deg,${t.card},${blend(t.card, t.fill, dark ? 0.3 : 0.16)})!important`),
                 rule(parts.dots, `background:var(--evt-s) center/contain no-repeat!important;width:18px;height:18px;border-radius:0;box-shadow:none;animation:none`),

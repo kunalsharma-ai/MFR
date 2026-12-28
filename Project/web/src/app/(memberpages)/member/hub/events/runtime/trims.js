@@ -1,4 +1,4 @@
-/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, dot, glow, line, put, rgba, rnd, wrap } from './draw.js';
 const sag = (x, span, deep) => Math.sin((wrap(x, span) / span) * Math.PI) * deep;
 const rope = (s, span, deep, colour, w = 1.6) => line(s.c, Array.from({ length: Math.ceil(s.w / 10) + 2 }, (_, j) => [j * 10, 3 + sag(j * 10, span, deep)]), colour, w);

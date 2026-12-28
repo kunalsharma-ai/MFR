@@ -1,4 +1,4 @@
-/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, canvas, clamp, dot, glow, liftAll, put, rgba, rnd, spriteCache, TAU, } from './draw.js';
 import { drawFlag } from './flags.js';
 import { drawLand, moveLand } from './land.js';
@@ -411,7 +411,7 @@ export function playOpening(o, host = document.body) {
     const el = document.createElement('canvas');
     el.setAttribute('aria-hidden', 'true');
     el.style.cssText =
-        'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000;contain:strict';
+        'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1300;contain:strict';
     const c = el.getContext('2d');
     if (!c)
         return () => { };

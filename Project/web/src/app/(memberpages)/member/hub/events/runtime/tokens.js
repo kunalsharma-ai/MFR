@@ -1,4 +1,4 @@
-/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, luminance } from './draw.js';
 /** Contrast ratio of two colours, 1 to 21 (WCAG 2). */
 export const contrast = (a, b) => {

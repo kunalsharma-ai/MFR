@@ -1,4 +1,4 @@
-/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 /** Drawn by hand for the days people know best: `wall tile`, then `night` for a night or the three colours of its sky. */
 const OWN = {
     'new-years-eve': 'bursts burst night',
@@ -56,7 +56,6 @@ const OWN = {
     'india-republic-day': 'silk wheel #ffd2ad #fdfdfb #bfe3c4',
     'us-independence-day': 'silk shield',
     'earth-day': 'contours globe #b9dff2 #d5f1ea #c9ebc4',
-    'earth-hour': 'constellation globe night',
     'environment-day': 'fronds leaf #cdeffa #e2f6d3 #b8e3a6',
     'space-day': 'constellation burst night',
     'world-health-day': 'clinic cross',

@@ -1,4 +1,4 @@
-/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, clamp, dot, ease, glow, line, mix, put, rgba, rnd, TAU, wrap } from './draw.js';
 const many = (s, n) => Math.max(1, Math.round(n * s.density * clamp(Math.sqrt(s.w / 1100), 0.45, 1.25)));
 const unit = (s) => clamp(Math.min(s.h, s.w * 0.5) / 260, 0.7, 1.5);

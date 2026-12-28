@@ -1,4 +1,4 @@
-/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 /** The browser part: give it the schedule and a box, and it shows the right event. */
 export { startShow, localDay, headline, when } from './show.js';
 export { eventTokens, skyOf, contrast } from './tokens.js';

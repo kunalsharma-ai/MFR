@@ -1,4 +1,4 @@
-/* Special-event engine b0a936e2ca46, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 // The React part of the special-event themes, the same in every panel's member site. It reads the coming days from the
 // panel's own server, and hands the right one to the animation engine. The engine is only downloaded on a day that has
 // something to show. Themes start and end by themselves at midnight of the member's own clock; the calendar is read again
