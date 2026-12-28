@@ -8,12 +8,13 @@ import React from "react";
 
 const MAX_SHOT = 5 * 1024 * 1024;
 const SHOT_TYPES = ["image/jpeg", "image/png", "image/webp"];
+// the platforms' own logos, from Font Awesome Free 6.7.2 brands (CC BY 4.0, https://fontawesome.com/license/free)
 const PLATFORM = {
-  instagram: { name: "Instagram", from: "#f58529", to: "#c13584", d: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.2-1.6v.1", link: "https://www.instagram.com/p/…" },
-  facebook: { name: "Facebook", from: "#1877f2", to: "#0b5bd3", d: "M15 3h-2a4 4 0 0 0-4 4v3H6v4h3v7h4v-7h3l1-4h-4V7.5a.8.8 0 0 1 .8-.8H15z", link: "https://www.facebook.com/…/posts/…" },
-  youtube: { name: "YouTube", from: "#ff3b3b", to: "#cc0000", d: "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm6 3v6l5-3z", link: "https://www.youtube.com/watch?v=…" },
-  linkedin: { name: "LinkedIn", from: "#0a66c2", to: "#084c92", d: "M4 9v11M4 4v.1M9 20V9m0 5a4 4 0 0 1 8 0v6", link: "https://www.linkedin.com/posts/…" },
-  x: { name: "X", from: "#30363d", to: "#0f1419", d: "M4 4l16 16M20 4L4 20", link: "https://x.com/…/status/…" },
+  instagram: { name: "Instagram", from: "#f58529", to: "#c13584", box: "0 0 448 512", logo: "M224.1 141c-63.6 0-114.9 51.3-114.9 114.9s51.3 114.9 114.9 114.9S339 319.5 339 255.9 287.7 141 224.1 141zm0 189.6c-41.1 0-74.7-33.5-74.7-74.7s33.5-74.7 74.7-74.7 74.7 33.5 74.7 74.7-33.6 74.7-74.7 74.7zm146.4-194.3c0 14.9-12 26.8-26.8 26.8-14.9 0-26.8-12-26.8-26.8s12-26.8 26.8-26.8 26.8 12 26.8 26.8zm76.1 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1s-34.4 58-36.2 93.9c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9s58 34.4 93.9 36.2c37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM398.8 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z", link: "https://www.instagram.com/p/…" },
+  facebook: { name: "Facebook", from: "#1877f2", to: "#0b5bd3", box: "0 0 320 512", logo: "M80 299.3V512H196V299.3h86.5l18-97.8H196V166.9c0-51.7 20.3-71.5 72.7-71.5c16.3 0 29.4 .4 37 1.2V7.9C291.4 4 256.4 0 236.2 0C129.3 0 80 50.5 80 159.4v42.1H14v97.8H80z", link: "https://www.facebook.com/…/posts/…" },
+  youtube: { name: "YouTube", from: "#ff3b3b", to: "#cc0000", box: "0 0 576 512", logo: "M549.655 124.083c-6.281-23.65-24.787-42.276-48.284-48.597C458.781 64 288 64 288 64S117.22 64 74.629 75.486c-23.497 6.322-42.003 24.947-48.284 48.597-11.412 42.867-11.412 132.305-11.412 132.305s0 89.438 11.412 132.305c6.281 23.65 24.787 41.5 48.284 47.821C117.22 448 288 448 288 448s170.78 0 213.371-11.486c23.497-6.321 42.003-24.171 48.284-47.821 11.412-42.867 11.412-132.305 11.412-132.305s0-89.438-11.412-132.305zm-317.51 213.508V175.185l142.739 81.205-142.739 81.201z", link: "https://www.youtube.com/watch?v=…" },
+  linkedin: { name: "LinkedIn", from: "#0a66c2", to: "#084c92", box: "0 0 448 512", logo: "M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z", link: "https://www.linkedin.com/posts/…" },
+  x: { name: "X", from: "#30363d", to: "#0f1419", box: "0 0 512 512", logo: "M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z", link: "https://x.com/…/status/…" },
 };
 const ACTIVITY = {
   video: { name: "Reel or video", icon: "M3 5h13v14H3zM16 10l5-3v10l-5-3", how: "Make a short reel or video about your experience with us.", from: "#ff5e7e", to: "#ff8a00" },
@@ -43,7 +44,11 @@ const Svg = ({ d, size = 20 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={d} /></svg>
 );
 const Tile = ({ of, d, size = 44 }) => (
-  <span className="smr-tile" style={{ "--f": of.from, "--t": of.to, width: size, height: size }}><Svg d={d || of.d} size={Math.round(size / 2)} /></span>
+  <span className={`smr-tile${of.logo ? ` is-${of.name.toLowerCase()}` : ""}`} style={{ "--f": of.from, "--t": of.to, width: size, height: size }}>
+    {of.logo && !d
+      ? <svg viewBox={of.box} width={Math.round(size * 0.58)} height={Math.round(size * 0.58)} fill="currentColor" aria-hidden="true" focusable="false"><path d={of.logo} /></svg>
+      : <Svg d={d} size={Math.round(size / 2)} />}
+  </span>
 );
 
 /* ------------------------------------------------------------------------- what the menu, banner and pop-up know */
@@ -99,7 +104,7 @@ export function SocialRewardsPopup({ site, member, quiet }) {
   React.useEffect(() => {
     if (!open) return undefined;
     const before = document.activeElement;
-    card.current?.querySelector(".smr-btn")?.focus();
+    card.current?.querySelector(".smr-btn")?.focus({ preventScroll: true });
     const onKey = (e) => {
       if (e.key === "Escape") { latest.current("later"); return; }
       if (e.key !== "Tab") return;
@@ -113,23 +118,87 @@ export function SocialRewardsPopup({ site, member, quiet }) {
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("keydown", onKey); before?.focus?.(); };
   }, [open]);
+  const offers = React.useMemo(() => [...(state.offers || [])].sort((a, b) => b.points - a.points).slice(0, 3), [state.offers]);
+  const turn = useTurns(open && offers.length > 0);
   if (!open) return null;
+  const [, isNew, title] = /^(new!?\s+)?(.*)$/is.exec(state.title || "");
   return (
     <div className="smr smr-pop" role="dialog" aria-modal="true" aria-labelledby="smr-pop-t" aria-describedby="smr-pop-m" onClick={(e) => { if (e.target === e.currentTarget) answer("later"); }}>
+      <div className="smr-confetti" aria-hidden="true">{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ "--x": `${(i * 37) % 100}%`, "--i": i % 9, "--c": CONFETTI[i % CONFETTI.length] }} />)}</div>
       <div className="smr-pop-card" ref={card}>
         <button type="button" className="smr-x" aria-label="Close, maybe later" onClick={() => answer("later")}><Svg d="M6 6l12 12M18 6L6 18" size={18} /></button>
-        <Orbit />
+        <Stage offers={offers} turn={turn} />
         <div className="smr-pop-body">
-          <h2 id="smr-pop-t">{state.title}</h2>
+          <h2 id="smr-pop-t">{isNew && <><span className="smr-new">{isNew.trim()}</span>{" "}</>}{title}</h2>
           <p id="smr-pop-m">{state.message}</p>
           <ul className="smr-offers" aria-label="What you can earn">
-            {[...state.offers].sort((a, b) => b.points - a.points).slice(0, 3).map((o, i) => (
-              <li key={o.key} style={{ "--i": i }}><b>+{num(o.points)}</b><span>{ACTIVITY[o.key].name}</span></li>
+            {offers.map((o, i) => (
+              <li key={o.key} className={turn % offers.length === i ? "is-on" : ""} style={{ "--i": i, "--f": ACTIVITY[o.key].from }}>
+                <Tile of={ACTIVITY[o.key]} d={ACTIVITY[o.key].icon} size={34} /><b>+{num(o.points)}</b><span>{ACTIVITY[o.key].name}</span>
+              </li>
             ))}
           </ul>
-          <button type="button" className="smr-btn" onClick={() => answer("open")}>{state.button}</button>
+          <button type="button" className="smr-btn is-shiny" onClick={() => answer("open")}>{state.button}</button>
           <button type="button" className="smr-btn is-plain" onClick={() => answer("later")}>Maybe Later</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+const CONFETTI = ["#ffd35c", "#ff5e7e", "#7de3ff", "#a78bfa", "#5ee6a8"];
+const GIFT = "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S9 2 7 4s1 3 5 3zm0 0s3-5 5-3-1 3-5 3z";
+// which platforms the phone in the pop-up shows for an activity, one after the other
+const SHOWN_ON = { video: ["youtube", "instagram"], post: ["facebook", "linkedin", "x"], story: ["instagram", "facebook"], subscribe: ["youtube"], follow: ["instagram", "x", "linkedin"], share: ["facebook", "x"] };
+// where each logo stands around the phone: from the middle of the picture, on a wide and on a narrow screen
+const PLACE = { instagram: [-126, -146, -84, -81, 64], youtube: [126, -128, 90, -26, 62], facebook: [-136, -8, -122, -20, 56], linkedin: [136, -10, -84, 36, 52], x: [-118, 128, -116, 84, 50] };
+
+/** Counts up while the pop-up is open, for the picture's next post. Stands still when the device asks for less motion. */
+function useTurns(on) {
+  const [turn, setTurn] = React.useState(0);
+  React.useEffect(() => {
+    setTurn(0);
+    if (!on || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const timer = setInterval(() => { if (!document.hidden) setTurn((t) => t + 1); }, 3000);
+    return () => clearInterval(timer);
+  }, [on]);
+  return turn;
+}
+
+/** The pop-up's picture: a post goes live on a phone, its platform lights up, and the points land in a gift. */
+function Stage({ offers, turn }) {
+  if (!offers.length) return <div className="smr-stage" aria-hidden="true" />;
+  const at = turn % offers.length;
+  const offer = offers[at];
+  const what = ACTIVITY[offer.key];
+  const on = SHOWN_ON[offer.key];
+  const platform = on[Math.floor(turn / offers.length) % on.length];
+  return (
+    <div className="smr-stage" aria-hidden="true">
+      <span className="smr-rays" />
+      <div className="smr-scene">
+        {Object.entries(PLATFORM).map(([key, p], i) => {
+          const [x, y, nx, ny, size] = PLACE[key];
+          return (
+            <span key={key} className={`smr-logo is-at-${key}${key === platform ? " is-live" : ""}`} style={{ "--i": i, "--wx": `${x}px`, "--wy": `${y}px`, "--nx": `${nx}px`, "--ny": `${ny}px`, "--z": `${size}px`, "--f": p.from }}>
+              <i><Tile of={p} size={size} /></i>
+            </span>
+          );
+        })}
+        <div className="smr-phone"><div className="smr-glass">
+          <div key={turn} className="smr-screen" style={{ "--f": what.from, "--t": what.to }}>
+            <span className="smr-bars">{offers.map((o, i) => <i key={o.key} className={i < at ? "is-full" : i === at ? "is-on" : ""} />)}</span>
+            <span className="smr-who"><Tile of={PLATFORM[platform]} size={24} /><em /></span>
+            <span className="smr-what"><Svg d={what.icon} size={44} /></span>
+            <span className="smr-lines"><em /><em /></span>
+            {[0, 1, 2].map((i) => <svg key={i} className="smr-heart" style={{ "--i": i }} viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d={ACTIVITY.share.icon} /></svg>)}
+          </div>
+        </div></div>
+        <div className="smr-gift">
+          <span key={turn} className="smr-gift-box"><Svg d={GIFT} size={38} /></span>
+          <b key={`p${turn}`} className="smr-plus">+{num(offer.points)}</b>
+        </div>
+        <span key={`c${turn}`} className="smr-coins">{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ "--i": i }} />)}</span>
       </div>
     </div>
   );
@@ -141,7 +210,7 @@ function Orbit() {
     <div className="smr-orbit" aria-hidden="true">
       <span className="smr-ring" /><span className="smr-ring is-two" />
       {Object.values(PLATFORM).map((p, i) => <span key={p.name} className="smr-sat" style={{ "--i": i }}><i><Tile of={p} size={40} /></i></span>)}
-      <span className="smr-core"><Svg d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S9 2 7 4s1 3 5 3zm0 0s3-5 5-3-1 3-5 3z" size={36} /></span>
+      <span className="smr-core"><Svg d={GIFT} size={36} /></span>
       {Array.from({ length: 10 }, (_, i) => <i key={i} className="smr-bit" style={{ "--i": i }} />)}
     </div>
   );
@@ -153,12 +222,12 @@ export function SocialRewardsBanner({ site, member }) {
   if (!open) return null;
   return (
     <section className="smr smr-banner" aria-labelledby="smr-ban-t">
-      <span className="smr-banner-art" aria-hidden="true">{["instagram", "youtube", "facebook"].map((p, i) => <span key={p} style={{ "--i": i }}><Tile of={PLATFORM[p]} size={42} /></span>)}</span>
+      <span className="smr-banner-art" aria-hidden="true">{Object.values(PLATFORM).map((p, i) => <span key={p.name} style={{ "--i": i }}><Tile of={p} size={42} /></span>)}</span>
       <div>
         <h2 id="smr-ban-t">Post about {site.name}, earn points</h2>
         <p>Up to {num(Math.max(...offers.map((o) => o.points)))} points for one post, reel or story.</p>
       </div>
-      <button type="button" className="smr-btn" onClick={() => site.go()}>See how</button>
+      <button type="button" className="smr-btn is-shiny" onClick={() => site.go()}>See how</button>
     </section>
   );
 }
