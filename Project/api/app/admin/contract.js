@@ -3,7 +3,7 @@
 // admin API speaks and which capabilities it serves, so MADP only calls those. It holds no personal data.
 // The read and sync routes (questions, changes feeds) are declared by the T2O backend that serves them.
 export const CONTRACT = "madp-panel-api";
-export const CONTRACT_VERSION = "1.19.0";
+export const CONTRACT_VERSION = "1.20.0";
 
 // One entry per group of routes in routes.js.
 export const CAPABILITIES = [
@@ -69,7 +69,9 @@ export const CAPABILITIES = [
     // Social Media Rewards: settings, submissions, decision and one-time credit (app/member/socialRewards.js), 1.18.0
     "admin.social_rewards",
     // special-event themes of the member dashboards, sent by MADP (app/member/eventThemes.js), contract 1.19.0
-    "admin.event_themes"
+    "admin.event_themes",
+    // Connect: SampConnect in the dashboards, switched on by MADP (app/member/connect.js), 1.20.0
+    "admin.connect"
 ];
 
 /** The discovery answer for the signed brand (req.adminOrigin, already checked against MADP_ADMIN_API_ORIGINS). */

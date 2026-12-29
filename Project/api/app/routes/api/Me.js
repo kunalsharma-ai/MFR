@@ -3,6 +3,7 @@ import * as partnerSurveys from "../../admin/partnerSurveys.js";
 import { promptFor, record as recordPrompt } from "../../member/profilePrompt.js";
 import * as socialRewards from "../../member/socialRewards.js";
 import { forMember as eventThemesFor, saveChoice as saveEventThemes } from "../../member/eventThemes.js";
+import * as connect from "../../member/connect.js";
 import {
     Survey as surveyController,
     User as userController,
@@ -737,5 +738,13 @@ router
     .route("/event-themes")
     .get(expressRoute(async (req) => ({ message: "", data: await eventThemesFor(req) }), userController))
     .put(expressRoute(async (req) => ({ message: "", data: await saveEventThemes(req, req.body || {}) }), userController));
+
+// Connect (member/connect.js): whether the menu shows it, the member's answers, and the one-use address to open it
+router
+    .route("/connect")
+    .get(connect.memberRoute((req) => connect.stateFor(req)))
+    .post(connect.memberRoute((req) => connect.act(req)));
+// and what waits there, for the bell of the dashboard: numbers only
+router.route("/connect/news").get(connect.memberRoute((req) => connect.newsFor(req)));
 
 export default router;

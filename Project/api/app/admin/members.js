@@ -6,6 +6,7 @@ import { memberType } from "../engagement/http.js";
 import * as Marketing from "../engagement/marketing.js";
 import { maskEmail, maskPhone, birthYear, ageYears } from "./mask.js";
 import { forget as forgetSocialRewards } from "../member/socialRewards.js";
+import { forget as forgetConnect } from "../member/connect.js";
 import { AdminError } from "./http.js";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { takenBy, mailKey, phoneKey } from "../utils/signupGuard.js";
@@ -300,6 +301,7 @@ export async function purge(origin, id, reason, actor = null) {
         ProfilePrompt.deleteMany({ origin, user: String(u._id) }), // what they did with the profile pop-up
         forgetSocialRewards(origin, u._id), // posts and screenshots sent for Social Media Rewards
         EventThemePref.deleteMany({ origin, user: String(u._id) }), // which special-day themes they wanted
+        forgetConnect(origin, u._id), // answers about Connect
         SupportTicket.updateMany({ origin, "issueRaisedBy.user": u._id }, { $set: { "issueRaisedBy.name": "Deleted member", "issueRaisedBy.email": null } }),
     ]);
     await Tombstone.create([{ kind: "member", user: String(u._id), origin }, { kind: "answers", user: String(u._id), origin }]);

@@ -17,7 +17,7 @@ const DEFAULT_LIMIT = 200;
 // sent. Passwords, payment details and the member's internal notes are never read.
 export const MEMBER_FIELDS = [
     "_id", "respondentID", "category", "mail", "phone", "name.first", "name.last", "gender", "dob", "timezone",
-    "address.country", "address.state", "address.city", "isVerified", "qualityScore", "isActive", "isDeleted",
+    "address.country", "address.state", "address.city", "profilePicture", "isVerified", "qualityScore", "isActive", "isDeleted",
     "createdAt", "updatedAt", "consent", "terms",
     "parent.consent", "parent.consentAt", "parent.consentVersion",
     // MFR's account states: suspended / banned / archived / closed (Members module), and teen consent_pending
@@ -119,6 +119,8 @@ export function toMember(u = {}) {
         dob: u.dob,
         timezone: u.timezone,
         address: Array.isArray(u.address) ? u.address.map((a) => ({ country: a?.country, state: a?.state, city: a?.city })) : [],
+        // the address of the member's own photo, for their SampConnect profile (MADP keeps only our own storage paths)
+        profilePicture: u.profilePicture || null,
         isVerified: u.isVerified,
         qualityScore: u.qualityScore,
         isActive: u.isActive !== false,

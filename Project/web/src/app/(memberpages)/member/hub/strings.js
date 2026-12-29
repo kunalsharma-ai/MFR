@@ -28,6 +28,8 @@ export const en = {
   "nav.referrals": "Referrals",
   "nav.social": "Social Media Rewards",
   "nav.hSocial": "Post about us, earn points",
+  "nav.connect": "SampConnect",
+  "nav.hConnect": "People, communities, games and messages",
   "nav.activity": "Activity",
   "nav.account": "My Account",
   "nav.settings": "Settings",

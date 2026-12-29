@@ -38,6 +38,7 @@ import AllPrimaryDone from "./v11/allDone.jsx";
 import ProfilePrompt from "./v13/profilePrompt.jsx";
 import { SocialPopup, useSocial } from "./social/index.jsx";
 import { EventBanner, EventThemeProvider, eventVars } from "./v14/eventTheme.jsx";
+import { ConnectButton, ConnectLogo, ConnectPopup, useConnect, useConnectNews } from "./connect/index.jsx";
 import "./v8/v8.css";
 import "./v9/v9.css";
 import "./v9/cards.css";
@@ -52,6 +53,8 @@ export const NAV = [
   // v8 (round 7): three short groups, like a chat app's sidebar: where you earn, how you are doing, your account.
   { group: "nav.groupEarn", items: [
     { key: "dashboard", href: "/member/dashboard", icon: "dashboard", label: "nav.dashboard", short: "nav.home", hint: "nav.hDashboard", tone: 1 },
+    // SampConnect, in the menu once MADP switched it on for the member (useConnect)
+    { key: "connect", href: "/member/connect", icon: "network", label: "nav.connect", hint: "nav.hConnect", tone: 4 },
     { key: "profile", href: "/member/profiles", icon: "profile", label: "nav.myProfile", short: "nav.profile", hint: "nav.hProfile", tone: 2 },
     { key: "surveys", href: "/member/surveys", icon: "surveys", label: "nav.surveys", hint: "nav.hSurveys", tone: 3 },
     { key: "rewards", href: "/member/rewards", icon: "rewards", label: "nav.rewards", hint: "nav.hRewards", tone: 5 },
@@ -72,7 +75,7 @@ export const NAV = [
   ] },
 ];
 const ALL = NAV.flatMap((g) => g.items);
-const inMenu = (it, social) => it.key !== "social" || Boolean(social.section);
+const inMenu = (it, social, connect) => (it.key !== "social" || Boolean(social.section)) && (it.key !== "connect" || connect.show);
 
 const isActive = (pathname, href) => typeof pathname === "string" && (pathname === href || pathname.startsWith(`${href}/`));
 const isOn = (pathname, it) => isActive(pathname, it.href) || (it.also || []).some((h) => isActive(pathname, h));
@@ -307,8 +310,10 @@ export function NewsletterDialog({ url, onClose }) {
 
 function Notifications() {
   const alerts = useAlerts();
-  const total = alerts.data?.length || 0;
-  const n = unreadAlerts(alerts);
+  // what waits in SampConnect while the member is not there, on top of the list
+  const connect = useConnectNews();
+  const total = (alerts.data?.length || 0) + connect.items.length;
+  const n = unreadAlerts(alerts) + connect.unread;
   const rose = useRise(alerts.data ? n : null, "notify");
   const [popup, setPopup] = React.useState(null);
   return (
@@ -319,12 +324,22 @@ function Notifications() {
         {(close) => (
           <div className="hh-notes">
             <div className="hh-menu-head"><b>{t("hdr.notifications")}</b><small>{alerts.isLoading ? t("c.loading") : t("hdr.unread", { n })}</small></div>
-            {alerts.isError ? (
+            {alerts.isError && !connect.items.length ? (
               <p className="hh-empty"><Icon name="alert" size={18} /> {t("msg.alertsError")}</p>
             ) : !total && !alerts.isLoading ? (
               <p className="hh-empty"><Icon name="check" size={18} /> {t("msg.alertsEmpty")}</p>
             ) : (
               <ul className="hh-notes-list">
+                {connect.items.map((i) => (
+                  <li key={i.id}>
+                    <span className="cnx-note"><ConnectLogo size={34} /></span>
+                    <span className="hh-note-tx">
+                      <b><button type="button" className="hh-note-open" onClick={() => { close(); connect.open(i); }}>{i.title}</button></b>
+                      <small>{i.body}</small>
+                      {i.isNew || i.at ? <em>{i.isNew ? t("hdr.unread", { n: 1 }) : "SampConnect"}{i.at ? ` · ${new Date(i.at).toLocaleDateString()}` : ""}</em> : null}
+                    </span>
+                  </li>
+                ))}
                 {(alerts.data || []).slice(0, 6).map((a) => (
                   <li key={a.id}>
                     {isCelebration(a.style) ? <CelebrationMark style={a.style} /> : <span className="hh-note-av" aria-hidden="true">{(a.title || "M").charAt(0)}</span>}
@@ -481,7 +496,8 @@ function Header({ hub, prefs, onMenu, section, navOpen }) {
 
 // Issue #147: no count next to My Profile; next to Surveys, the surveys available to the member: the same "Open now"
 // number the Surveys page shows (open survey invitations + the topic profiles shown there as survey cards).
-function navBadge(key, hub, alerts, surveys) {
+function navBadge(key, hub, alerts, surveys, connect) {
+  if (key === "connect" && connect) return { n: connect, tip: "nav.bMessages" };
   if (key === "surveys" && surveys) return { n: surveys, tip: "nav.bSurveysOpen" };
   if (key === "messages" && alerts) return { n: alerts, tip: "nav.bMessages" };
   return null;
@@ -532,7 +548,8 @@ function JumpTo() {
   React.useEffect(() => { if (open) { setQ(""); setAt(0); setTimeout(() => input.current?.focus(), 20); } }, [open]);
   const norm = (x) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const social = useSocial();
-  const list = ALL.filter((it) => inMenu(it, social) && (!q || norm(`${t(it.label)} ${t(it.hint)}`).includes(norm(q))));
+  const connect = useConnect();
+  const list = ALL.filter((it) => inMenu(it, social, connect) && (!q || norm(`${t(it.label)} ${t(it.hint)}`).includes(norm(q))));
   const go = (it) => { if (!it) return; setOpen(false); play("tap"); router.push(it.href); };
   return (
     <>
@@ -555,7 +572,7 @@ function JumpTo() {
               {list.length ? list.map((it, i) => (
                 <li key={it.key} role="option" aria-selected={i === at}>
                   <button type="button" className={`hj-opt t${it.tone} ${i === at ? "on" : ""}`} onMouseEnter={() => setAt(i)} onClick={() => go(it)}>
-                    <span className="hn-ic"><Icon name={it.icon} size={18} /></span><span><b>{t(it.label)}</b><small>{t(it.hint)}</small></span>
+                    <span className="hn-ic">{it.key === "connect" ? <ConnectLogo size={26} /> : <Icon name={it.icon} size={18} />}</span><span><b>{t(it.label)}</b><small>{t(it.hint)}</small></span>
                   </button>
                 </li>
               )) : <li className="hj-none">{t("v5.jumpNone")}</li>}
@@ -584,6 +601,7 @@ function useDrawer() {
 // a drawer opened from the header menu button.
 function SideNav({ pathname, open, onClose, hub, alerts, surveys, rail, onRail }) {
   const social = useSocial();
+  const connect = useConnect();
   const { type } = hub;
   const drawer = useDrawer();
   const ref = React.useRef(null);
@@ -610,13 +628,13 @@ function SideNav({ pathname, open, onClose, hub, alerts, surveys, rail, onRail }
             <div className="hn-group" key={g.group}>
               <p className="hn-gt">{t(g.group)}</p>
               <ul>
-                {g.items.filter((it) => inMenu(it, social)).map((it) => {
+                {g.items.filter((it) => inMenu(it, social, connect)).map((it) => {
                   const on = isOn(pathname, it);
-                  const b = navBadge(it.key, hub, alerts, surveys);
+                  const b = navBadge(it.key, hub, alerts, surveys, connect.unread);
                   return (
                     <li key={it.key}>
                       <Link href={it.href} title={rail ? t(it.label) : undefined} className={`hn-link s-${it.key} t${it.tone} ${on ? "is-on" : ""}`} aria-current={on ? "page" : undefined} onClick={() => { play("tap"); onClose(); }}>
-                        <span className="hn-ic"><Icon name={it.icon} size={20} /></span>
+                        <span className="hn-ic">{it.key === "connect" ? <ConnectLogo size={26} /> : <Icon name={it.icon} size={20} />}</span>
                         <span className="hn-tx"><b>{t(it.label)}</b></span>
                         {b ? <span className={`hn-badge ${b.dot ? "dot" : ""}`} aria-label={t(b.tip, { n: b.n })}>{b.dot ? "" : b.n > 99 ? "99+" : b.n}</span> : null}
                       </Link>
@@ -696,6 +714,8 @@ export default function HubShell({ children }) {
       <AllPrimaryDone hub={hub} />
       <ProfilePrompt hub={hub} />
       <SocialPopup />
+      <ConnectPopup />
+      <ConnectButton />
       <SideNav pathname={pathname} open={navOpen} onClose={() => setNavOpen(false)} hub={hub} alerts={nAlerts} surveys={openSurveys} rail={rail} onRail={toggleRail} />
       <div className="hub-body">
         <main id="hub-main" className="hub-main" tabIndex={-1}>
