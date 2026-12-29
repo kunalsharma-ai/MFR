@@ -236,7 +236,7 @@ test("a teen: closed until the parent says yes on the page behind the mail's lin
     assert.ok(!JSON.stringify(await answers().find().toArray()).includes(tok), "only a hash is stored");
     const shown = await parent("GET", tok);
     assert.equal(shown.status, 200);
-    assert.match(shown.text, /May Tara use Connect\?/);
+    assert.match(shown.text, /May Tara use SampConnect\?/);
     assert.equal((await state(teenToken)).state, "guardian", "opening the link answers nothing");
     assert.equal((await parent("GET", "x".repeat(43))).status, 404);
     assert.equal((await parent("POST", "x".repeat(43), "yes")).status, 404);
@@ -276,4 +276,11 @@ test("switching off closes it at once; deleting a member for good deletes the an
     const { forget } = await import("../app/member/connect.js");
     await forget(ORIGIN, ravi);
     assert.equal(await answers().countDocuments({ user: ravi }), 0);
+});
+
+test("a member's photo is in the changes feed, for their SampConnect profile", async () => {
+    const { memberProjection, toMember } = await import("../app/utils/changesFeed.js");
+    assert.match(memberProjection(), /\bprofilePicture\b/);
+    assert.equal(toMember({ _id: "a", profilePicture: "/storage/1/images/a.webp" }).profilePicture, "/storage/1/images/a.webp");
+    assert.equal(toMember({ _id: "a" }).profilePicture, null);
 });

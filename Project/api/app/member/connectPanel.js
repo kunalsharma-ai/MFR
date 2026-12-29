@@ -1,4 +1,4 @@
-// What Connect (connect.js) needs from this panel: its name, whether a teen's guardian agreed to the panel at all, who
+// What SampConnect (connect.js) needs from this panel: its name, whether a teen's guardian agreed to the panel at all, who
 // that guardian is, and its mail service.
 import { sendMail as send } from "../utils/index.js";
 import { guardianOf } from "../engagement/teens.js";

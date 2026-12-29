@@ -1,9 +1,9 @@
-// Connect: SampConnect inside the member dashboards (MADP Panel API Contract 1.20.0, admin.connect; approved by Kunal on
+// SampConnect inside the member dashboards (MADP Panel API Contract 1.20.0, admin.connect; approved by Kunal on
 // 28 Dec 2026).
 //
-// MADP is in charge: it makes the accounts, decides who may use Connect and switches it on here. This panel
-//   - shows one Connect entry to the member types MADP chose, and opens it for the signed-in member with a one-use address
-//     asked from Connect by this server (the key never reaches the browser, and no name or e-mail is sent),
+// MADP is in charge: it makes the accounts, decides who may use SampConnect and switches it on here. This panel
+//   - shows one SampConnect entry to the member types MADP chose, and opens it for the signed-in member with a one-use address
+//     asked from SampConnect by this server (the key never reaches the browser, and no name or e-mail is sent),
 //   - tells members about it and records their "No thanks" (T2O and MFR; on a `join` panel nobody is listed unasked),
 //   - asks a teen's parent. Without the parent's yes nothing opens.
 // MADP reads the answers' dates from /admin/connect/members.
@@ -20,8 +20,8 @@ export const SECTIONS = ["my-space", "my-calendar", "my-journey", "live", "vibe"
 const ASK = { everyDays: 1, max: 5, validDays: 14 }; // a teen may ask once a day, five times; a yes works for 14 days
 const CONSENT_VERSION = "connect-teen-2026-12-28";
 const NOTICE = Object.freeze({
-    title: "New: Connect, your digital space",
-    message: "Meet people, join communities, play games and keep your streak. Everyone on SampConnect, also people from outside this site, can find you by your first name and initial. They never see your e-mail, phone, surveys or answers.",
+    title: "New: SampConnect, your digital space",
+    message: "Meet people, join communities, play games and keep your streak. Everyone on SampConnect, also people from outside this site, can find you by your name, photo and city. They never see your e-mail, phone, surveys or answers.",
 });
 
 // not a 502-504: the sites take those for their own server being down
@@ -93,17 +93,17 @@ export async function adminSettings(origin) {
 
 function addressOf(value) {
     let u;
-    try { u = new URL(String(value || "")); } catch { throw new AdminError("validation", "Give the full address of Connect."); }
+    try { u = new URL(String(value || "")); } catch { throw new AdminError("validation", "Give the full address of SampConnect."); }
     const here = ["localhost", "127.0.0.1"].includes(u.hostname);
     if ((u.protocol !== "https:" && !(here && u.protocol === "http:")) || u.username || u.password)
-        throw new AdminError("validation", "The address of Connect must start with https://.");
+        throw new AdminError("validation", "The address of SampConnect must start with https://.");
     return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
 }
 
 export async function adminSave(origin, body, actor) {
     const bad = (m) => { throw new AdminError("validation", m); };
     const before = await settingOf(origin);
-    if (typeof body.live !== "boolean") bad("Say whether Connect is live.");
+    if (typeof body.live !== "boolean") bad("Say whether SampConnect is live.");
     if (!["join", "notice"].includes(body.listing)) bad("listing must be join or notice.");
     const noticeDays = Number(body.noticeDays);
     if (!Number.isInteger(noticeDays) || noticeDays < 0 || noticeDays > 90) bad("noticeDays must be between 0 and 90.");
@@ -112,9 +112,9 @@ export async function adminSave(origin, body, actor) {
     if (!Array.isArray(body.categories) || body.categories.length > 60 || body.categories.some((c) => typeof c !== "string" || c.length > 60)) bad("categories must be a list of member types.");
     const reason = String(body.reason || "").trim();
     if (reason.length < 3 || reason.length > 500) bad("Write a reason (3 to 500 characters).");
-    if (body.key !== undefined && (typeof body.key !== "string" || body.key.length < 20 || body.key.length > 300)) bad("That is not a Connect key.");
+    if (body.key !== undefined && (typeof body.key !== "string" || body.key.length < 20 || body.key.length > 300)) bad("That is not a SampConnect key.");
     const key = body.key ? seal(body.key) : before?.key;
-    if (body.live && !unseal(key)) throw new AdminError("no_key", "Connect cannot be live without its key.");
+    if (body.live && !unseal(key)) throw new AdminError("no_key", "SampConnect cannot be live without its key.");
     const url = body.url || body.live ? addressOf(body.url) : "";
     await ConnectSetting.updateOne(
         { origin },
@@ -142,7 +142,7 @@ export async function adminMembers(origin, { since, page, limit } = {}) {
 }
 
 /* ------------------------------------------------------------------------------------------------ the member */
-// An admin looking at a member's dashboard is not that member: no Connect, no answer in their name.
+// An admin looking at a member's dashboard is not that member: no SampConnect, no answer in their name.
 const notAMember = (req) => !req.user?._id || req.user.isApp || Boolean(req.adminSession);
 const answerOf = (req) => ConnectAnswer.findOne({ origin: req.origin, user: oid(req.user._id) }).lean();
 const write = (req, set, more = {}) =>
@@ -156,7 +156,7 @@ async function openTo(req) {
 }
 const saidYes = (a) => Boolean(a?.guardianConsentAt) && !a.guardianDeclinedAt;
 
-/** GET /me/connect: whether the menu shows Connect, and what to show first. */
+/** GET /me/connect: whether the menu shows SampConnect, and what to show first. */
 export async function stateFor(req) {
     const s = await openTo(req);
     if (!s) return { show: false };
@@ -178,7 +178,7 @@ export async function stateFor(req) {
 export async function act(req) {
     const action = String(req.body?.action || "");
     const s = await openTo(req);
-    if (!s) throw new ConnectError("Connect isn't open for you yet.", 404, "closed");
+    if (!s) throw new ConnectError("SampConnect isn't open for you yet.", 404, "closed");
     const teen = isTeen(req.user.category);
     const a = await answerOf(req);
     const now = new Date();
@@ -214,19 +214,19 @@ async function launch(s, externalUserId, section) {
         status = r.status;
         body = await r.json().catch(() => null);
     } catch {
-        throw new ConnectError("Connect can't be reached right now. Please try again in a moment.", NOT_THERE, "unreachable");
+        throw new ConnectError("SampConnect can't be reached right now. Please try again in a moment.", NOT_THERE, "unreachable");
     }
     if (status === 200 || status === 201) {
         const url = (body?.data ?? body)?.url;
         if (/^https:\/\//.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url)) return { url };
     }
     const why = body?.error?.details?.reason ?? body?.error?.reason;
-    if (status === 404) throw new ConnectError("Your Connect space is being prepared. This takes a few minutes after joining. Please try again soon.", 409, "preparing");
+    if (status === 404) throw new ConnectError("Your SampConnect space is being prepared. This takes a few minutes after joining. Please try again soon.", 409, "preparing");
     if (status === 403 && why === "guardian") throw new ConnectError("We are passing on your parent's yes. Please try again in a few minutes.", 409, "preparing");
-    if (status === 403 && why === "suspended") throw new ConnectError("Your Connect access is paused. Please contact support.", 403, "suspended");
-    if (status === 403) throw new ConnectError("Connect is closed right now. Please come back later.", 403, "closed");
+    if (status === 403 && why === "suspended") throw new ConnectError("Your SampConnect access is paused. Please contact support.", 403, "suspended");
+    if (status === 403) throw new ConnectError("SampConnect is closed right now. Please come back later.", 403, "closed");
     console.error("connect launch answered", status, body?.error?.code || "");
-    throw new ConnectError("Connect can't be opened right now. Please try again in a moment.", NOT_THERE, "unreachable");
+    throw new ConnectError("SampConnect can't be opened right now. Please try again in a moment.", NOT_THERE, "unreachable");
 }
 
 /** Express handler for /me/connect: ConnectErrors keep their own status, code and words. */
@@ -247,7 +247,7 @@ const firstOf = (u) => u?.name?.first || "Your teen";
 const PROMISES = [
     "Games played against the computer, and posts written by our own team.",
     "No messages, no friend requests and no calls. No other member can find or see your teen.",
-    "We send Connect a first name and a member number. Never an e-mail, a phone number, survey answers or health information.",
+    "We send SampConnect a first name and a member number. Never an e-mail, a phone number, survey answers or health information.",
     "You can change your answer to No at any time with the link in our e-mail.",
 ];
 
@@ -266,7 +266,7 @@ async function askParent(req, s, a, teen) {
     if (!got || !(got.modifiedCount || got.upsertedCount)) throw new ConnectError("We have already asked. Please wait for the answer.", 409);
     const user = await User.findById(req.user._id).select("name").lean();
     const link = `https://${req.origin}/api/v1/connect-parent?t=${token}`;
-    const sent = await sendMail(req, parent.email, `May ${firstOf(user)} use Connect on ${BRAND.name}?`, mail(parent, user, link));
+    const sent = await sendMail(req, parent.email, `May ${firstOf(user)} use SampConnect on ${BRAND.name}?`, mail(parent, user, link));
     if (!sent) {
         await ConnectAnswer.updateOne({ origin: req.origin, user: oid(req.user._id) }, { $unset: { askedAt: 1, tokenHash: 1 }, $inc: { asks: -1 } });
         throw new ConnectError("The e-mail could not be sent. Please try again later.", NOT_THERE);
@@ -277,8 +277,8 @@ async function askParent(req, s, a, teen) {
 const mail = (parent, user, link) => `<!doctype html><html lang="en"><body style="margin:0;background:#f3f5fa;font-family:Arial,sans-serif;color:#1c2333">
 <div style="max-width:560px;margin:0 auto;padding:28px 16px"><div style="background:#ffffff;border-radius:14px;padding:28px">
 <p style="margin:0 0 16px;font-weight:bold;color:${BRAND.color}">${esc(BRAND.name)}</p>
-<h1 style="font-size:22px;margin:0 0 14px">May ${esc(firstOf(user))} use Connect?</h1>
-<p style="line-height:1.6">Hello${parent.name ? ` ${esc(parent.name)}` : ""}, ${esc(firstOf(user))} would like to open Connect, the new activity space in our dashboard. It stays closed until you say yes.</p>
+<h1 style="font-size:22px;margin:0 0 14px">May ${esc(firstOf(user))} use SampConnect?</h1>
+<p style="line-height:1.6">Hello${parent.name ? ` ${esc(parent.name)}` : ""}, ${esc(firstOf(user))} would like to open SampConnect, the new activity space in our dashboard. It stays closed until you say yes.</p>
 <ul style="line-height:1.6;padding-left:20px">${PROMISES.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
 <p style="margin:24px 0"><a href="${esc(link)}" style="background:${BRAND.color};color:#ffffff;text-decoration:none;padding:13px 22px;border-radius:9px;display:inline-block">Read and answer</a></p>
 <p style="line-height:1.6;font-size:13px;color:#5a6275">A yes can be given for ${ASK.validDays} days. Please don't forward this e-mail: the link answers in your name.</p>
@@ -306,17 +306,17 @@ export async function parentPage(req, res) {
             if (late && answered !== "yes") return show(410, "This link is too old for a yes", `<p>${esc(name)} can ask you again from the dashboard.</p>`);
             const now = new Date();
             await ConnectAnswer.updateOne({ _id: a._id }, { $set: { guardianConsentAt: now, guardianVersion: CONSENT_VERSION, changedAt: now }, $unset: { guardianDeclinedAt: 1 } });
-            return show(200, "Thank you. You said yes.", `<p>${esc(name)} can open Connect in a few minutes. Keep our e-mail: its link lets you change this to No at any time.</p>`);
+            return show(200, "Thank you. You said yes.", `<p>${esc(name)} can open SampConnect in a few minutes. Keep our e-mail: its link lets you change this to No at any time.</p>`);
         }
         if (answer === "no") {
             const now = new Date();
             await ConnectAnswer.updateOne({ _id: a._id }, { $set: { guardianDeclinedAt: now, guardianVersion: CONSENT_VERSION, changedAt: now } });
-            return show(200, "You said no.", `<p>Connect stays closed for ${esc(name)}. Nothing else changes.</p>`);
+            return show(200, "You said no.", `<p>SampConnect stays closed for ${esc(name)}. Nothing else changes.</p>`);
         }
-        if (answered === "yes") return show(200, `${name} may use Connect`, `<p>You said yes. You can change this at any time.</p>${form(false)}`);
-        if (answered === "no") return show(200, `Connect is closed for ${name}`, `<p>You said no.${late ? "" : " You can still change it."}</p>${late ? "" : form(true)}`);
-        if (late) return show(410, "This link is too old for a yes", `<p>${esc(name)} can ask you again from the dashboard. Connect stays closed until you say yes.</p>`);
-        return show(200, `May ${name} use Connect?`, `<p>Connect is the new activity space in our dashboard. For teens it is limited:</p><ul>${PROMISES.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>${form(true)}`);
+        if (answered === "yes") return show(200, `${name} may use SampConnect`, `<p>You said yes. You can change this at any time.</p>${form(false)}`);
+        if (answered === "no") return show(200, `SampConnect is closed for ${name}`, `<p>You said no.${late ? "" : " You can still change it."}</p>${late ? "" : form(true)}`);
+        if (late) return show(410, "This link is too old for a yes", `<p>${esc(name)} can ask you again from the dashboard. SampConnect stays closed until you say yes.</p>`);
+        return show(200, `May ${name} use SampConnect?`, `<p>SampConnect is the new activity space in our dashboard. For teens it is limited:</p><ul>${PROMISES.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>${form(true)}`);
     } catch (e) {
         console.error("connect parent page:", e.message);
         return show(500, "Something went wrong", "<p>Please try the link again in a moment.</p>");

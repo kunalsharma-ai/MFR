@@ -1,11 +1,12 @@
 "use client";
-// Connect on MyFrequentRewards: gives the shared screens (Connect.jsx, the same file on the other panels' sites) this site's API
+// SampConnect on MyFrequentRewards: gives the shared screens (Connect.jsx, the same file on the other panels' sites) this site's API
 // and router.
 import React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { api } from "@/util";
 import { useHub } from "../store";
 import { ConnectNotice, ConnectPage, useConnectState } from "./Connect.jsx";
+export { ConnectLogo } from "./Connect.jsx";
 import "./connect.css";
 
 const PATH = "/api/v1/me/connect";
@@ -29,7 +30,7 @@ function useSite() {
 }
 const useMemberKey = () => useHub().member?._id || null;
 
-/** { show, unread }: whether the menu shows Connect, and its unread messages. */
+/** { show, unread }: whether the menu shows SampConnect, and its unread messages. */
 export const useConnect = () => useConnectState(useSite(), useMemberKey());
 export const ConnectScreen = () => <ConnectPage site={useSite()} member={useMemberKey()} />;
 export const ConnectPopup = () => <ConnectNotice site={useSite()} member={useMemberKey()} quiet={BUSY.test(usePathname() || "")} />;

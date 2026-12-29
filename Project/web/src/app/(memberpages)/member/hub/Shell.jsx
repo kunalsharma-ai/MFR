@@ -38,7 +38,7 @@ import AllPrimaryDone from "./v11/allDone.jsx";
 import ProfilePrompt from "./v13/profilePrompt.jsx";
 import { SocialPopup, useSocial } from "./social/index.jsx";
 import { EventBanner, EventThemeProvider, eventVars } from "./v14/eventTheme.jsx";
-import { ConnectPopup, useConnect } from "./connect/index.jsx";
+import { ConnectLogo, ConnectPopup, useConnect } from "./connect/index.jsx";
 import "./v8/v8.css";
 import "./v9/v9.css";
 import "./v9/cards.css";
@@ -560,7 +560,7 @@ function JumpTo() {
               {list.length ? list.map((it, i) => (
                 <li key={it.key} role="option" aria-selected={i === at}>
                   <button type="button" className={`hj-opt t${it.tone} ${i === at ? "on" : ""}`} onMouseEnter={() => setAt(i)} onClick={() => go(it)}>
-                    <span className="hn-ic"><Icon name={it.icon} size={18} /></span><span><b>{t(it.label)}</b><small>{t(it.hint)}</small></span>
+                    <span className="hn-ic">{it.key === "connect" ? <ConnectLogo size={26} /> : <Icon name={it.icon} size={18} />}</span><span><b>{t(it.label)}</b><small>{t(it.hint)}</small></span>
                   </button>
                 </li>
               )) : <li className="hj-none">{t("v5.jumpNone")}</li>}
@@ -622,7 +622,7 @@ function SideNav({ pathname, open, onClose, hub, alerts, surveys, rail, onRail }
                   return (
                     <li key={it.key}>
                       <Link href={it.href} title={rail ? t(it.label) : undefined} className={`hn-link s-${it.key} t${it.tone} ${on ? "is-on" : ""}`} aria-current={on ? "page" : undefined} onClick={() => { play("tap"); onClose(); }}>
-                        <span className="hn-ic"><Icon name={it.icon} size={20} /></span>
+                        <span className="hn-ic">{it.key === "connect" ? <ConnectLogo size={26} /> : <Icon name={it.icon} size={20} />}</span>
                         <span className="hn-tx"><b>{t(it.label)}</b></span>
                         {b ? <span className={`hn-badge ${b.dot ? "dot" : ""}`} aria-label={t(b.tip, { n: b.n })}>{b.dot ? "" : b.n > 99 ? "99+" : b.n}</span> : null}
                       </Link>
