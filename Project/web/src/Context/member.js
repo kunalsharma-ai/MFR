@@ -1,4 +1,5 @@
 "use client";
+import { leaveConnect } from "@/app/(memberpages)/member/hub/connect/push.js";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { api } from "@/util";
@@ -140,6 +141,7 @@ export function MemberProvider({ children }) {
     else updateMe(data);
   }
   async function Logout() {
+    await leaveConnect(); // SampConnect's notifications in this browser end here
     await api.delete("/api/v1/me");
 
     if (typeof window === "undefined") return;

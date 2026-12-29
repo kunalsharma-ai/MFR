@@ -57,7 +57,10 @@
 @keyframes cnx-beat { 50% { transform: scale(1.07); } }
 
 /* SampConnect itself: a popover only for the top layer; closed, it is a normal part of the page */
-.cnx-page { position: static; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; background: none; display: flex; flex-direction: column; gap: 10px; height: calc(100dvh - 128px); min-height: 520px; }
+.cnx-page { position: static; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; background: none; display: flex; flex-direction: column; gap: 10px; height: calc(100dvh - var(--cnx-top, 112px) - 20px); min-height: 440px; }
+/* it fills what is left of the window, so the dashboard's page does not scroll behind it */
+main:has(.cnx-page) { padding-bottom: 0 !important; }
+main:has(.cnx-page) > footer { display: none; }
 .cnx-bar { display: flex; justify-content: flex-end; }
 .cnx-bar button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 14px; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; color: var(--c-ink); background: var(--c-card); border: 1px solid var(--c-line); border-radius: 10px; }
 .cnx .cnx-back { display: none; }
@@ -86,10 +89,56 @@
 @keyframes cnx-curtain { 0% { clip-path: circle(130% at 50% 42%); } to { clip-path: circle(0% at 50% 42%); } }
 @keyframes cnx-through { to { opacity: 0; transform: scale(1.5); } }
 
+/* what is new, on every page of the dashboard */
+.cnx-toasts { position: fixed; z-index: 1350; top: calc(84px + env(safe-area-inset-top)); inset-inline-end: max(16px, env(safe-area-inset-right)); display: grid; gap: 10px; width: min(380px, calc(100vw - 24px)); margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.cnx-toast { position: relative; pointer-events: auto; border-radius: 18px; border: 1px solid var(--c-line); background: var(--c-card); box-shadow: 0 18px 44px -14px #05051e73; animation: cnx-toast .5s cubic-bezier(.2, 1.2, .4, 1); }
+.cnx-toast.is-done { padding: 14px 18px; font-size: .92rem; border-inline-start: 5px solid #12825c; }
+.cnx-toast button { font: inherit; cursor: pointer; color: inherit; }
+.cnx-toast-main { display: flex; align-items: center; gap: 13px; width: 100%; padding: 13px 46px 13px 14px; text-align: start; border: 0; border-radius: inherit; background: none; }
+[dir=rtl] .cnx-toast-main { padding: 13px 14px 13px 46px; }
+.cnx-toast-main:hover { background: color-mix(in srgb, #12825c 8%, transparent); }
+.cnx-toast-face { position: relative; flex: none; width: 46px; height: 46px; }
+.cnx-toast-face > :is(img, b) { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; object-fit: cover; font-size: 1.15rem; color: #fff; background: linear-gradient(135deg, #0e7a5f, #0b4f3b); }
+.cnx-toast-face > i { position: absolute; right: -4px; bottom: -4px; display: grid; border-radius: 7px; box-shadow: 0 0 0 2px var(--c-card); }
+.cnx-toast-words { display: grid; min-width: 0; line-height: 1.35; font-size: .94rem; }
+.cnx-toast-words b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
+.cnx-toast-words span { color: var(--c-mut); }
+.cnx .cnx-toast-x { position: absolute; top: 8px; inset-inline-end: 8px; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; font-size: 1.3rem; line-height: 1; background: none; }
+.cnx .cnx-toast-x:hover { background: color-mix(in srgb, var(--c-ink) 9%, transparent); }
+.cnx-toast-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 14px 12px; border-top: 1px solid var(--c-line); font-size: .86rem; }
+.cnx-toast-offer > span { flex: 1 1 180px; }
+.cnx .cnx-toast-offer button { min-height: 34px; padding: 4px 13px; border-radius: 9px; font-weight: 700; border: 1px solid var(--c-line); background: none; }
+.cnx .cnx-toast-offer button:first-of-type { color: #fff; border-color: transparent; background: #0e7a5f; }
+@keyframes cnx-toast { from { opacity: 0; transform: translateY(-18px) scale(.95); } }
+
+/* the SAM Network Terms at sign-up */
+.cnx-terms { position: fixed; inset: 0; z-index: 1360; display: grid; place-items: center; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 18px; border: 0; overflow: hidden; background: radial-gradient(circle at 20% 0%, #14936c, #0b4f3b 45%, #04211a); }
+.cnx-terms-card { display: flex; flex-direction: column; width: min(100%, 860px); max-height: 100%; border-radius: 26px; overflow: hidden; background: var(--c-card); box-shadow: 0 40px 110px #05051e80; animation: cnx-land .5s cubic-bezier(.2, 1.1, .3, 1); }
+.cnx-terms header { display: flex; align-items: center; gap: 20px; padding: 24px 28px 18px; }
+.cnx-terms header svg { flex: none; border-radius: 20px; box-shadow: 0 10px 26px -10px #06281d; }
+.cnx-terms header small { font-weight: 700; letter-spacing: .02em; color: var(--c-mut); }
+.cnx-terms .cnx-terms-card h1 { outline: 0 !important; box-shadow: none !important; }
+.cnx-terms header p { margin-top: 6px; color: var(--c-mut); }
+.cnx-terms-text { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; padding: 4px 28px 18px; }
+.cnx-terms-text:focus-visible { outline: 3px solid #12a077; outline-offset: -3px; }
+.cnx-terms-text section { --t: #12825c; padding: 16px 18px; border-radius: 18px; background: color-mix(in srgb, var(--t) 8%, var(--c-card)); border: 1px solid color-mix(in srgb, var(--t) 24%, transparent); }
+.cnx-terms-text :is(.is-profile, .is-conduct) { --t: #b45309; }
+.cnx-terms-text :is(.is-messages, .is-complaints) { --t: #2563eb; }
+.cnx-terms-text .is-privacy { --t: #7c3aed; }
+.cnx-terms-text .is-complaints { grid-column: 1 / -1; }
+.cnx-terms-text h2 { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; }
+.cnx-terms-text h2 i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; font-style: normal; font-size: .95rem; color: #fff; background: var(--t); }
+.cnx-terms-text ul { margin: 10px 0 0; padding-inline-start: 18px; list-style: disc; font-size: .93rem; }
+.cnx-terms-text li { margin: .4em 0; }
+.cnx-terms footer { display: grid; gap: 12px; padding: 16px 28px 22px; border-top: 1px solid var(--c-line); }
+.cnx-terms footer label { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; font-weight: 700; cursor: pointer; border: 2px solid color-mix(in srgb, #12825c 45%, transparent); }
+.cnx-terms footer input { appearance: auto; flex: none; width: 24px; height: 24px; margin: 0; accent-color: #0e7a5f; }
+.cnx-terms footer > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.cnx-terms footer a { color: inherit; text-decoration: underline; }
+
 /* full screen */
 .cnx-page.is-wide { position: fixed; inset: 0; width: 100%; z-index: 1300; height: 100dvh; min-height: 0; gap: 0; background: var(--c-card); }
-.cnx-page.is-wide .cnx-bar { justify-content: space-between; padding: 6px 12px; }
-.cnx-page.is-wide .cnx-back { display: inline-flex; }
+.cnx-page.is-wide .cnx-bar { padding: 6px 12px; }
 .cnx-page.is-wide .cnx-stage { border-radius: 0; border-width: 1px 0 0; }
 .cnx-scene { display: block; width: 100%; height: auto; overflow: visible; }
 .cnx-line { fill: none; stroke: #ffffff80; stroke-width: 2; stroke-dasharray: 100; animation: cnx-write .7s calc(.75s + var(--i) * .11s) ease-out backwards; }
@@ -133,6 +182,14 @@
   .cnx .cnx-back { display: inline-flex; min-height: 44px; }
   .cnx .cnx-size { display: none; }
   .cnx-stage { border-radius: 0; border-width: 1px 0 0; }
+  .cnx-toasts { top: calc(70px + env(safe-area-inset-top)); inset-inline: 12px; width: auto; }
+  .cnx-terms { padding: 0; }
+  .cnx-terms-card { height: 100%; border-radius: 0; }
+  .cnx-terms header { align-items: flex-start; gap: 14px; padding: 18px 18px 12px; }
+  .cnx-terms header svg { width: 46px; height: 46px; border-radius: 14px; }
+  .cnx-terms-text { grid-template-columns: minmax(0, 1fr); padding: 4px 18px 14px; }
+  .cnx-terms footer { padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); }
+  .cnx-terms footer .cnx-btn { flex: 1; }
   .cnx-card, .cnx-pop-card { grid-template-columns: minmax(0, 1fr); }
   .cnx-card { padding: 24px 20px; }
   .cnx-pop-art { padding: 10px; }
