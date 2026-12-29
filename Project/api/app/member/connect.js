@@ -21,7 +21,7 @@ const ASK = { everyDays: 1, max: 5, validDays: 14 }; // a teen may ask once a da
 const CONSENT_VERSION = "connect-teen-2026-12-28";
 const NOTICE = Object.freeze({
     title: "New: Connect, your digital space",
-    message: "Meet other members, join communities, play games and keep your streak. Other members can find you by your first name and initial. They never see your e-mail, phone, surveys or answers.",
+    message: "Meet people, join communities, play games and keep your streak. Everyone on SampConnect, also people from outside this site, can find you by your first name and initial. They never see your e-mail, phone, surveys or answers.",
 });
 
 // not a 502-504: the sites take those for their own server being down

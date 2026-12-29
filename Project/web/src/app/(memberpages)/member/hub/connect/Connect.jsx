@@ -232,7 +232,7 @@ export function ConnectNotice({ site, member, quiet }) {
         <div className="cnx-pop-body">
           <h2 id="cnx-pop-t">{notice.title}</h2>
           <p id="cnx-pop-m">{notice.message}</p>
-          <p className="cnx-small">{notice.days > 0 ? `Other members can find you after ${notice.days} ${notice.days === 1 ? "day" : "days"}.` : "Other members can find you from today."} Don't want that? Choose No thanks, now or later in Connect's settings. <a href={notice.privacy} target="_blank" rel="noopener">Privacy policy</a></p>
+          <p className="cnx-small">{notice.days > 0 ? `People on SampConnect can find you after ${notice.days} ${notice.days === 1 ? "day" : "days"}.` : "People on SampConnect can find you from today."} Don't want that? Choose No thanks, now or later in Connect's settings. <a href={notice.privacy} target="_blank" rel="noopener">Privacy policy</a></p>
           {error && <p className="cnx-error" role="alert">{error}</p>}
           <div className="cnx-row">
             <button type="button" className="cnx-btn" disabled={Boolean(busy)} onClick={() => answer("ok", site.go)}>Take a look</button>
