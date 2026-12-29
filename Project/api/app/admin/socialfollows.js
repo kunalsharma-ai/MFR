@@ -5,21 +5,17 @@
 // reason. Approving credits the page's points once as a Reward line (category "social", key "social:<request id>"), so
 // the member's balance (engagement/ledger.js) and MADP's ledger both show it. An approved request is final. The panel's
 // own /admin/socials page decides through the same decide().
-import fs from "fs";
-import path from "path";
 import mongoose from "mongoose";
 import { SocialFollow, Reward, User } from "../model/index.js";
 import { AdminError } from "./http.js";
 import { maskEmail } from "./mask.js";
-import { findShot } from "../utils/socialShots.js";
+import { shotForMadp } from "../utils/socialShots.js";
 
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 const isId = (v) => /^[a-f0-9]{24}$/i.test(String(v || ""));
 const STATUSES = ["pending", "approved", "rejected"];
 const live = { isDeleted: { $ne: true } };
 const short = (u) => [u?.name?.first, u?.name?.last ? `${String(u.name.last)[0]}.` : ""].filter(Boolean).join(" ") || "Member";
-const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
-const MAX_SHOT = 5 * 1024 * 1024;
 
 function view(f, u) {
     return {
@@ -65,22 +61,13 @@ export async function list(origin, q = {}) {
     };
 }
 
-function screenshotOf(name) {
-    const file = name ? findShot(name) : "";
-    if (!file || fs.statSync(file).size > MAX_SHOT) return null;
-    const ext = path.extname(file).slice(1).toLowerCase();
-    return { contentType: MIME[ext] || "application/octet-stream", data: fs.readFileSync(file).toString("base64") };
-}
-
 /** One request with its screenshot (base64), for MADP to show next to the decision. */
 export async function get(origin, id) {
     if (!isId(id)) throw new AdminError("not_found", "Not found", 404);
     const f = await SocialFollow.findOne({ _id: oid(id), origin, ...live }).lean();
     if (!f) throw new AdminError("not_found", "Not found", 404);
     const u = await User.findOne({ _id: f.user, origin }).select("name mail").lean();
-    let screenshot = null;
-    try { screenshot = screenshotOf(f.screenshot); } catch { screenshot = null; }
-    return { ...view(f, u), screenshot };
+    return { ...view(f, u), screenshot: f.screenshot ? await shotForMadp(f.screenshot) : null };
 }
 
 /**

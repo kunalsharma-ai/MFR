@@ -8,6 +8,27 @@ import React from "react";
 
 const POPUP_SECONDS = 15; // the launch pop-up closes by itself after this
 const MAX_SHOT = 5 * 1024 * 1024;
+// A web server may refuse more than 1 MB, so a bigger screenshot is sent as a smaller JPG that is still easy to read.
+const EASY_UPLOAD = 900 * 1024;
+async function fitForUpload(file) {
+  if (file.size <= EASY_UPLOAD) return file;
+  try {
+    const picture = await createImageBitmap(file);
+    for (const [side, quality] of [[2200, 0.85], [1600, 0.8], [1200, 0.75]]) {
+      const by = Math.min(1, side / Math.max(picture.width, picture.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(picture.width * by));
+      canvas.height = Math.max(1, Math.round(picture.height * by));
+      const pen = canvas.getContext("2d");
+      pen.fillStyle = "#fff"; // a see-through PNG would turn black
+      pen.fillRect(0, 0, canvas.width, canvas.height);
+      pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+      const small = await new Promise((done) => canvas.toBlob(done, "image/jpeg", quality));
+      if (small && small.size <= EASY_UPLOAD) return new File([small], "screenshot.jpg", { type: "image/jpeg" });
+    }
+  } catch { /* this browser can't do it: the file goes as it is */ }
+  return file;
+}
 const SHOT_TYPES = ["image/jpeg", "image/png", "image/webp"];
 // the platforms' own logos, from Font Awesome Free 6.7.2 brands (CC BY 4.0, https://fontawesome.com/license/free)
 const PLATFORM = {
@@ -408,9 +429,9 @@ function SubmitForm({ activity, old, data, site, onSent, onClose }) {
     if (takesLink) body.append("url", url.trim());
     if (needs.handle) body.append("handle", handle.trim());
     body.append("comment", comment.trim());
-    if (shot) body.append("screenshot", shot);
     setBusy(true);
     try {
+      if (shot) body.append("screenshot", await fitForUpload(shot));
       onSent(await site.send(body));
     } catch (x) {
       setError(x.message);
