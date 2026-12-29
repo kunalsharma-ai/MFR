@@ -230,8 +230,10 @@ async function launch(s, externalUserId, section) {
         if (/^https:\/\//.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url)) return { url };
     }
     const why = body?.error?.details?.reason ?? body?.error?.reason;
-    if (status === 404) throw new ConnectError("Your SampConnect space is being prepared. This takes a few minutes after joining. Please try again soon.", 409, "preparing");
-    if (status === 403 && why === "guardian") throw new ConnectError("We are passing on your parent's yes. Please try again in a few minutes.", 409, "preparing");
+    if (status === 404 && why === "held") throw new ConnectError("Your profile is missing something SampConnect needs first, such as your date of birth. Please check your profile, or write to our support team.", 409, "held");
+    if (status === 404 && why === "left_out") throw new ConnectError("SampConnect isn't open for your kind of account yet. We will tell you when it is.", 409, "closed");
+    if (status === 404) throw new ConnectError("We are making your SampConnect space right now. It opens by itself, usually in less than a minute.", 409, "preparing");
+    if (status === 403 && why === "guardian") throw new ConnectError("We are passing on your parent's yes. It opens by itself, usually in less than a minute.", 409, "preparing");
     if (status === 403 && why === "suspended") throw new ConnectError("Your SampConnect access is paused. Please contact support.", 403, "suspended");
     if (status === 403) throw new ConnectError("SampConnect is closed right now. Please come back later.", 403, "closed");
     console.error("connect launch answered", status, body?.error?.code || "");
