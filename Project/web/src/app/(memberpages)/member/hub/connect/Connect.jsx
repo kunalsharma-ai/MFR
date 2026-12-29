@@ -1,10 +1,12 @@
 "use client";
 // SampConnect in the member area: the page that opens it, the first notice, the round button and what waits for the bell.
 // MADP decides who sees it; this only shows the answer of GET /api/v1/me/connect. The same file is used by the T2O, MFR and MHO
-// sites. Each site passes its own `site`: { name, state(), news(), act({ action, section? }), go(section?), home() } - state,
-// news and act throw an Error with words for the member (and its `code`) when the server refuses.
+// sites. Each site passes its own `site`: { name, state(), news(fresh?), terms(), push(body), act({ action, section? }),
+// go(section?, link?), home() } - all that ask the server throw an Error with words for the member (and its `code`) when the server refuses.
 import React from "react";
 import { createPortal } from "react-dom";
+import { pushOff, pushOn, pushState } from "./push.js";
+import { SamTerms } from "./SamTerms.jsx";
 
 const SECTION = /^[a-z-]{2,20}$/;
 const LOOKS = [5, 5, 5, 10, 10, 20]; // seconds between two looks while the account is being made; then every 30
@@ -18,21 +20,32 @@ const ICON = {
   back: "M15 5l-7 7 7 7",
 };
 /** The SampConnect logo, for the menu, the page and the notice. The words beside it name it. */
-export const ConnectLogo = ({ size = 24, className, x, y }) => (
-  <svg x={x} y={y} className={className} viewBox="0 0 120 120" width={size} height={size} aria-hidden="true" focusable="false">
-    <rect width="120" height="120" rx="34" fill="#fff" />
-    <g transform="translate(15 15) scale(.75)" fill="none">
-      <path className="cnx-l-bubble" d="M60 12C90 12 108 30 108 54C108 78 90 94 62 94C56 94 50 93 45 91L22 104L29 85C18 77 12 66 12 54C12 30 30 12 60 12Z" fill="#0f6b4f" />
-      <path className="cnx-l-s" d="M73 38C69 31 49 30 47 40C45 50 75 49 73 61C71 72 51 72 46 65" pathLength="100" stroke="#fff" strokeWidth="11" strokeLinecap="round" />
-      <circle className="cnx-l-dot" cx="92" cy="24" r="10" fill="#f5b83d" stroke="#fff" strokeWidth="3" />
+const LEFT = "M17 57V59A29 29 0 0 0 75 59V57", RIGHT = "M45 57V59A29 29 0 0 0 103 59V57";
+/** Two people linking arms. `tile` puts them on the white tile; `arrive` lets them come in and link arms when they are drawn. */
+export function ConnectLogo({ size = 24, className = "", x, y, tile = true, arrive = false }) {
+  const id = React.useId().replace(/[^\w-]/g, "");
+  const person = (side, d, cx) => (
+    <g className={`cnx-l-man is-${side}`}>
+      <path className="cnx-l-arms" d={d} pathLength="100" fill="none" stroke={`url(#${side}${id})`} strokeWidth="13" strokeLinecap="round" />
+      <circle className="cnx-l-head" cx={cx} cy="31" r="13" fill={`url(#${side}${id})`} />
     </g>
-  </svg>
-);
+  );
+  return (
+    <svg x={x} y={y} className={`cnx-logo${arrive ? " is-arriving" : ""} ${className}`} viewBox="0 0 120 120" width={size} height={size} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={`left${id}`} gradientUnits="userSpaceOnUse" x1="24" y1="16" x2="62" y2="96"><stop stopColor="#2bdca6" /><stop offset="1" stopColor="#0a8060" /></linearGradient>
+        <linearGradient id={`right${id}`} gradientUnits="userSpaceOnUse" x1="52" y1="16" x2="98" y2="92"><stop stopColor="#ffcb52" /><stop offset="1" stopColor="#ff8a2e" /></linearGradient>
+      </defs>
+      {tile && <rect width="120" height="120" rx="34" fill="#fff" />}
+      <g transform={tile ? "translate(12 15.2) scale(.8)" : "translate(0 4)"}>{person("right", RIGHT, 79)}{person("left", LEFT, 41)}</g>
+    </svg>
+  );
+}
 /** The logo with people in orbit around it. Decoration only. */
 const Orbit = () => (
   <span className="cnx-orbit" aria-hidden="true">
     <i className="cnx-ring" /><i className="cnx-ring is-two" />
-    <b className="cnx-core"><ConnectLogo size={76} /></b>
+    <b className="cnx-core"><ConnectLogo size={76} arrive /></b>
     {["#f5b83d", "#22c55e", "#0ea5a0", "#f97316", "#8fe0b6"].map((c, i) => <i key={c} className="cnx-sat" style={{ "--i": i, "--c": c }} />)}
   </span>
 );
@@ -73,7 +86,7 @@ const Scene = () => (
         <g className="cnx-gift" style={{ "--i": i }}><circle r="13" fill="#fff" /><path d={d} fill={c} /></g>
       </g>
     ))}
-    <g className="cnx-heart"><ConnectLogo size={92} x="134" y="104" /></g>
+    <g className="cnx-heart"><ConnectLogo size={92} x="134" y="104" arrive /></g>
   </svg>
 );
 
@@ -91,7 +104,7 @@ function read(site, member) {
 }
 const learn = (data) => { known.data = data; tellAll(); };
 /** Small things this browser remembers. Without storage (a private window) it simply forgets them. */
-const memory = {
+export const memory = {
   get(key) { try { return JSON.parse(window.localStorage.getItem(key)) || {}; } catch { return {}; } },
   set(key, value) { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* forgotten */ } },
 };
@@ -111,24 +124,37 @@ export function useConnectState(site, member) {
 
 /* ------------------------------------------------------------------------------------------------ the bell */
 // While SampConnect is closed, the bell of the dashboard says what waits there. This server is asked when the page opens, when
-// the member comes back to it, and every two minutes. The answer holds numbers only, never a name or a text.
-const NEWS_EVERY = 120_000, NEWS_REST = 60_000;
+// the member comes back to it, and every 20 seconds while it is in sight. The answer says how many of which kind and who the
+// newest one is from, never what somebody wrote.
+const NEWS_EVERY = 20_000, NEWS_REST = 15_000;
 const many = (n, one, more) => (n === 1 ? `1 ${one}` : `${n > 99 ? "99+" : n} ${more}`);
 const NEWS = {
-  messages: { section: "messages", words: (n) => many(n, "new message", "new messages"), more: "Open Messages to read and answer." },
+  messages: { section: "messages", words: (n) => many(n, "new message", "new messages"), by: "sent you a message", more: "Open Messages to read and answer." },
   support: { section: "messages", words: (n) => many(n, "answer from the support team", "answers from the support team"), more: "Your question has an answer. Open Messages to read it." },
-  requests: { section: "network", words: (n) => many(n, "person wants to connect with you", "people want to connect with you"), more: "Say yes and you can write to each other." },
-  connected: { section: "network", words: (n) => many(n, "person accepted your request", "people accepted your request"), more: "You are connected. Say hello!" },
+  requests: { section: "network", words: (n) => many(n, "person wants to connect with you", "people want to connect with you"), by: "wants to connect with you", more: "Say yes and you can write to each other." },
+  connected: { section: "network", words: (n) => many(n, "person accepted your request", "people accepted your request"), by: "accepted your request", more: "You are connected. Say hello!" },
   updates: { section: "my-space", words: (n) => many(n, "new update", "new updates"), more: "Games, streaks, celebrations and more." },
   welcome: { section: undefined, words: () => "Meet other members and build your network", more: "SampConnect is new in your dashboard." },
 };
 let users = 0, newsTimer = null, askedAt = 0;
+let seenThere = false; // the member has just been in SampConnect: what came before has been shown there
+/** True once after a visit to SampConnect. */
+export const wasSeenThere = () => { const was = seenThere; seenThere = false; return was; };
 let openHere = null; // set while the page is open: SampConnect itself shows what is new, and opens the section
-function askNews(site) {
+/** Whether SampConnect is on the screen: it shows by itself what is new. */
+export const connectIsOpen = () => Boolean(openHere);
+/** Opens SampConnect, at a section or at exactly what a notification was about. */
+export function openConnect(site, section, link) {
+  if (openHere) openHere(section, link);
+  else site.go(section, link || undefined);
+}
+/** A notification has just come: look now. */
+export const lookNow = (site) => { askedAt = 0; askNews(site, true); };
+function askNews(site, fresh = false) {
   const mine = known;
   if (openHere || document.hidden || !mine.data?.show || mine.data.state !== "open" || Date.now() - askedAt < NEWS_REST) return;
   askedAt = Date.now();
-  site.news()
+  site.news(fresh)
     .then((r) => {
       if (known === mine && !openHere) {
         mine.news = Array.isArray(r?.items) ? r.items : [];
@@ -165,8 +191,8 @@ export function useConnectNews(site, member) {
   const seen = member && typeof window !== "undefined" ? memory.get(seenKey(member)) : {};
   const waiting = s.show ? [...(known.member === member ? known.news : []), ...(s.notice ? [{ kind: "welcome", count: 1, at: null }] : [])] : [];
   const items = waiting.filter((i) => NEWS[i.kind]).map((i) => {
-    const w = NEWS[i.kind], said = w.words(i.count);
-    return { id: `sampconnect-${i.kind}`, kind: i.kind, count: i.count, section: w.section, title: i.kind === "welcome" ? "New: SampConnect" : "New notification from SampConnect", body: i.kind === "welcome" ? said : `${said}. ${w.more}`, text: i.kind === "welcome" ? `SampConnect: ${said.toLowerCase()}` : `SampConnect: ${said}`, at: i.at, isNew: i.at ? !(seen[i.kind] >= i.at) : !seen[i.kind] };
+    const w = NEWS[i.kind], said = w.by && i.count === 1 && i.alert?.name ? `${i.alert.name} ${w.by}` : w.words(i.count);
+    return { id: `sampconnect-${i.kind}`, kind: i.kind, count: i.count, alert: i.alert || null, section: w.section, title: i.kind === "welcome" ? "New: SampConnect" : "New notification from SampConnect", body: i.kind === "welcome" ? said : `${said}. ${w.more}`, text: i.kind === "welcome" ? `SampConnect: ${said.toLowerCase()}` : `SampConnect: ${said}`, at: i.at, isNew: i.at ? !(seen[i.kind] >= i.at) : !seen[i.kind] };
   }).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const read = (ids) => {
     const now = memory.get(seenKey(member));
@@ -177,8 +203,7 @@ export function useConnectNews(site, member) {
   };
   const open = (item) => {
     read([item.id]);
-    if (openHere) openHere(item.section);
-    else site.go(item.section);
+    openConnect(site, item.section, item.alert?.open);
   };
   return { items, unread: items.filter((i) => i.isNew).length, open, read };
 }
@@ -239,8 +264,7 @@ export function ConnectButton({ site, member, quiet, slot }) {
         <span className="cnx-wave" aria-hidden="true" />
         <span className="cnx-wave is-two" aria-hidden="true" />
         <span className="cnx-rim" aria-hidden="true" />
-        <span className="cnx-face"><ConnectLogo size={46} /></span>
-        <span className="cnx-moons" aria-hidden="true"><i /><i /><i /></span>
+        <span className="cnx-face"><ConnectLogo size={48} tile={false} arrive /></span>
         {count > 0 ? <span className="cnx-count" aria-hidden="true">{count}</span> : notice ? <span className="cnx-count is-new" aria-hidden="true">New</span> : null}
       </button>
     </span>
@@ -249,20 +273,44 @@ export function ConnectButton({ site, member, quiet, slot }) {
 }
 
 /* ------------------------------------------------------------------------------------------------ the page */
+/** On a phone SampConnect fills the window and keeps one bar with the way back. */
+function usePhone() {
+  const [phone, setPhone] = React.useState(false);
+  React.useEffect(() => {
+    const m = window.matchMedia("(max-width: 760px)"), see = () => setPhone(m.matches);
+    see();
+    m.addEventListener("change", see);
+    return () => m.removeEventListener("change", see);
+  }, []);
+  return phone;
+}
+const LINK = /^\/app\?[\w=&%.:-]{0,590}$/;
 const wantedSection = () => {
   const s = new URLSearchParams(window.location.search).get("s") || "";
   return SECTION.test(s) ? s : undefined;
+};
+const wantedLink = () => {
+  const o = new URLSearchParams(window.location.search).get("o") || "";
+  return LINK.test(o) ? o : undefined;
 };
 /** One line saying that something can't be opened, why, and what can be done. */
 const Card = ({ title, children }) => (
   <section className="cnx cnx-card" aria-live="polite"><Orbit /><div><h1>{title}</h1>{children}</div></section>
 );
 
+/** Closed for this member: an old link leads to the dashboard and says nothing about SampConnect. */
+function Leave({ site }) {
+  React.useEffect(() => { site.home(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export function ConnectPage({ site, member }) {
   const s = useConnectState(site, member);
-  if (!s.ready) return <Card title="Opening SampConnect"><p>One moment, please.</p></Card>;
+  const [terms] = React.useState(() => new URLSearchParams(window.location.search).get("terms") === "1"); // from the sign-up
+  if (terms) return <SamTerms site={site} />;
+  if (!s.ready) return <p className="cnx-soon" role="status">One moment, please.</p>;
   if (s.error) return <Card title="SampConnect can't be opened right now"><p>Please check your internet connection and try again.</p><button type="button" className="cnx-btn" onClick={() => read(site, member)}>Try again</button></Card>;
-  if (!s.show) return <Card title="SampConnect isn't open for you yet"><p>It will appear in your menu as soon as it is.</p><button type="button" className="cnx-btn" onClick={site.home}>Back to dashboard</button></Card>;
+  if (!s.show) return <Leave site={site} />;
   if (s.state === "guardian") return <Guardian site={site} s={s} />;
   return <Frame site={site} />;
 }
@@ -277,7 +325,7 @@ function Guardian({ site, s }) {
   };
   let words;
   if (g.declined) words = <p>Your parent or guardian said no for now. They can change this with the link in our e-mail.</p>;
-  else if (g.canAsk) words = <p>{g.askedAt ? "We have asked, and there is no answer yet. You can send the e-mail once more." : "Games against the computer and posts from our team are waiting for you. First your parent or guardian needs to say yes."} We write to {g.to}.</p>;
+  else if (g.canAsk) words = <p>{g.askedAt ? "We have asked, and there is no answer yet. You can send the e-mail once more." : "Games against the computer are waiting for you. First your parent or guardian needs to say yes."} We write to {g.to}.</p>;
   else if (g.askedAt) words = <p>We have asked your parent or guardian at {g.to}. SampConnect opens right after they say yes.</p>;
   else words = <p>Your parent or guardian needs to say yes first. We can't ask them yet. Please come back later.</p>;
   return (
@@ -291,7 +339,6 @@ function Guardian({ site, s }) {
 
 /* the opening: a scene over the frame until SampConnect says that it is drawn */
 const OPENING = ["Opening SampConnect…", "Finding your people…", "Lighting up your network…", "Almost there…"];
-const SMALL = "sampconnect.small"; // the member chose the smaller page
 let openedBefore = false;
 const CURTAIN = { first: 2600, again: 900, leave: 700, patience: 2500 };
 function Opening({ leaving }) {
@@ -311,38 +358,45 @@ function Opening({ leaving }) {
   );
 }
 
-const TITLES = { preparing: "Your space is almost ready", held: "One thing is missing first", closed: "SampConnect isn't open right now", suspended: "Your access is paused" };
+const TITLES = { preparing: "Your space is almost ready", held: "One thing is missing first", closed: "SampConnect isn't open right now", suspended: "Your access is paused", deleted: "Your account is deleted" };
 function Frame({ site }) {
   const [at, setAt] = React.useState({ step: "asking" });
   const [curtain, setCurtain] = React.useState("on"); // on, leaving, off
   const since = React.useRef(0);
   const liftAt = React.useRef(0);
   const lifting = React.useRef(null);
-  const [wide, setWideState] = React.useState(() => !memory.get(SMALL).on);
-  const setWide = (w) => { setWideState(w); memory.set(SMALL, { on: !w }); };
+  const [wide, setWide] = React.useState(false);
   const frame = React.useRef(null);
   const again = React.useRef([]);
   const alive = React.useRef(true);
+  const goal = React.useRef(null); // SampConnect's address, once it is drawn
 
   // `quietly`: another look while the account is being made; what is on screen stays
-  const open = React.useCallback((section, quietly = false) => {
+  const open = React.useCallback((section, quietly = false, more = {}) => {
     if (!quietly) setAt((a) => ({ ...a, step: "asking" }));
     clearTimeout(lifting.current);
+    goal.current = null;
     since.current = Date.now();
     liftAt.current = 0;
     setCurtain("on");
-    site.act({ action: "open", section })
+    site.act({ action: "open", section, ...more })
       .then(({ url }) => { if (alive.current) setAt({ step: "loading", url, origin: new URL(url).origin }); })
       .catch((e) => { if (alive.current) setAt({ step: "failed", code: e.code, message: e.message }); });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     alive.current = true;
-    openHere = open;
-    open(wantedSection());
+    // SampConnect is drawn: it goes there by itself, nothing is loaded again
+    openHere = (section, link) => {
+      const there = frame.current?.contentWindow, to = goal.current;
+      if (link && there && to) there.postMessage({ type: "connect:open", link }, to);
+      else open(section, false, link ? { open: link } : {});
+    };
+    open(wantedSection(), false, { open: wantedLink() });
     return () => {
       alive.current = false;
       clearTimeout(lifting.current);
       openHere = null;
+      seenThere = true;
       known.news = []; // what was new has been seen there
       askedAt = 0;
       askNews(site);
@@ -365,7 +419,14 @@ function Frame({ site }) {
   React.useEffect(() => {
     const hear = (e) => {
       if (!at.origin || e.origin !== at.origin || e.source !== frame.current?.contentWindow) return;
-      if (e.data?.type === "connect:ready") lift();
+      if (e.data?.type === "connect:ready") { goal.current = at.origin; lift(); }
+      // the button for full screen is in SampConnect's own header
+      if (e.data?.type === "connect:size") { if (e.data.ask === "toggle") resizing.current?.(); else setOwnButton(e.data.ask === "state"); }
+      if (e.data?.type === "connect:notify") {
+        // its page of settings: the browser's notifications belong to this address, so they are asked for here
+        const say = (state) => frame.current?.contentWindow?.postMessage({ type: "connect:notify", state }, at.origin);
+        (e.data.ask === "on" ? pushOn() : e.data.ask === "off" ? pushOff() : pushState()).then(say, () => say("none"));
+      }
       if (e.data?.type === "connect:unread") { known.unread = Math.max(0, Math.floor(Number(e.data.count)) || 0); tellAll(); }
       if (e.data?.type === "connect:expired") {
         // its session ended: open it again, but never in a circle
@@ -388,36 +449,87 @@ function Frame({ site }) {
     const timer = setTimeout(() => open(wantedSection(), true), (LOOKS[looks.current++] || 30) * 1000);
     return () => clearTimeout(timer);
   }, [preparing, at, open]);
-  // The page is full screen unless the member made it smaller; on a phone it always is. It lies over the dashboard. The browser's top layer does that whatever the
-  // dashboard's own layers are, and moves nothing, so SampConnect is not loaded again.
+  // It fills the dashboard's own place. Full screen is the browser's; where there is none (iPhone), and on every phone, it lies
+  // over the dashboard: the browser's top layer does that whatever the dashboard's own layers are, and moves nothing, so
+  // SampConnect is not loaded again.
   const shell = React.useRef(null);
+  const filled = React.useRef(false); // the browser's own full screen is on
   const failed = at.step === "failed";
   React.useEffect(() => {
     const phone = window.matchMedia("(max-width: 760px)");
     const lay = () => {
       const el = shell.current;
-      if (!el?.showPopover) return; // an older browser: position: fixed alone
-      const over = wide || phone.matches, is = el.matches(":popover-open");
+      if (!el) return;
+      // exactly what is left of the window beside the dashboard's menu and below its header
+      const main = el.closest("main");
+      if (main && !wide && !phone.matches) {
+        const set = (name, px) => el.style.setProperty(name, `${Math.round(px * 100) / 100}px`);
+        if (el.matches(":popover-open")) el.hidePopover();
+        for (const name of ["--cnx-x", "--cnx-y"]) set(name, 0);
+        const all = main.getBoundingClientRect(), own = el.getBoundingClientRect();
+        set("--cnx-x", own.left - all.left);
+        set("--cnx-y", own.top - all.top);
+        set("--cnx-w", main.clientWidth);
+        set("--cnx-top", Math.max(0, all.top + window.scrollY));
+      }
+      if (!el.showPopover) return; // an older browser: position: fixed alone
+      const over = (wide && !filled.current) || phone.matches, is = el.matches(":popover-open");
       if (over && !is) el.showPopover();
       if (!over && is) el.hidePopover();
     };
+    const left = () => { if (filled.current && !document.fullscreenElement) { filled.current = false; setWide(false); } };
+    const esc = (e) => { if (e.key === "Escape" && wide) setWide(false); };
     lay();
+    const later = setTimeout(lay, 600); // the header may still be growing
     phone.addEventListener("change", lay);
-    return () => phone.removeEventListener("change", lay);
+    window.addEventListener("resize", lay);
+    // the dashboard's menu folds or its header grows
+    const main = shell.current?.closest("main");
+    const watch = main && window.ResizeObserver ? new ResizeObserver(() => lay()) : null;
+    if (watch) watch.observe(main);
+    document.addEventListener("fullscreenchange", left);
+    document.addEventListener("keydown", esc);
+    return () => {
+      clearTimeout(later);
+      phone.removeEventListener("change", lay);
+      window.removeEventListener("resize", lay);
+      watch?.disconnect();
+      document.removeEventListener("fullscreenchange", left);
+      document.removeEventListener("keydown", esc);
+    };
   }, [wide, failed]);
+  const resize = async () => {
+    if (wide) {
+      if (filled.current) await document.exitFullscreen().catch(() => {});
+      filled.current = false;
+      setWide(false);
+      return;
+    }
+    try { await shell.current.requestFullscreen(); filled.current = true; } catch { filled.current = false; }
+    setWide(true);
+  };
+
+  const [ownButton, setOwnButton] = React.useState(false);
+  const phone = usePhone();
+  const resizing = React.useRef(null);
+  resizing.current = resize;
+  React.useEffect(() => {
+    if (ownButton && at.origin) frame.current?.contentWindow?.postMessage({ type: "connect:size", wide: phone ? null : wide }, at.origin); // a phone keeps the bar with the way back
+  }, [ownButton, wide, phone, at.origin]);
 
   if (failed) return (
     <Card title={TITLES[at.code] || "SampConnect can't be opened right now"}>
       <p>{at.message}</p>
       {preparing && <p className="cnx-dots" role="status"><i /><i /><i /><span className="cnx-sr">Getting it ready</span></p>}
-      {["closed", "suspended", "held"].includes(at.code) ? <button type="button" className="cnx-btn" onClick={site.home}>Back to dashboard</button> : <button type="button" className="cnx-btn" onClick={() => open(wantedSection())}>Try again</button>}
+      {at.code === "deleted" && <button type="button" className="cnx-btn" onClick={() => open(undefined, false, { startAgain: true })}>Start again</button>}
+      {["closed", "suspended", "held", "deleted"].includes(at.code) ? <button type="button" className={`cnx-btn${at.code === "deleted" ? " is-soft" : ""}`} onClick={site.home}>Back to dashboard</button> : <button type="button" className="cnx-btn" onClick={() => open(wantedSection())}>Try again</button>}
     </Card>
   );
   return (
-    <section ref={shell} popover="manual" className={`cnx cnx-page${wide ? " is-wide" : ""}`} aria-label="SampConnect">
+    <section ref={shell} popover="manual" className={`cnx cnx-page${wide ? " is-wide" : ""}${ownButton ? " has-size" : ""}`} aria-label="SampConnect">
       <div className="cnx-bar">
         <button type="button" className="cnx-back" onClick={site.home}><Svg d={ICON.back} size={18} />{site.name}</button>
-        <button type="button" className="cnx-size" onClick={() => setWide(!wide)}><Svg d={wide ? ICON.shrink : ICON.expand} size={16} />{wide ? "Smaller" : "Full screen"}</button>
+        <button type="button" className="cnx-size" data-only-fills={document.fullscreenEnabled ? undefined : ""} onClick={resize} aria-pressed={wide}><Svg d={wide ? ICON.shrink : ICON.expand} size={16} />{wide ? "Exit full screen" : "Full screen"}</button>
       </div>
       <div className="cnx-stage">
         {curtain !== "off" && <Opening leaving={curtain === "leaving"} />}
@@ -457,7 +569,7 @@ export function ConnectNotice({ site, member, quiet }) {
     if (shown.day === today() || shown.n >= HELLOS.max) return undefined;
     let timer;
     const show = () => {
-      // another dialog is open (a tour, the profile reminder, the rewards pop-up): wait until it is closed
+      // another dialog is open (the profile reminder, the rewards pop-up): wait until it is closed
       if (document.hidden || document.querySelector('[aria-modal="true"]')) { timer = setTimeout(show, 1500); return; }
       setLeft(STAYS);
       setOpen(true);

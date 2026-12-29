@@ -194,7 +194,7 @@ export const en = {
   "rw.eyebrow": "Reward vault",
   "rw.title": "Your rewards",
   "rw.sub": "Every point you earn is stored here.",
-  "rw.balance": "Points balance",
+  "rw.balance": "Redeemable Survey Rewards",
   "rw.worth": "About {v}",
   "rw.milestone": "Payout milestone",
   "rw.untilMilestone": "{n} points until your payout milestone",

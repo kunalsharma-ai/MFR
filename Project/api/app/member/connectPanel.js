@@ -2,7 +2,8 @@
 // that guardian is, and its mail service.
 import { sendMail as send } from "../utils/index.js";
 import { guardianOf } from "../engagement/teens.js";
-export const BRAND = { name: "MyFrequentRewards", color: "#3b4fe4", light: "#a5b4fc", privacy: "/privacy" };
+// page: where a click on a notification opens SampConnect
+export const BRAND = { name: "MyFrequentRewards", color: "#3b4fe4", light: "#a5b4fc", privacy: "/privacy", page: "/member/connect?o=" };
 export { guardianAgreed } from "./socialRewardsPanel.js";
 
 /** The parent of a signed-in teen with an active registration: { email, name }, or null. */
