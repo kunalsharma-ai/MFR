@@ -148,6 +148,9 @@ const answerOf = (req) => ConnectAnswer.findOne({ origin: req.origin, user: oid(
 const write = (req, set, more = {}) =>
     ConnectAnswer.updateOne({ origin: req.origin, user: oid(req.user._id) }, { $set: { ...set, changedAt: new Date() }, ...more }, { upsert: true });
 
+// for this panel only, so not a change MADP has to read
+const answered = (req, now) => ConnectAnswer.updateOne({ origin: req.origin, user: oid(req.user._id) }, { $set: { answeredAt: now } }, { upsert: true });
+
 async function openTo(req) {
     if (notAMember(req)) return null;
     const s = await settingOf(req.origin);
@@ -170,8 +173,9 @@ export async function stateFor(req) {
             guardian: { to: parent ? maskEmail(parent.email) : null, askedAt: iso(a?.askedAt), declined: Boolean(a?.guardianDeclinedAt), canAsk: Boolean(parent) && s.guardianMails === true && !wait && (a?.asks || 0) < ASK.max && !a?.guardianDeclinedAt },
         };
     }
-    const due = s.listing === "notice" && !a?.answeredAt && !a?.optedOutAt;
-    return { show: true, teen: false, state: "open", optedOut: Boolean(a?.optedOutAt), notice: due ? { ...(s.notice || NOTICE), days: s.noticeDays ?? 14, privacy: BRAND.privacy } : null };
+    // On a join panel it is an invitation: nobody is listed by it, so it has no days and no date is kept for it.
+    const due = !a?.answeredAt && !a?.optedOutAt, join = s.listing !== "notice";
+    return { show: true, teen: false, state: "open", optedOut: Boolean(a?.optedOutAt), notice: due ? { ...(s.notice || NOTICE), join, days: join ? 0 : s.noticeDays ?? 14, privacy: BRAND.privacy } : null };
 }
 
 /** POST /me/connect { action, section? } */
@@ -185,8 +189,11 @@ export async function act(req) {
 
     if (["seen", "ok", "no"].includes(action)) {
         if (teen) throw new ConnectError("Your parent or guardian decides this.", 403, "guardian");
-        // on a join panel no notice is shown, so a date for one would be untrue
-        if (s.listing !== "notice" && action !== "no") return stateFor(req);
+        // a join panel shows an invitation, not the notice, so a notice date would be untrue: only the answer is kept
+        if (s.listing !== "notice" && action !== "no") {
+            if (action === "ok") await answered(req, now);
+            return stateFor(req);
+        }
         const first = a?.noticeAt ? {} : { noticeAt: now };
         if (action === "seen") { if (!a?.noticeAt) await write(req, first); }
         else await write(req, { ...first, answeredAt: now, ...(action === "no" ? { optedOutAt: now } : {}) });
@@ -196,6 +203,8 @@ export async function act(req) {
     if (action === "open") {
         if (teen && !(saidYes(a) && (await guardianAgreed(req)))) throw new ConnectError("Your parent or guardian needs to say yes first.", 403, "guardian");
         const section = SECTIONS.includes(req.body?.section) ? req.body.section : undefined;
+        waiting.delete(newsKey(req)); // read there in a moment, so the bell asks again afterwards
+        if (!teen && s.listing !== "notice" && !a?.answeredAt) await answered(req, now); // no invitation for who came by themselves
         return launch(s, String(req.user._id), section);
     }
     throw new ConnectError("Unknown action.", 400);
@@ -227,6 +236,52 @@ async function launch(s, externalUserId, section) {
     if (status === 403) throw new ConnectError("SampConnect is closed right now. Please come back later.", 403, "closed");
     console.error("connect launch answered", status, body?.error?.code || "");
     throw new ConnectError("SampConnect can't be opened right now. Please try again in a moment.", NOT_THERE, "unreachable");
+}
+
+/* ------------------------------------------------------------------------------------------------ the bell */
+// What waits in SampConnect while the member is on the dashboard: how many of which kind, and when. SampConnect sends no
+// names and no texts. Each member is asked for at most once a minute, and nobody for a minute after it could not answer.
+const NEWS = { every: 60_000, max: 5000, kinds: ["messages", "requests", "connected", "updates", "support"] };
+const waiting = new Map();
+const newsKey = (req) => `${req.origin}:${req.user._id}`;
+const pausedUntil = new Map(); // SampConnect's address -> time
+
+/** GET /me/connect/news: { items: [{ kind, count, at }] }. Never an error: a bell without SampConnect is still a bell. */
+export async function newsFor(req) {
+    const s = await openTo(req);
+    if (!s || (isTeen(req.user.category) && !(saidYes(await answerOf(req)) && (await guardianAgreed(req))))) return { items: [] };
+    const key = newsKey(req), now = Date.now();
+    const had = waiting.get(key);
+    if (had && now - had.at < NEWS.every) return had.news;
+    if ((pausedUntil.get(s.url) || 0) > now) return { items: [] };
+    const news = askNews(s, String(req.user._id));
+    waiting.delete(key);
+    waiting.set(key, { at: now, news });
+    if (waiting.size > NEWS.max) waiting.delete(waiting.keys().next().value); // the oldest
+    return news;
+}
+async function askNews(s, externalUserId) {
+    try {
+        const r = await fetch(`${s.url}/api/v1/panel-network/news`, {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${unseal(s.key)}` },
+            body: JSON.stringify({ externalUserId }),
+            redirect: "error",
+            signal: AbortSignal.timeout(4_000),
+        });
+        if (!r.ok) throw new Error(`answered ${r.status}`);
+        const body = await r.json();
+        const items = (body?.data ?? body)?.items;
+        return {
+            items: (Array.isArray(items) ? items : [])
+                .filter((i) => NEWS.kinds.includes(i?.kind) && Number(i.count) > 0 && !Number.isNaN(Date.parse(i.at)))
+                .map((i) => ({ kind: i.kind, count: Math.min(100, Math.floor(Number(i.count))), at: iso(i.at) })),
+        };
+    } catch (e) {
+        console.error("connect news:", e.message);
+        pausedUntil.set(s.url, Date.now() + NEWS.every);
+        return { items: [] };
+    }
 }
 
 /** Express handler for /me/connect: ConnectErrors keep their own status, code and words. */

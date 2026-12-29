@@ -744,5 +744,7 @@ router
     .route("/connect")
     .get(connect.memberRoute((req) => connect.stateFor(req)))
     .post(connect.memberRoute((req) => connect.act(req)));
+// and what waits there, for the bell of the dashboard: numbers only
+router.route("/connect/news").get(connect.memberRoute((req) => connect.newsFor(req)));
 
 export default router;

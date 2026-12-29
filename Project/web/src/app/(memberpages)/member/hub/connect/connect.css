@@ -1,5 +1,5 @@
-/* SampConnect in the member area: the page around it and the first notice. The same file on the T2O, MFR and MHO sites; the
-   colours below come from each site's own theme. */
+/* SampConnect in the member area: the page around it, the first notice, the round button and the bell. The same file on the T2O,
+   MFR and MHO sites; the colours below come from each site's own theme. */
 .cnx {
   --c-ac: var(--mb-primary, var(--accent, var(--primary, #2f5bff)));
   --c-ink: var(--mb-text, var(--ink, var(--text, #121a3d)));
@@ -39,32 +39,78 @@
 @keyframes cnx-round { from { transform: rotate(var(--a)) translateX(75px); } to { transform: rotate(calc(var(--a) + 360deg)) translateX(75px); } }
 @keyframes cnx-beat { 50% { transform: scale(1.07); } }
 
-/* SampConnect itself */
-/* a popover only for the top layer; closed, it is a normal part of the page */
+/* SampConnect itself: a popover only for the top layer; closed, it is a normal part of the page */
 .cnx-page { position: static; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; background: none; display: flex; flex-direction: column; gap: 10px; height: calc(100dvh - 128px); min-height: 520px; }
 .cnx-bar { display: flex; justify-content: flex-end; }
 .cnx-bar button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 14px; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; color: var(--c-ink); background: var(--c-card); border: 1px solid var(--c-line); border-radius: 10px; }
 .cnx .cnx-back { display: none; }
 .cnx-stage { position: relative; flex: 1; min-height: 0; border-radius: 20px; overflow: hidden; border: 1px solid var(--c-line); background: var(--c-card); }
 .cnx-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.cnx-wait { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; gap: 18px; text-align: center; font-weight: 600; background: var(--c-card); }
+
+/* the opening: a scene over the frame, lifted like a curtain when SampConnect is drawn */
+.cnx-wait { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 16px; overflow: hidden; text-align: center; font-weight: 600; color: #fff; background: radial-gradient(circle at 50% 42%, #14936c, #0b4f3b 45%, #04211a); }
+.cnx-wait:before { content: ""; position: absolute; inset: -40px; opacity: .22; background-image: radial-gradient(#fff 1px, transparent 1.4px); background-size: 34px 34px; animation: cnx-stars 14s linear infinite; }
+.cnx-wait > * { position: relative; }
+.cnx-wait 
+/* people arrive, get connected, and the logo beats in the middle */
+.cnx-scene { width: min(88vw, 440px, 72vh); }
+.cnx-wait p { min-height: 1.6em; animation: cnx-words .45s ease-out; }
+.cnx-name { font-size: clamp(1.7rem, 5vw, 2.5rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.cnx-name i { display: inline-block; font-style: normal; animation: cnx-letter .5s calc(.5s + var(--i) * 55ms) cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.cnx-load { width: 180px; height: 5px; margin-top: 4px; border-radius: 9px; overflow: hidden; background: #ffffff2e; }
+.cnx-load:after { content: ""; display: block; height: 100%; width: 45%; border-radius: 9px; background: linear-gradient(90deg, #f5b83d, #fde68a); animation: cnx-load 1.2s ease-in-out infinite; }
+.cnx-wait.is-leaving { pointer-events: none; animation: cnx-curtain .7s cubic-bezier(.7, 0, .3, 1) forwards; }
+.cnx-wait.is-leaving > * { animation: cnx-through .5s ease-in forwards; }
+.cnx-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes cnx-stars { to { transform: translate(34px, 34px); } }
+@keyframes cnx-words { 0% { opacity: 0; transform: translateY(8px); } }
+@keyframes cnx-letter { 0% { opacity: 0; transform: translateY(22px) rotate(-8deg); } }
+@keyframes cnx-load { 0% { transform: translate(-110%); } to { transform: translate(240%); } }
+@keyframes cnx-curtain { 0% { clip-path: circle(130% at 50% 42%); } to { clip-path: circle(0% at 50% 42%); } }
+@keyframes cnx-through { to { opacity: 0; transform: scale(1.5); } }
+
+/* full screen */
 .cnx-page.is-wide { position: fixed; inset: 0; width: 100%; z-index: 1300; height: 100dvh; min-height: 0; gap: 0; background: var(--c-card); }
 .cnx-page.is-wide .cnx-bar { justify-content: space-between; padding: 6px 12px; }
 .cnx-page.is-wide .cnx-back { display: inline-flex; }
 .cnx-page.is-wide .cnx-stage { border-radius: 0; border-width: 1px 0 0; }
+.cnx-scene { display: block; width: 100%; height: auto; overflow: visible; }
+.cnx-line { fill: none; stroke: #ffffff80; stroke-width: 2; stroke-dasharray: 100; animation: cnx-write .7s calc(.75s + var(--i) * .11s) ease-out backwards; }
+.cnx-line.is-round { stroke: #ffffff3d; stroke-dasharray: 100; animation-delay: calc(1.4s + var(--i) * .09s); }
+.cnx-spark { fill: none; stroke: #fde68a; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 5 200; stroke-dashoffset: 6; animation: cnx-travel 2.8s calc(1.8s + var(--i) * .37s) ease-in-out infinite; }
+.cnx-man { animation: cnx-arrive .75s calc(.15s + var(--i) * .11s) cubic-bezier(.2, 1.4, .4, 1) backwards, cnx-sway 3.6s calc(1.2s + var(--i) * -.5s) ease-in-out infinite; }
+.cnx-gift { animation: cnx-gift .5s calc(1.9s + var(--i) * .18s) cubic-bezier(.3, 1.8, .5, 1) backwards, cnx-sway 3s calc(2.4s + var(--i) * -.6s) ease-in-out infinite; }
+.cnx-heart { transform-box: fill-box; transform-origin: center; animation: cnx-beat 2.4s 1.6s ease-in-out infinite; }
+.cnx-heart > svg { filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .35)); }
+.cnx-halo { fill: none; stroke: #ffffff8c; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: cnx-halo 2.8s ease-out infinite; }
+.cnx-halo.is-two { animation-delay: 1.4s; }
+@keyframes cnx-arrive { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); } }
+@keyframes cnx-sway { 50% { transform: translateY(-5px); } }
+@keyframes cnx-gift { 0% { opacity: 0; transform: scale(0); } }
+@keyframes cnx-travel { 0% { stroke-dashoffset: 6; opacity: 1; } 55% { stroke-dashoffset: -92; opacity: 1; } 60%, to { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes cnx-halo { 0% { opacity: .8; transform: scale(.75); } to { opacity: 0; transform: scale(1.9); } }
 
 /* the first notice */
 .cnx-pop { position: fixed; inset: 0; z-index: 1400; display: flex; padding: 16px; overflow: auto; background: rgba(9, 8, 30, .62); animation: cnx-fade .25s; }
-.cnx-pop-card { flex: none; margin: auto; display: grid; grid-template-columns: 250px minmax(0, 1fr); width: min(100%, 760px); border-radius: 28px; overflow: hidden; background: var(--c-card); box-shadow: 0 40px 110px rgba(5, 5, 30, .5); animation: cnx-land .55s cubic-bezier(.2, 1.1, .3, 1); }
-.cnx-pop-art { display: grid; place-items: center; padding: 20px; background: linear-gradient(150deg, #062b20, #0f6b4f); --c-card: #0b4f3b; }
-.cnx-pop-art .cnx-ring { border-color: rgba(255, 255, 255, .45); }
-.cnx-pop-body { display: grid; gap: 14px; padding: 30px; }
+.cnx-pop-card { position: relative; flex: none; margin: auto; display: grid; grid-template-columns: 330px minmax(0, 1fr); width: min(100%, 840px); border-radius: 28px; overflow: hidden; background: var(--c-card); box-shadow: 0 40px 110px #05051e80; animation: cnx-land .55s cubic-bezier(.2, 1.1, .3, 1); }
+.cnx-pop-art { position: relative; display: grid; place-items: center; padding: 18px; overflow: hidden; background: radial-gradient(circle at 50% 45%, #14936c, #0b4f3b 60%, #062b20); }
+.cnx-pop-body { display: grid; align-content: center; gap: 14px; padding: 30px; }
+.cnx-pop-body h2 { padding-inline-end: 40px; }
 .cnx-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.cnx-good { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cnx-good li { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 99px; font-size: .88rem; font-weight: 700; color: var(--c-ink); background: color-mix(in srgb, #12825c 15%, var(--c-card)); border: 1px solid color-mix(in srgb, #12825c 35%, transparent); animation: cnx-gift .5s calc(.5s + var(--i) * .16s) cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.cnx .cnx-btn.is-main { position: relative; overflow: hidden; box-shadow: 0 10px 24px -8px #0f6b4fb3; }
+.cnx .cnx-btn.is-main:after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translate(-110%); animation: cnx-shine 3.2s 1.4s ease-in-out infinite; }
+.cnx .cnx-close { position: absolute; z-index: 2; top: 12px; inset-inline-end: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: var(--c-ink); background: color-mix(in srgb, var(--c-ink) 8%, var(--c-card)); }
+.cnx-timer { position: absolute; inset: 0; transform: rotate(-90deg); }
+.cnx-timer circle { fill: none; stroke: #12a077; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset 1s linear; }
+.cnx-confetti { position: absolute; inset: 0; pointer-events: none; }
+.cnx-confetti i { position: absolute; top: -14px; left: calc(var(--i) * 6.4%); width: 8px; height: 13px; border-radius: 2px; background: hsl(calc(var(--i) * 67deg) 90% 62%); animation: cnx-fall 3.4s calc(var(--i) * .13s + .3s) ease-in 2 backwards; }
+@keyframes cnx-fall { 0% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(420px) rotate(620deg); } }
+@keyframes cnx-shine { 0% { transform: translate(-110%); } 45%, to { transform: translate(110%); } }
 @keyframes cnx-fade { from { opacity: 0; } }
 @keyframes cnx-land { from { opacity: 0; transform: translateY(40px) scale(.96); } }
-
 @media (max-width: 760px) {
-  /* on a phone SampConnect has the whole screen: two bottom bars would be one too many */
   .cnx-page { position: fixed; inset: 0; width: 100%; z-index: 1300; height: 100dvh; min-height: 0; gap: 0; background: var(--c-card); padding-top: env(safe-area-inset-top); }
   .cnx-bar { justify-content: flex-start; padding: 4px 10px; }
   .cnx .cnx-back { display: inline-flex; min-height: 44px; }
@@ -72,11 +118,69 @@
   .cnx-stage { border-radius: 0; border-width: 1px 0 0; }
   .cnx-card, .cnx-pop-card { grid-template-columns: minmax(0, 1fr); }
   .cnx-card { padding: 24px 20px; }
-  .cnx-pop-art { padding: 4px; }
-  .cnx-pop-art .cnx-orbit { transform: scale(.8); }
-  .cnx-pop-body { padding: 22px 20px; }
-  .cnx-row .cnx-btn { flex: 1 1 100%; }
+  .cnx-pop-art { padding: 10px; }
+  .cnx-pop-art .cnx-scene { width: min(62vw, 236px); }
+  .cnx-pop-body { gap: 11px; padding: 18px 18px 20px; }
+  .cnx-pop-body h2 { padding: 0; }
+  .cnx .cnx-close { color: #fff; background: #00000057; }
+  .cnx-timer circle { stroke: #fde68a; }
+  .cnx-row .cnx-btn { flex: 1 1 40%; }
+  .cnx-row .cnx-btn.is-main { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cnx *, .cnx, .cnx-l-s, .cnx-l-dot { animation: none !important; transition: none !important; }
+  .cnx *, .cnx *:before, .cnx *:after, .cnx, .cnx-l-s, .cnx-l-dot { animation: none !important; transition: none !important; }
+  .cnx-confetti, .cnx-spark, .cnx-halo, .cnx-wait.is-leaving { display: none; }
+}
+
+/* the logo of a line in the bell */
+.cnx-note { display: grid; place-items: center; flex: none; }
+.cnx-note > svg { border-radius: 10px; box-shadow: 0 0 0 1px #0f6b4f4d, 0 4px 12px -4px #06281d99; animation: cnx-beat 2.6s ease-in-out 3; }
+
+/* the round button */
+.cnx-fab { position: relative; display: block; width: 64px; height: 64px; }
+.cnx-fab.is-alone { position: fixed; z-index: 90; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); }
+.cnx-fab button { margin: 0; font: inherit; cursor: pointer; }
+.cnx-round { position: relative; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: none; animation: cnx-pop-in .8s cubic-bezier(.3, 1.7, .5, 1) backwards; transition: transform .3s cubic-bezier(.3, 1.7, .5, 1); }
+.cnx-round:hover { transform: scale(1.1); }
+.cnx-round:focus-visible { outline: 3px solid #12a077; outline-offset: 5px; }
+.cnx-round > * { position: absolute; border-radius: 50%; }
+.cnx-rim { inset: 0; background: conic-gradient(#f5b83d, #22c55e, #0ea5a0, #38bdf8, #a78bfa, #f472b6, #f97316, #f5b83d); box-shadow: 0 12px 26px -8px #063c2cbf; animation: cnx-turn 5s linear infinite; }
+.cnx-face { inset: 4px; display: grid; place-items: center; background: #fff; }
+.cnx-face > svg { animation: cnx-nudge 5s 2s ease-in-out infinite; }
+.cnx-wave { inset: 0; border: 3px solid #22c55e; opacity: 0; animation: cnx-halo 2.6s ease-out infinite; }
+.cnx-wave.is-two { animation-delay: 1.3s; border-color: #f5b83d; }
+.cnx-moons { inset: -7px; animation: cnx-turn 7s linear infinite reverse; }
+.cnx-moons i { position: absolute; left: 50%; top: 50%; width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; border: 2px solid #fff; background: #f5b83d; box-shadow: 0 2px 6px #0000004d; transform: rotate(0) translateY(-37px); }
+.cnx-moons i:nth-child(2) { background: #38bdf8; transform: rotate(120deg) translateY(-37px); }
+.cnx-moons i:nth-child(3) { background: #f472b6; transform: rotate(240deg) translateY(-37px); }
+.cnx-count { top: -6px; right: -6px; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 12px !important; border: 2px solid #fff; font-size: 12px; font-weight: 800; line-height: 1; color: #fff; background: #dc2626; animation: cnx-beat 1.6s ease-in-out infinite; }
+.cnx-count.is-new { right: -10px; background: #b45309; }
+.cnx-say { position: absolute; top: 50%; right: calc(100% + 14px); display: grid; width: max-content; max-width: min(240px, calc(100vw - 120px)); padding: 9px 15px; border: 0; border-radius: 18px 18px 4px; text-align: start; font-size: 14px !important; font-weight: 600 !important; line-height: 1.35 !important; color: #fff; background: linear-gradient(120deg, #0b4f3b, #0e7a5f); box-shadow: 0 14px 30px -10px #04211ab3; visibility: hidden; opacity: 0; transform: translate(16px, -50%) scale(.8); transform-origin: 100% 50%; transition: opacity .25s, transform .4s cubic-bezier(.3, 1.6, .5, 1), visibility 0s .4s; }
+.cnx-say b { font-size: 11.5px; letter-spacing: .03em; color: #fde68a; }
+.cnx-say.is-on, .cnx-fab:has(.cnx-round:hover) .cnx-say, .cnx-fab:has(.cnx-round:focus-visible) .cnx-say { visibility: visible; opacity: 1; transform: translateY(-50%) scale(1); transition-delay: 0s; }
+[dir=rtl] .cnx-fab.is-alone { right: auto; left: max(16px, env(safe-area-inset-left)); }
+[dir=rtl] .cnx-fab.is-alone .cnx-say { right: auto; left: calc(100% + 14px); border-radius: 18px 18px 18px 4px; }
+/* standing alone, it has its own strip beside or below the page, so that it covers nothing */
+@media (min-width: 1100px) {
+  html[data-cnx-fab] .hub .hub-main, html[data-cnx-fab] .mx-main { padding-inline-end: 104px; }
+}
+@media (max-width: 1099px) {
+  html[data-cnx-fab] .hub .hub-main, html[data-cnx-fab] .mx-main { padding-bottom: 104px; }
+}
+@keyframes cnx-turn { to { transform: rotate(360deg); } }
+@keyframes cnx-pop-in { 0% { opacity: 0; transform: scale(0) rotate(-120deg); } }
+@keyframes cnx-nudge { 0%, 84%, to { transform: none; } 88% { transform: rotate(-14deg) scale(1.12); } 92% { transform: rotate(12deg) scale(1.12); } 96% { transform: rotate(-5deg); } }
+@media (max-width: 760px) {
+  .cnx-fab, .cnx-round { width: 58px; height: 58px; }
+  .cnx-face > svg { width: 42px; height: 42px; }
+  .cnx-moons i { transform: translateY(-34px); }
+  .cnx-moons i:nth-child(2) { transform: rotate(120deg) translateY(-34px); }
+  .cnx-moons i:nth-child(3) { transform: rotate(240deg) translateY(-34px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cnx-fab *, .cnx-note > svg { animation: none !important; transition: none !important; }
+  .cnx-wave { display: none; }
+}
+@media print {
+  .cnx-fab { display: none; }
 }

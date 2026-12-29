@@ -38,7 +38,7 @@ import AllPrimaryDone from "./v11/allDone.jsx";
 import ProfilePrompt from "./v13/profilePrompt.jsx";
 import { SocialPopup, useSocial } from "./social/index.jsx";
 import { EventBanner, EventThemeProvider, eventVars } from "./v14/eventTheme.jsx";
-import { ConnectLogo, ConnectPopup, useConnect } from "./connect/index.jsx";
+import { ConnectButton, ConnectLogo, ConnectPopup, useConnect, useConnectNews } from "./connect/index.jsx";
 import "./v8/v8.css";
 import "./v9/v9.css";
 import "./v9/cards.css";
@@ -53,13 +53,13 @@ export const NAV = [
   // v8 (round 7): three short groups, like a chat app's sidebar: where you earn, how you are doing, your account.
   { group: "nav.groupEarn", items: [
     { key: "dashboard", href: "/member/dashboard", icon: "dashboard", label: "nav.dashboard", short: "nav.home", hint: "nav.hDashboard", tone: 1 },
+    // SampConnect, in the menu once MADP switched it on for the member (useConnect)
+    { key: "connect", href: "/member/connect", icon: "network", label: "nav.connect", hint: "nav.hConnect", tone: 4 },
     { key: "profile", href: "/member/profiles", icon: "profile", label: "nav.myProfile", short: "nav.profile", hint: "nav.hProfile", tone: 2 },
     { key: "surveys", href: "/member/surveys", icon: "surveys", label: "nav.surveys", hint: "nav.hSurveys", tone: 3 },
     { key: "rewards", href: "/member/rewards", icon: "rewards", label: "nav.rewards", hint: "nav.hRewards", tone: 5 },
     // in the menu once it is switched on for the member in MADP (useSocial)
     { key: "social", href: "/member/social-rewards", icon: "megaphone", label: "nav.social", hint: "nav.hSocial", tone: 7 },
-    // SampConnect, likewise (useConnect)
-    { key: "connect", href: "/member/connect", icon: "network", label: "nav.connect", hint: "nav.hConnect", tone: 4 },
   ] },
   { group: "nav.groupProgress", items: [
     { key: "quality", href: "/member/quality", icon: "quality", label: "nav.quality", short: "nav.qualityShort", hint: "nav.hQuality", tone: 6 },
@@ -310,8 +310,10 @@ export function NewsletterDialog({ url, onClose }) {
 
 function Notifications() {
   const alerts = useAlerts();
-  const total = alerts.data?.length || 0;
-  const n = unreadAlerts(alerts);
+  // what waits in SampConnect while the member is not there, on top of the list
+  const connect = useConnectNews();
+  const total = (alerts.data?.length || 0) + connect.items.length;
+  const n = unreadAlerts(alerts) + connect.unread;
   const rose = useRise(alerts.data ? n : null, "notify");
   const [popup, setPopup] = React.useState(null);
   return (
@@ -322,12 +324,22 @@ function Notifications() {
         {(close) => (
           <div className="hh-notes">
             <div className="hh-menu-head"><b>{t("hdr.notifications")}</b><small>{alerts.isLoading ? t("c.loading") : t("hdr.unread", { n })}</small></div>
-            {alerts.isError ? (
+            {alerts.isError && !connect.items.length ? (
               <p className="hh-empty"><Icon name="alert" size={18} /> {t("msg.alertsError")}</p>
             ) : !total && !alerts.isLoading ? (
               <p className="hh-empty"><Icon name="check" size={18} /> {t("msg.alertsEmpty")}</p>
             ) : (
               <ul className="hh-notes-list">
+                {connect.items.map((i) => (
+                  <li key={i.id}>
+                    <span className="cnx-note"><ConnectLogo size={34} /></span>
+                    <span className="hh-note-tx">
+                      <b><button type="button" className="hh-note-open" onClick={() => { close(); connect.open(i); }}>{i.title}</button></b>
+                      <small>{i.body}</small>
+                      {i.isNew || i.at ? <em>{i.isNew ? t("hdr.unread", { n: 1 }) : "SampConnect"}{i.at ? ` · ${new Date(i.at).toLocaleDateString()}` : ""}</em> : null}
+                    </span>
+                  </li>
+                ))}
                 {(alerts.data || []).slice(0, 6).map((a) => (
                   <li key={a.id}>
                     {isCelebration(a.style) ? <CelebrationMark style={a.style} /> : <span className="hh-note-av" aria-hidden="true">{(a.title || "M").charAt(0)}</span>}
@@ -703,6 +715,7 @@ export default function HubShell({ children }) {
       <ProfilePrompt hub={hub} />
       <SocialPopup />
       <ConnectPopup />
+      <ConnectButton />
       <SideNav pathname={pathname} open={navOpen} onClose={() => setNavOpen(false)} hub={hub} alerts={nAlerts} surveys={openSurveys} rail={rail} onRail={toggleRail} />
       <div className="hub-body">
         <main id="hub-main" className="hub-main" tabIndex={-1}>

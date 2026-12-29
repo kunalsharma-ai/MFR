@@ -1018,3 +1018,7 @@ html[data-hub-text="125"] { font-size: 125%; }
   .hub .shx-foot { justify-content: center; }
   .hub .shx-showing { margin: 0; order: -1; width: 100%; text-align: center; }
 }
+/* a line of the bell that opens SampConnect */
+.hub .hh-note-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.hub .hh-note-open:hover { text-decoration: underline; }
+.hub .hh-note-open:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 6px; }

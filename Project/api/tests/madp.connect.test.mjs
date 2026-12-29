@@ -77,6 +77,7 @@ const parentGone = () => db.collection("TeenRegistration").updateOne({ teen: tar
 /* The panel's mail service, and Connect itself, played here: the real calls over HTTP, with no message sent. */
 const mails = [], launches = [];
 let mailWorks = true, answer = () => [201, { url: "https://connect.example.test/launch#code=demo", code: "demo", expiresAt: "2026-12-28T20:00:00.000Z" }];
+let newsAnswer = () => [200, { items: [] }];
 const realRequest = http.request;
 http.request = function (options, done) {
     if (options?.hostname !== "email") return realRequest.apply(this, arguments);
@@ -97,7 +98,7 @@ const connectServer = await new Promise((r) => {
     const s = http.createServer((req, res) => {
         let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => {
             launches.push({ path: req.url, auth: req.headers.authorization, body: JSON.parse(b) });
-            const [status, data] = answer(); res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(data));
+            const [status, data] = req.url.endsWith("/news") ? newsAnswer() : answer(); res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(data));
         });
     }).listen(0, "127.0.0.1", () => r(s));
 });
@@ -192,14 +193,55 @@ test("the notice: shown until answered, its first date kept, and No thanks reach
     assert.deepEqual(c, { noticed: 2, optedOut: 1, guardianYes: 0, guardianNo: 0 });
 });
 
-test("a panel where members join by themselves shows no notice and records none", async (t) => {
+test("a panel where members join by themselves invites them, and records no notice", async (t) => {
     if (!up) return t.skip("no MongoDB");
     await call("PUT", "/connect/settings", save({ listing: "join" }));
     await answers().deleteOne({ user: asha });
-    assert.equal((await state(ashaToken)).notice, null);
+    const n = (await state(ashaToken)).notice;
+    assert.equal(n.join, true);
+    assert.equal(n.days, 0);
     await act(ashaToken, "seen");
     assert.equal(await answers().countDocuments({ user: asha }), 0);
+    const total = (await call("GET", "/connect/members")).body.data.total;
+    await act(ashaToken, "ok");
+    assert.equal((await state(ashaToken)).notice, null);
+    assert.equal((await answers().findOne({ user: asha })).noticeAt, undefined);
+    assert.equal((await call("GET", "/connect/members")).body.data.total, total, "nothing for MADP to read");
+    // who opened it needs no invitation any more
+    await answers().deleteOne({ user: asha });
+    assert.equal((await act(ashaToken, "open")).status, 200);
+    assert.equal((await state(ashaToken)).notice, null);
     await call("PUT", "/connect/settings", save());
+});
+
+test("the bell: what waits in SampConnect as numbers, asked once a minute, and quiet when it does not answer", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const news = async (tok) => (await member("GET", "/me/connect/news", tok));
+    const asked = () => launches.filter((l) => l.path.endsWith("/news")).length;
+    const at = "2026-12-29T03:00:00.000Z";
+    newsAnswer = () => [200, { items: [{ kind: "messages", count: 2, at, text: "secret" }, { kind: "gossip", count: 1, at }, { kind: "requests", count: 0, at }] }];
+    const before = asked();
+    const [a, b] = [await news(ashaToken), await news(ashaToken)];
+    assert.equal(a.status, 200);
+    assert.deepEqual(a.body.data, { items: [{ kind: "messages", count: 2, at }] });
+    assert.deepEqual(b.body.data, a.body.data);
+    assert.equal(asked(), before + 1);
+    const sent = launches.findLast((l) => l.path.endsWith("/news"));
+    assert.deepEqual(sent.body, { externalUserId: String(asha) });
+    assert.equal(sent.auth, `Bearer ${KEY}`);
+    assert.deepEqual((await news(teenToken)).body.data, { items: [] }, "nothing for a teen without the parent's yes");
+    assert.equal(asked(), before + 1);
+    // read there: the next question is a fresh one
+    newsAnswer = () => [200, { items: [] }];
+    await act(ashaToken, "open");
+    assert.deepEqual((await news(ashaToken)).body.data, { items: [] });
+    // out of order: an empty bell, not an error, and SampConnect is left alone for a minute
+    newsAnswer = () => [500, {}];
+    const n = asked();
+    assert.deepEqual((await news(raviToken)).body.data, { items: [] });
+    await act(raviToken, "open");
+    assert.equal((await news(raviToken)).status, 200);
+    assert.equal(asked(), n + 1);
 });
 
 test("a teen: closed until the parent says yes on the page behind the mail's link", async (t) => {
