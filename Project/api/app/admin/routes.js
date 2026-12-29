@@ -12,6 +12,7 @@ import * as socialFollows from "./socialfollows.js";
 import * as ratings from "./ratings.js";
 import * as partnerSurveys from "./partnerSurveys.js";
 import * as profilePrompt from "../member/profilePrompt.js";
+import * as eventThemes from "../member/eventThemes.js";
 import * as socialRewards from "../member/socialRewards.js";
 import * as points from "./points.js";
 import * as audiences from "./audiences.js";
@@ -153,6 +154,9 @@ router.put("/social-rewards/settings", handle((req) => socialRewards.adminSave(r
 router.get("/social-rewards", handle((req) => socialRewards.adminList(req.adminOrigin, req.query)));
 router.get("/social-rewards/:id", handle((req) => socialRewards.adminOne(req.adminOrigin, req.params.id)));
 router.post("/social-rewards/:id/status", handle((req) => socialRewards.adminAct(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+// Special-event themes of the member dashboards (member/eventThemes.js), contract 1.19.0
+router.get("/event-themes", handle((req) => eventThemes.adminGet(req.adminOrigin)));
+router.put("/event-themes", handle((req) => eventThemes.adminPut(req.adminOrigin, req.body || {})));
 router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));
 router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrigin, req.params.id)));
 router.post("/members/:id/quality", handle((req) => quality.changeScore(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
