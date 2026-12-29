@@ -26,6 +26,7 @@ import changesRouter from "./api/Changes.js";
 import { socials as socialsRouter, follow as followRouter } from "./api/Socials.js";
 
 import { parentPage } from "../member/connect.js";
+import { workerFile } from "../member/connectWorker.js";
 import { isAuthenticated } from "../utils/index.js";
 import { requireAdmin } from "../utils/access.js";
 import { bindRequest } from "../utils/requestContext.js";
@@ -95,6 +96,8 @@ router
     // the page behind the link in the mail to a teen's parent (no sign-in, one-parent token)
     .get("/api/v1/connect-parent", parentPage)
     .post("/api/v1/connect-parent", parentPage)
+    // SampConnect's notifications in the browser: a worker and its picture, nothing of a member
+    .get("/api/v1/connect-push/:file", workerFile)
     // follow MFR on social media for bonus points: the pages, the member's requests and the admin's decision
     // members' ratings from the About section (Rate us / Reviews); approved in MADP (contract 1.12.0)
     .use("/api/v1/testimonial", testimonialRouter)

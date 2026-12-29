@@ -49,7 +49,7 @@ async function member(method, p, tok, data) {
     return new Promise((resolve, reject) => {
         const headers = { host: ORIGIN, ...(tok ? { authorization: `Bearer ${tok}` } : {}), ...(body ? { "content-type": form ? "application/x-www-form-urlencoded" : "application/json", "content-length": body.length } : {}) };
         const r = http.request({ host: "127.0.0.1", port: PORT, method, path: `/api/v1${p}`, headers }, (res) => {
-            let s = ""; res.on("data", (c) => (s += c)); res.on("end", () => { let j = {}; try { j = JSON.parse(s); } catch { /* not json */ } resolve({ status: res.statusCode, body: j, text: s }); });
+            let s = ""; res.on("data", (c) => (s += c)); res.on("end", () => { let j = {}; try { j = JSON.parse(s); } catch { /* not json */ } resolve({ status: res.statusCode, body: j, text: s, type: res.headers["content-type"] }); });
         });
         r.on("error", reject);
         if (body) r.write(body);
@@ -78,6 +78,7 @@ const parentGone = () => db.collection("TeenRegistration").updateOne({ teen: tar
 const mails = [], launches = [];
 let mailWorks = true, answer = () => [201, { url: "https://connect.example.test/launch#code=demo", code: "demo", expiresAt: "2026-12-28T20:00:00.000Z" }];
 let newsAnswer = () => [200, { items: [] }];
+let pushAnswer = () => [200, { available: true, key: "demo-public-key", on: false }];
 const realRequest = http.request;
 http.request = function (options, done) {
     if (options?.hostname !== "email") return realRequest.apply(this, arguments);
@@ -98,7 +99,7 @@ const connectServer = await new Promise((r) => {
     const s = http.createServer((req, res) => {
         let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => {
             launches.push({ path: req.url, auth: req.headers.authorization, body: JSON.parse(b) });
-            const [status, data] = req.url.endsWith("/news") ? newsAnswer() : answer(); res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(data));
+            const [status, data] = req.url.endsWith("/news") ? newsAnswer() : req.url.endsWith("/push") ? pushAnswer() : answer(); res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(data));
         });
     }).listen(0, "127.0.0.1", () => r(s));
 });
@@ -108,6 +109,7 @@ const KEY = "demo-connect-key-for-tests-only-0123456789";
 const save = (more = {}) => ({ live: true, url: `http://127.0.0.1:${connectServer.address().port}`, listing: "notice", noticeDays: 14, notice: { title: "New: Connect", message: "Say hello to Connect." }, categories: [CATEGORY, TEEN], guardianMails: true, reason: "Demo reason for the test", ...more });
 const state = async (tok) => (await member("GET", "/me/connect", tok)).body.data;
 const act = (tok, action, more = {}) => member("POST", "/me/connect", tok, { action, ...more });
+const getFile = (p) => member("GET", p);
 const answers = () => db.collection("ConnectAnswer");
 const tokenIn = (m) => m.content.match(/connect-parent\?t=([\w-]{43})/)[1];
 
@@ -214,7 +216,25 @@ test("a panel where members join by themselves invites them, and records no noti
     await call("PUT", "/connect/settings", save());
 });
 
-test("the bell: what waits in SampConnect as numbers, asked once a minute, and quiet when it does not answer", async (t) => {
+test("what pops up in the dashboard: who and where, never what was written, and nothing from another address", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const own = save().url, at = "2026-12-29T03:00:00.000Z";
+    const alert = { at, name: "Mira Demo", photo: `${own}/api/v1/avatars/a/b`, open: "/app?c=abc&m=def", sound: `${own}/sounds/pop.mp3`, volume: 40, seconds: 6, text: "secret" };
+    const { text, ...good } = alert;
+    const ask = async (a) => { newsAnswer = () => [200, { items: [{ kind: "messages", count: 1, at, alert: a }] }]; await act(ashaToken, "open"); return (await member("GET", "/me/connect/news?fresh=1", ashaToken)).body.data.items[0].alert; };
+    assert.deepEqual(await ask(alert), good);
+    const bad = await ask({ ...alert, photo: "https://elsewhere.example/x.png", sound: "javascript:alert(1)", open: "https://elsewhere.example/", volume: 900, seconds: null });
+    assert.deepEqual([bad.photo, bad.sound, bad.open, bad.volume, bad.seconds], [null, null, null, 100, null]);
+    assert.equal(await ask(null), null);
+    // a click on it opens exactly that chat
+    await act(ashaToken, "open", { open: "/app?c=abc&m=def" });
+    assert.equal(launches.at(-1).body.open, "/app?c=abc&m=def");
+    await act(ashaToken, "open", { open: "https://elsewhere.example/" });
+    assert.equal(launches.at(-1).body.open, undefined);
+    newsAnswer = () => [200, { items: [] }];
+});
+
+test("the bell: what waits in SampConnect as numbers, asked once in a while, and quiet when it does not answer", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const news = async (tok) => (await member("GET", "/me/connect/news", tok));
     const asked = () => launches.filter((l) => l.path.endsWith("/news")).length;
@@ -223,7 +243,7 @@ test("the bell: what waits in SampConnect as numbers, asked once a minute, and q
     const before = asked();
     const [a, b] = [await news(ashaToken), await news(ashaToken)];
     assert.equal(a.status, 200);
-    assert.deepEqual(a.body.data, { items: [{ kind: "messages", count: 2, at }] });
+    assert.deepEqual(a.body.data, { items: [{ kind: "messages", count: 2, at, alert: null }] });
     assert.deepEqual(b.body.data, a.body.data);
     assert.equal(asked(), before + 1);
     const sent = launches.findLast((l) => l.path.endsWith("/news"));
@@ -242,6 +262,105 @@ test("the bell: what waits in SampConnect as numbers, asked once a minute, and q
     await act(raviToken, "open");
     assert.equal((await news(raviToken)).status, 200);
     assert.equal(asked(), n + 1);
+});
+
+test("the SAM Network Terms at sign-up: shown until agreed to, never without the tick, and passed on when it opens", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const terms = async (tok) => (await member("GET", "/me/connect/terms", tok)).body.data;
+    const shown = await terms(raviToken);
+    assert.equal(shown.needed, true);
+    assert.match(shown.label, /^I have read and agree to the SAM Network Terms/);
+    assert.ok(shown.sections.length >= 7 && shown.sections.every((x) => x.title && x.points.length));
+    assert.deepEqual(await terms(teenToken), { needed: false }, "a parent decides for a teen");
+    assert.equal((await act(teenToken, "terms", { version: shown.version, accepted: true })).status, 403);
+    assert.equal((await act(raviToken, "terms", { version: shown.version })).body.code, "terms");
+    assert.equal((await act(raviToken, "terms", { version: shown.version, accepted: "true" })).status, 400);
+    assert.equal((await act(raviToken, "terms", { version: "2020-01-01", accepted: true })).body.code, "terms_changed");
+    assert.equal((await terms(raviToken)).needed, true);
+    await act(raviToken, "open");
+    assert.equal(launches.at(-1).body.terms, undefined);
+    assert.equal((await act(raviToken, "terms", { version: shown.version, accepted: true })).status, 200);
+    assert.deepEqual(await terms(raviToken), { needed: false });
+    await act(raviToken, "open");
+    assert.equal(launches.at(-1).body.terms.version, shown.version);
+    assert.ok(Math.abs(Date.parse(launches.at(-1).body.terms.acceptedAt) - Date.now()) < 60_000);
+});
+
+test("who deleted their SampConnect account starts again only by asking for it", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const normal = answer;
+    answer = () => [403, { error: { code: "FORBIDDEN", details: { reason: "deleted" } } }];
+    assert.equal((await act(ashaToken, "open")).body.code, "deleted");
+    assert.equal(launches.at(-1).body.startAgain, undefined);
+    answer = normal;
+    assert.equal((await act(ashaToken, "open", { startAgain: true })).status, 200);
+    assert.equal(launches.at(-1).body.startAgain, true);
+});
+
+test("the browser's notifications: passed on for this member only, and stopped at any time", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const push = (tok, body) => member("POST", "/me/connect/push", tok, body);
+    const subscription = { endpoint: "https://fcm.googleapis.com/fcm/send/demo", keys: { p256dh: "demo-p256dh-key-0123456789", auth: "demo-auth-0123" } };
+    pushAnswer = () => [200, { available: true, key: "demo-public-key", on: true, secret: "x" }];
+    const r = await push(ashaToken, { action: "start", subscription: { ...subscription, more: 1 }, browser: "Chrome", externalUserId: String(ravi) });
+    assert.deepEqual(r.body.data, { available: true, key: "demo-public-key", on: true });
+    assert.deepEqual(launches.at(-1), { path: "/api/v1/panel-network/push", auth: `Bearer ${KEY}`, body: { action: "start", externalUserId: String(asha), browser: "Chrome", subscription } });
+    const n = launches.length;
+    assert.equal((await push(teenToken, { action: "key" })).body.data.available, false);
+    assert.equal((await push(ashaToken, { action: "all" })).status, 400);
+    assert.equal((await push(undefined, { action: "key" })).status, 401);
+    assert.equal(launches.length, n);
+    await push(ashaToken, { action: "stop", endpoint: subscription.endpoint });
+    assert.deepEqual(launches.at(-1).body, { action: "stop", externalUserId: String(asha), endpoint: subscription.endpoint });
+    pushAnswer = () => [500, {}];
+    assert.equal((await push(ashaToken, { action: "key" })).status, 424, "never said to be on when it is not");
+});
+
+test("the worker: a dashboard in sight is told, otherwise the browser shows it, and a click opens that chat", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const file = await getFile("/connect-push/sw.js");
+    assert.equal(file.status, 200);
+    assert.match(file.type, /javascript/);
+    assert.ok(!file.text.includes(KEY));
+    assert.equal((await getFile("/connect-push/icon.png")).type, "image/png");
+    assert.equal((await getFile("/connect-push/other.js")).status, 404);
+
+    const on = {}, shown = [], opened = [], stored = [];
+    let windows = [];
+    const win = (visibilityState, dashboard) => ({ visibilityState, got: [], focused: 0, focus() { this.focused++; }, postMessage(m, [port]) { this.got.push(m); if (dashboard) port.postMessage(true); port.close?.(); } });
+    const self = { addEventListener: (k, f) => { on[k] = f; }, clients: { matchAll: async () => windows, openWindow: async (u) => opened.push(u) }, registration: { showNotification: async (title, o) => shown.push({ title, ...o }) } };
+    const { runInNewContext } = await import("node:vm");
+    runInNewContext(file.text, { self, URL, MessageChannel, Response, setTimeout, encodeURIComponent, caches: { open: async () => ({ put: async (k, v) => stored.push(await v.text()) }) } });
+    const run = async (kind, event) => { let work; on[kind]({ ...event, waitUntil: (p) => { work = p; } }); await work; };
+    const payload = { title: "Mira Demo", body: "Sent you a message", url: "/app?c=abc&m=def", tag: "abc", at: "2026-12-29T03:00:00.000Z", icon: "/v1/avatars/a/b", sound: null };
+    const push = (p) => run("push", { data: { json: () => p } });
+
+    windows = [win("visible", true)];
+    await push(payload);
+    assert.equal(windows[0].got[0].type, "sampconnect:news");
+    assert.equal(shown.length, 0);
+    windows = [win("visible", false), win("hidden", true)]; // a page of the site without the dashboard, and a dashboard out of sight
+    await push(payload);
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0].title, "Mira Demo");
+    assert.equal(shown[0].icon, `${save().url}/api/v1/avatars/a/b`);
+    assert.equal(shown[0].silent, true);
+    assert.equal(shown[0].data.link, payload.url);
+    assert.deepEqual(stored, [payload.at]);
+    windows = [];
+    await push({ ...payload, url: "https://elsewhere.example/", icon: "https://elsewhere.example/x.png", sound: "pop" });
+    assert.equal(shown[1].data.link, "");
+    assert.match(shown[1].icon, /icon\.png$/);
+    assert.equal(shown[1].silent, false);
+
+    const click = (link) => run("notificationclick", { notification: { close() {}, data: { link } } });
+    await click(payload.url);
+    assert.ok(opened[0].startsWith("/member/") && opened[0].endsWith(`o=${encodeURIComponent(payload.url)}`));
+    windows = [win("hidden", true)];
+    await click(payload.url);
+    assert.equal(windows[0].focused, 1);
+    assert.equal(windows[0].got[0].link, payload.url);
+    assert.equal(opened.length, 1);
 });
 
 test("a teen: closed until the parent says yes on the page behind the mail's link", async (t) => {

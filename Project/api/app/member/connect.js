@@ -5,6 +5,8 @@
 //   - shows one SampConnect entry to the member types MADP chose, and opens it for the signed-in member with a one-use address
 //     asked from SampConnect by this server (the key never reaches the browser, and no name or e-mail is sent),
 //   - tells members about it and records their "No thanks" (T2O and MFR; on a `join` panel nobody is listed unasked),
+//   - shows the SAM Network Terms at sign-up and passes on when the member agreed (samTerms.js),
+//   - tells the dashboard what is new there, also while it is closed (connectWorker.js),
 //   - asks a teen's parent. Without the parent's yes nothing opens.
 // MADP reads the answers' dates from /admin/connect/members.
 // The same file is used by the T2O, MFR and MHO backends; only connectPanel.js differs.
@@ -13,15 +15,16 @@ import mongoose from "mongoose";
 import { ConnectAnswer, ConnectSetting, User } from "../model/index.js";
 import { AdminError } from "../admin/http.js";
 import { maskEmail } from "../admin/mask.js";
+import { SAM_CONSENT_LABEL, SAM_TERMS, SAM_TERMS_TITLE, SAM_TERMS_VERSION } from "./samTerms.js";
 import { BRAND, guardianAgreed, parentOf, sendMail } from "./connectPanel.js";
 
 const DAY = 24 * 60 * 60 * 1000;
-export const SECTIONS = ["my-space", "my-calendar", "my-journey", "live", "vibe", "streaks-rewards", "avatar-studio", "publish", "celebration", "insights", "communities", "games", "brain-arena", "learning-hub", "network", "messages"];
+export const SECTIONS = ["messages", "network", "my-space", "my-calendar", "my-journey", "streaks-rewards", "avatar-studio", "celebration", "insights", "games", "brain-arena", "learning-hub"];
 const ASK = { everyDays: 1, max: 5, validDays: 14 }; // a teen may ask once a day, five times; a yes works for 14 days
 const CONSENT_VERSION = "connect-teen-2026-12-28";
 const NOTICE = Object.freeze({
     title: "New: SampConnect, your digital space",
-    message: "Meet people, join communities, play games and keep your streak. Everyone on SampConnect, also people from outside this site, can find you by your name, photo and city. They never see your e-mail, phone, surveys or answers.",
+    message: "Meet people, write to your connections, play games and keep your streak. Everyone on SampConnect, also people from outside this site, can find you by your name, photo and city. They never see your e-mail, phone, surveys or answers.",
 });
 
 // not a 502-504: the sites take those for their own server being down
@@ -178,7 +181,28 @@ export async function stateFor(req) {
     return { show: true, teen: false, state: "open", optedOut: Boolean(a?.optedOutAt), notice: due ? { ...(s.notice || NOTICE), join, days: join ? 0 : s.noticeDays ?? 14, privacy: BRAND.privacy } : null };
 }
 
-/** POST /me/connect { action, section? } */
+/* ------------------------------------------------------------------------------------------------ the terms */
+/**
+ * GET /me/connect/terms: the SAM Network Terms, for the page after the panel's own agreement at sign-up. Not needed once
+ * agreed to, for a teen (a parent decides), or while SampConnect is not open here: SampConnect itself asks everybody who
+ * has not agreed, and lets nobody into the network before.
+ */
+export async function termsFor(req) {
+    const s = await openTo(req);
+    if (!s || isTeen(req.user.category) || (await answerOf(req))?.termsVersion === SAM_TERMS_VERSION) return { needed: false };
+    return { needed: true, version: SAM_TERMS_VERSION, title: SAM_TERMS_TITLE, label: SAM_CONSENT_LABEL, sections: SAM_TERMS, privacy: BRAND.privacy };
+}
+async function agree(req, teen, now) {
+    if (teen) throw new ConnectError("Your parent or guardian decides this.", 403, "guardian");
+    // the box has to be ticked by the member, and for the text of today
+    if (req.body?.accepted !== true) throw new ConnectError("Please tick the box to agree to the SAM Network Terms.", 400, "terms");
+    if (req.body?.version !== SAM_TERMS_VERSION) throw new ConnectError("The terms have changed. Please read them again.", 409, "terms_changed");
+    await ConnectAnswer.updateOne({ origin: req.origin, user: oid(req.user._id) }, { $set: { termsVersion: SAM_TERMS_VERSION, termsAt: now } }, { upsert: true });
+    return { needed: false };
+}
+
+const LINK = /^\/app\?[\w=&%.:-]{0,590}$/; // what a notification was about: a chat, a request
+/** POST /me/connect { action, section?, open?, startAgain?, version?, accepted? } */
 export async function act(req) {
     const action = String(req.body?.action || "");
     const s = await openTo(req);
@@ -199,24 +223,31 @@ export async function act(req) {
         else await write(req, { ...first, answeredAt: now, ...(action === "no" ? { optedOutAt: now } : {}) });
         return stateFor(req);
     }
+    if (action === "terms") return agree(req, teen, now);
     if (action === "ask") return askParent(req, s, a, teen);
     if (action === "open") {
         if (teen && !(saidYes(a) && (await guardianAgreed(req)))) throw new ConnectError("Your parent or guardian needs to say yes first.", 403, "guardian");
         const section = SECTIONS.includes(req.body?.section) ? req.body.section : undefined;
         waiting.delete(newsKey(req)); // read there in a moment, so the bell asks again afterwards
         if (!teen && s.listing !== "notice" && !a?.answeredAt) await answered(req, now); // no invitation for who came by themselves
-        return launch(s, String(req.user._id), section);
+        return launch(s, {
+            externalUserId: String(req.user._id),
+            ...(section ? { section } : {}),
+            ...(LINK.test(req.body?.open) ? { open: req.body.open } : {}),
+            ...(a?.termsAt ? { terms: { version: a.termsVersion, acceptedAt: iso(a.termsAt) } } : {}),
+            ...(req.body?.startAgain === true ? { startAgain: true } : {}),
+        });
     }
     throw new ConnectError("Unknown action.", 400);
 }
 
-async function launch(s, externalUserId, section) {
+async function launch(s, what) {
     let status, body;
     try {
         const r = await fetch(`${s.url}/api/v1/panel-network/launch`, {
             method: "POST",
             headers: { "content-type": "application/json", authorization: `Bearer ${unseal(s.key)}` },
-            body: JSON.stringify({ externalUserId, ...(section ? { section } : {}) }),
+            body: JSON.stringify(what),
             redirect: "error", // the key goes to this address only
             signal: AbortSignal.timeout(10_000),
         });
@@ -235,32 +266,50 @@ async function launch(s, externalUserId, section) {
     if (status === 404) throw new ConnectError("We are making your SampConnect space right now. It opens by itself, usually in less than a minute.", 409, "preparing");
     if (status === 403 && why === "guardian") throw new ConnectError("We are passing on your parent's yes. It opens by itself, usually in less than a minute.", 409, "preparing");
     if (status === 403 && why === "suspended") throw new ConnectError("Your SampConnect access is paused. Please contact support.", 403, "suspended");
+    if (status === 403 && why === "deleted") throw new ConnectError("You deleted your SampConnect account. You can start again with a new, empty one whenever you like.", 409, "deleted");
     if (status === 403) throw new ConnectError("SampConnect is closed right now. Please come back later.", 403, "closed");
     console.error("connect launch answered", status, body?.error?.code || "");
     throw new ConnectError("SampConnect can't be opened right now. Please try again in a moment.", NOT_THERE, "unreachable");
 }
 
 /* ------------------------------------------------------------------------------------------------ the bell */
-// What waits in SampConnect while the member is on the dashboard: how many of which kind, and when. SampConnect sends no
-// names and no texts. Each member is asked for at most once a minute, and nobody for a minute after it could not answer.
-const NEWS = { every: 60_000, max: 5000, kinds: ["messages", "requests", "connected", "updates", "support"] };
+// What waits in SampConnect while the member is on the dashboard: how many of which kind, when, and who
+// the newest one is from, for the card that pops up. Never what somebody wrote. The member's settings in SampConnect decide
+// whether something pops up and how it sounds. Each member is asked for at most once in 15 seconds, and nobody for a while
+// after it could not answer.
+const NEWS = { every: 15_000, fresh: 2_000, rest: 60_000, max: 5000, kinds: ["messages", "requests", "connected", "updates", "support"] };
 const waiting = new Map();
 const newsKey = (req) => `${req.origin}:${req.user._id}`;
 const pausedUntil = new Map(); // SampConnect's address -> time
 
-/** GET /me/connect/news: { items: [{ kind, count, at }] }. Never an error: a bell without SampConnect is still a bell. */
+/** GET /me/connect/news: { items: [{ kind, count, at, alert }] }. ?fresh=1: a notification has just come. Never an error: a bell without SampConnect is still a bell. */
 export async function newsFor(req) {
     const s = await openTo(req);
     if (!s || (isTeen(req.user.category) && !(saidYes(await answerOf(req)) && (await guardianAgreed(req))))) return { items: [] };
     const key = newsKey(req), now = Date.now();
     const had = waiting.get(key);
-    if (had && now - had.at < NEWS.every) return had.news;
+    if (had && now - had.at < (req.query?.fresh ? NEWS.fresh : NEWS.every)) return had.news;
     if ((pausedUntil.get(s.url) || 0) > now) return { items: [] };
     const news = askNews(s, String(req.user._id));
     waiting.delete(key);
     waiting.set(key, { at: now, news });
     if (waiting.size > NEWS.max) waiting.delete(waiting.keys().next().value); // the oldest
     return news;
+}
+/** Only what the card needs, and pictures and sounds only from SampConnect itself. */
+function alertOf(a, from) {
+    if (!a || Number.isNaN(Date.parse(a.at))) return null;
+    const own = (v) => { try { return typeof v === "string" && v.length < 600 && new URL(v).origin === new URL(from).origin ? v : null; } catch { return null; } };
+    const volume = Number(a.volume), seconds = Number(a.seconds);
+    return {
+        at: iso(a.at),
+        name: typeof a.name === "string" && a.name.trim() ? a.name.trim().slice(0, 120) : null,
+        photo: own(a.photo),
+        open: LINK.test(a.open) ? a.open : null,
+        sound: own(a.sound),
+        volume: Number.isFinite(volume) ? Math.min(100, Math.max(0, Math.round(volume))) : 60,
+        seconds: a.seconds === null ? null : Number.isFinite(seconds) ? Math.min(60, Math.max(3, Math.round(seconds))) : 8,
+    };
 }
 async function askNews(s, externalUserId) {
     try {
@@ -277,12 +326,48 @@ async function askNews(s, externalUserId) {
         return {
             items: (Array.isArray(items) ? items : [])
                 .filter((i) => NEWS.kinds.includes(i?.kind) && Number(i.count) > 0 && !Number.isNaN(Date.parse(i.at)))
-                .map((i) => ({ kind: i.kind, count: Math.min(100, Math.floor(Number(i.count))), at: iso(i.at) })),
+                .map((i) => ({ kind: i.kind, count: Math.min(100, Math.floor(Number(i.count))), at: iso(i.at), alert: alertOf(i.alert, s.url) })),
         };
     } catch (e) {
         console.error("connect news:", e.message);
-        pausedUntil.set(s.url, Date.now() + NEWS.every);
+        pausedUntil.set(s.url, Date.now() + NEWS.rest);
         return { items: [] };
+    }
+}
+
+/* ------------------------------------------------------------------------------------------------ the browser's notifications */
+const NO_PUSH = { available: false, key: null, on: false };
+/**
+ * POST /me/connect/push { action: key | start | keep | stop, subscription?, endpoint?, browser? }: SampConnect sends the
+ * notifications itself; this passes the browser's own address on. Stopping works also when SampConnect is closed here by now.
+ */
+export async function pushFor(req) {
+    const b = req.body || {}, action = String(b.action || "");
+    if (!["key", "start", "keep", "stop"].includes(action)) throw new ConnectError("Unknown action.", 400);
+    let s = await openTo(req);
+    if (action === "stop") { if (!notAMember(req)) s = await settingOf(req.origin); if (!s?.url || !unseal(s.key)) return NO_PUSH; }
+    else if (!s || (isTeen(req.user.category) && !(saidYes(await answerOf(req)) && (await guardianAgreed(req))))) return NO_PUSH;
+    const text = (v, max) => String(v ?? "").slice(0, max);
+    const what = { action, externalUserId: String(req.user._id) };
+    if (action === "stop") what.endpoint = text(b.endpoint, 1000);
+    if (action === "start" || action === "keep") {
+        what.browser = text(b.browser, 60);
+        what.subscription = { endpoint: text(b.subscription?.endpoint, 1000), keys: { p256dh: text(b.subscription?.keys?.p256dh, 200), auth: text(b.subscription?.keys?.auth, 100) } };
+    }
+    try {
+        const r = await fetch(`${s.url}/api/v1/panel-network/push`, {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${unseal(s.key)}` },
+            body: JSON.stringify(what),
+            redirect: "error",
+            signal: AbortSignal.timeout(6_000),
+        });
+        if (!r.ok) throw new Error(`answered ${r.status}`);
+        const body = await r.json(), d = body?.data ?? body;
+        return { available: d?.available === true, key: typeof d?.key === "string" ? d.key.slice(0, 200) : null, on: d?.on === true };
+    } catch (e) {
+        console.error("connect push:", e.message);
+        throw new ConnectError("The notifications can't be changed right now. Please try again in a moment.", NOT_THERE, "unreachable");
     }
 }
 
