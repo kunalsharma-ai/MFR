@@ -1,4 +1,4 @@
-// SampConnect inside the member dashboards (MADP Panel API Contract 1.20.0, admin.connect; approved by Kunal on
+// SampConnect inside the member dashboards (MADP Panel API Contract 1.21.0, admin.connect; approved by Kunal on
 // 28 Dec 2026).
 //
 // MADP is in charge: it makes the accounts, decides who may use SampConnect and switches it on here. This panel
@@ -8,6 +8,11 @@
 //   - shows the SAM Network Terms at sign-up and passes on when the member agreed (samTerms.js),
 //   - tells the dashboard what is new there, also while it is closed (connectWorker.js),
 //   - asks a teen's parent. Without the parent's yes nothing opens.
+// Who may use it is MADP's decision (SAM Connect Access & Eligibility Management): by country, member type, a mix of the two,
+// and single members. `allowed` below is that decision; every route here asks it, so a member without access finds no menu,
+// no bell and no way in by the address either. Their panel account is not touched.
+// Teens are off until MADP switches a teen type on by name (Kunal, 29 Dec 2026). While they are off nothing here mentions
+// SampConnect to them; an older MADP, which sends no `access`, can't switch them on.
 // MADP reads the answers' dates from /admin/connect/members.
 // The same file is used by the T2O, MFR and MHO backends; only connectPanel.js differs.
 import crypto from "crypto";
@@ -17,11 +22,12 @@ import { AdminError } from "../admin/http.js";
 import { maskEmail } from "../admin/mask.js";
 import { SAM_CONSENT_LABEL, SAM_TERMS, SAM_TERMS_TITLE, SAM_TERMS_VERSION } from "./samTerms.js";
 import { BRAND, guardianAgreed, parentOf, sendMail } from "./connectPanel.js";
+import { countryOf } from "./eventThemes.js";
 
 const DAY = 24 * 60 * 60 * 1000;
-export const SECTIONS = ["messages", "network", "my-space", "my-calendar", "my-journey", "streaks-rewards", "avatar-studio", "celebration", "insights", "games", "brain-arena", "learning-hub"];
+export const SECTIONS = ["messages", "network", "my-space", "my-calendar", "my-journey", "streaks-rewards", "avatar-studio", "celebration", "insights", "games", "brain-arena", "learning-hub", "knowledge-hub", "discovery-hub"];
 const ASK = { everyDays: 1, max: 5, validDays: 14 }; // a teen may ask once a day, five times; a yes works for 14 days
-const CONSENT_VERSION = "connect-teen-2026-12-28";
+const CONSENT_VERSION = "connect-teen-2026-12-29";
 const NOTICE = Object.freeze({
     title: "New: SampConnect, your digital space",
     message: "Meet people, write to your connections, play games and keep your streak. Everyone on SampConnect, also people from outside this site, can find you by your name, photo and city. They never see your e-mail, phone, surveys or answers.",
@@ -86,6 +92,7 @@ export async function adminSettings(origin) {
         noticeDays: s.noticeDays ?? 14,
         notice: s.notice || { ...NOTICE },
         categories: s.categories || [],
+        access: s.access ? accessOut(s.access) : null,
         guardianMails: s.guardianMails === true,
         counts: { noticed, optedOut, guardianYes, guardianNo },
         updatedBy: s.updatedBy || null,
@@ -101,6 +108,42 @@ function addressOf(value) {
     if ((u.protocol !== "https:" && !(here && u.protocol === "http:")) || u.username || u.password)
         throw new AdminError("validation", "The address of SampConnect must start with https://.");
     return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
+}
+
+/* Who may use it, as MADP sends it. `types` are this panel's category values that may have it; the rules come in the order in which
+   they are asked. A MADP from before 1.21.0 sends none: then the categories alone decide. */
+function accessOf(v) {
+    const bad = (m) => { throw new AdminError("validation", m); };
+    const list = (x, max, ok, what) => (Array.isArray(x) && x.length <= max && x.every((i) => typeof i === "string" && ok.test(i)) ? [...new Set(x)] : bad(`access: ${what} is not right.`));
+    const code = /^[A-Z]{2}$/, word = /^.{1,60}$/, id = /^[A-Za-z0-9_-]{1,128}$/;
+    if (!v || typeof v !== "object" || Array.isArray(v)) bad("access must be an object.");
+    if (!Array.isArray(v.rules) || v.rules.length > 200) bad("access: rules is not right.");
+    if (typeof v.noCountry !== "boolean") bad("access: noCountry must be true or false.");
+    return {
+        types: list(v.types, 60, word, "types").map(low),
+        countriesOff: list(v.countriesOff, 300, code, "countriesOff"),
+        noCountry: v.noCountry,
+        rules: v.rules.map((r) => {
+            if (typeof r?.allow !== "boolean") bad("access: a rule needs allow.");
+            return { allow: r.allow, countries: list(r.countries, 300, code, "a rule's countries"), categories: list(r.categories, 60, word, "a rule's categories").map(low) };
+        }),
+        on: list(v.members?.on ?? [], 20000, id, "members.on"),
+        off: list(v.members?.off ?? [], 20000, id, "members.off"),
+    };
+}
+const accessOut = ({ types, countriesOff, noCountry, rules, on, off }) => ({ types, countriesOff, noCountry, rules, members: { on: on.length, off: off.length } });
+
+/** MADP's decision for one member. A teen only gets in by a teen type named in it, never by a wider rule or as one member. */
+function allowed(s, user) {
+    const category = low(user.category), a = s.access, teen = isTeen(category);
+    if (!a) return !teen && (s.categories || []).includes(category);
+    const me = String(user._id);
+    if (a.off.includes(me) || !a.types.includes(category)) return false;
+    if (a.on.includes(me) && !teen) return true;
+    const country = countryOf(user);
+    const rule = a.rules.find((r) => (!r.countries.length || r.countries.includes(country)) && (r.categories.length ? r.categories.includes(category) : !(teen && r.allow)));
+    if (rule) return rule.allow;
+    return (s.categories || []).includes(category) && (country ? !a.countriesOff.includes(country) : a.noCountry);
 }
 
 export async function adminSave(origin, body, actor) {
@@ -119,9 +162,10 @@ export async function adminSave(origin, body, actor) {
     const key = body.key ? seal(body.key) : before?.key;
     if (body.live && !unseal(key)) throw new AdminError("no_key", "SampConnect cannot be live without its key.");
     const url = body.url || body.live ? addressOf(body.url) : "";
+    const access = body.access ? accessOf(body.access) : null;
     await ConnectSetting.updateOne(
         { origin },
-        { $set: { live: body.live, url, ...(key ? { key } : {}), listing: body.listing, noticeDays, notice: { title, message }, categories: [...new Set(body.categories.map(low))].filter(Boolean).sort(), guardianMails: body.guardianMails === true, reason, updatedBy: String(actor || "MADP").slice(0, 120), changedAt: new Date() } },
+        { $set: { live: body.live, url, ...(key ? { key } : {}), listing: body.listing, noticeDays, notice: { title, message }, categories: [...new Set(body.categories.map(low))].filter(Boolean).sort(), access, guardianMails: body.guardianMails === true, reason, updatedBy: String(actor || "MADP").slice(0, 120), changedAt: new Date() } },
         { upsert: true }
     );
     return adminSettings(origin);
@@ -157,7 +201,7 @@ const answered = (req, now) => ConnectAnswer.updateOne({ origin: req.origin, use
 async function openTo(req) {
     if (notAMember(req)) return null;
     const s = await settingOf(req.origin);
-    if (!s?.live || !s.url || !(s.categories || []).includes(low(req.user.category)) || !unseal(s.key)) return null;
+    if (!s?.live || !s.url || !allowed(s, req.user) || !unseal(s.key)) return null;
     return s;
 }
 const saidYes = (a) => Boolean(a?.guardianConsentAt) && !a.guardianDeclinedAt;
@@ -387,7 +431,7 @@ export const memberRoute = (work) => async (req, res) => {
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const firstOf = (u) => u?.name?.first || "Your teen";
 const PROMISES = [
-    "Games played against the computer, and posts written by our own team.",
+    "Games played against the computer, and a chat with our own support team.",
     "No messages, no friend requests and no calls. No other member can find or see your teen.",
     "We send SampConnect a first name and a member number. Never an e-mail, a phone number, survey answers or health information.",
     "You can change your answer to No at any time with the link in our e-mail.",
@@ -437,13 +481,16 @@ export async function parentPage(req, res) {
     try {
         const token = String((req.method === "POST" ? req.body?.t : req.query?.t) || "");
         const a = /^[\w-]{43}$/.test(token) ? await ConnectAnswer.findOne({ origin: req.origin, tokenHash: hash(token) }).lean() : null;
-        const user = a && (await User.findOne({ _id: a.user, isDeleted: { $ne: true } }).select("name").lean());
+        const user = a && (await User.findOne({ _id: a.user, isDeleted: { $ne: true } }).lean());
         if (!user) return show(404, "This link doesn't work any more", "<p>If your teen asked again, please use the newest e-mail.</p>");
         const name = firstOf(user);
         const late = a.askedAt.getTime() + ASK.validDays * DAY < Date.now();
         const answered = a.guardianDeclinedAt ? "no" : a.guardianConsentAt ? "yes" : "";
         const form = (yes) => `<form method="post" action="/api/v1/connect-parent"><input type="hidden" name="t" value="${esc(token)}">${yes ? '<button class="yes" name="answer" value="yes">Yes, allow it</button>' : ""}<button class="no" name="answer" value="no">${answered === "yes" ? "Change to No" : "No"}</button></form>`;
         const answer = req.method === "POST" ? String(req.body?.answer || "") : "";
+        const s = await settingOf(req.origin);
+        // switched off for teens in the meantime: a yes would open nothing, a no always counts
+        if (answer !== "no" && !(s?.live && allowed(s, user))) return show(410, "There is nothing to answer right now", `<p>SampConnect is not open for ${esc(name)}, so you don't need to do anything.${answered === "yes" ? " You said yes before. You can still change that." : ""}</p>${answered === "yes" ? form(false) : ""}`);
         if (answer === "yes") {
             if (late && answered !== "yes") return show(410, "This link is too old for a yes", `<p>${esc(name)} can ask you again from the dashboard.</p>`);
             const now = new Date();

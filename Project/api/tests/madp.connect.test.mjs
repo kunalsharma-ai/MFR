@@ -1,4 +1,4 @@
-// MADP Panel API Contract 1.20.0, admin.connect: Connect in the member dashboard (app/member/connect.js). Real routes
+// MADP Panel API Contract 1.21.0, admin.connect: Connect in the member dashboard (app/member/connect.js). Real routes
 // and MongoDB: what shows when, what is sent to Connect, the notice, and a parent's yes or no.
 //   MONGO_URL=mongodb://127.0.0.1:27017/mfr_connect node --test --test-force-exit tests/madp.connect.test.mjs
 import test from "node:test";
@@ -106,7 +106,7 @@ const connectServer = await new Promise((r) => {
 after(() => { http.request = realRequest; connectServer.close(); });
 
 const KEY = "demo-connect-key-for-tests-only-0123456789";
-const save = (more = {}) => ({ live: true, url: `http://127.0.0.1:${connectServer.address().port}`, listing: "notice", noticeDays: 14, notice: { title: "New: Connect", message: "Say hello to Connect." }, categories: [CATEGORY, TEEN], guardianMails: true, reason: "Demo reason for the test", ...more });
+const save = (more = {}) => ({ live: true, url: `http://127.0.0.1:${connectServer.address().port}`, listing: "notice", noticeDays: 14, notice: { title: "New: Connect", message: "Say hello to Connect." }, categories: [CATEGORY, TEEN], access: { types: [CATEGORY, TEEN], countriesOff: [], noCountry: true, rules: [], members: { on: [], off: [] } }, guardianMails: true, reason: "Demo reason for the test", ...more });
 const state = async (tok) => (await member("GET", "/me/connect", tok)).body.data;
 const act = (tok, action, more = {}) => member("POST", "/me/connect", tok, { action, ...more });
 const getFile = (p) => member("GET", p);
@@ -116,7 +116,7 @@ const tokenIn = (m) => m.content.match(/connect-parent\?t=([\w-]{43})/)[1];
 test("Connect stays hidden until MADP switches it on, and only for the chosen member types", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const { CONTRACT_VERSION, CAPABILITIES } = await import(CONTRACT_FILE);
-    assert.equal(CONTRACT_VERSION, "1.20.0");
+    assert.equal(CONTRACT_VERSION, "1.21.0");
     assert.ok(CAPABILITIES.includes("admin.connect"));
     const first = await call("GET", "/connect/settings");
     assert.equal(first.status, 200);
@@ -429,6 +429,97 @@ test("without the panel's own guardian consent a teen's yes for Connect does not
     assert.equal((await act(teenToken, "open")).status, 403);
 });
 
+test("who may use it is MADP's decision: country, member type, a mix, and single members; nothing is left of it for the others", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const users = db.collection("User");
+    const lives = (country) => users.updateOne({ _id: asha }, { $set: { address: [{ country }] } });
+    const access = (more = {}) => ({ types: [CATEGORY], countriesOff: [], noCountry: true, rules: [], members: { on: [], off: [] }, ...more });
+    const put = async (a, more = {}) => { const r = await call("PUT", "/connect/settings", save({ key: KEY, categories: [CATEGORY], access: a, ...more })); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.data; };
+    const shows = async (tok = ashaToken) => (await state(tok)).show;
+    const rule = (allow, countries, categories = []) => ({ allow, countries, categories });
+    for (const wrong of [{ countriesOff: ["china"] }, { rules: [{ allow: "yes", countries: [], categories: [] }] }, { noCountry: 1 }, { types: "all" }, { members: { on: ["a b"], off: [] } }])
+        assert.equal((await call("PUT", "/connect/settings", save({ key: KEY, access: access(wrong) }))).status, 400, JSON.stringify(wrong));
+
+    await lives("China");
+    assert.deepEqual((await put(access({ countriesOff: ["CN"], members: { on: [String(ravi)], off: [] } }))).access.members, { on: 1, off: 0 });
+    assert.equal(await shows(), false);
+    const before = launches.length;
+    for (const action of ["open", "seen", "ok", "no", "terms"]) assert.equal((await act(ashaToken, action, { accepted: true })).status, 404, action);
+    assert.deepEqual((await member("GET", "/me/connect/news", ashaToken)).body.data, { items: [] });
+    assert.deepEqual((await member("GET", "/me/connect/terms", ashaToken)).body.data, { needed: false });
+    assert.equal((await member("POST", "/me/connect/push", ashaToken, { action: "start", subscription: {} })).body.data.available, false);
+    assert.equal(launches.length, before, "SampConnect is not even asked");
+    assert.equal(await shows(raviToken), true);
+    for (const country of ["cn", "India", "usa"]) { await lives(country); assert.equal(await shows(), country !== "cn", country); }
+
+    // the most exact rule comes first and wins over the country and the type
+    await lives("GB");
+    await put(access({ countriesOff: ["GB"], rules: [rule(true, ["GB"], [CATEGORY])] }));
+    assert.equal(await shows(), true);
+    await put(access({ rules: [rule(false, ["GB", "IN"], [CATEGORY])] }));
+    assert.equal(await shows(), false);
+    await put(access({ rules: [rule(true, [], ["another type"])] }), { categories: [] });
+    assert.equal(await shows(), false);
+    await put(access({ rules: [rule(true, ["GB"])] }), { categories: [] });
+    assert.equal(await shows(), true);
+    // no country on the profile
+    await users.updateOne({ _id: asha }, { $unset: { address: "" } });
+    await put(access({ noCountry: false }));
+    assert.equal(await shows(), false);
+    // single members; a teen stays out whatever is sent
+    await put(access({ noCountry: false, members: { on: [String(asha), String(tara)], off: [String(ravi)] } }));
+    assert.deepEqual([await shows(), await shows(raviToken), await shows(teenToken)], [true, false, false]);
+    // a MADP from before sends no access: the types alone decide, as they did
+    await put(undefined);
+    assert.deepEqual([await shows(), await shows(raviToken)], [true, true]);
+});
+
+test("teens are off until MADP switches a teen type on by name, and then a wider rule or a single yes still opens nothing", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    await db.collection("TeenRegistration").updateOne({ teen: tara }, { $set: { status: "active" } });
+    await answers().updateOne({ user: tara, origin: ORIGIN }, { $set: { guardianConsentAt: new Date(), changedAt: new Date() }, $unset: { guardianDeclinedAt: 1 } }, { upsert: true });
+    const lives = (country) => db.collection("User").updateOne({ _id: tara }, { $set: { address: [{ country }] } });
+    await lives("India");
+    const access = (more = {}) => ({ types: [CATEGORY, TEEN], countriesOff: [], noCountry: true, rules: [], members: { on: [], off: [] }, ...more });
+    const put = (a, categories = [CATEGORY]) => call("PUT", "/connect/settings", save({ key: KEY, categories, access: a }));
+    const shows = async () => (await state(teenToken)).show;
+    const nothing = async (why) => {
+        const before = launches.length, mailed = mails.length;
+        assert.deepEqual(await state(teenToken), { show: false }, why);
+        for (const action of ["seen", "ok", "no", "ask", "terms", "open"]) assert.equal((await act(teenToken, action, { accepted: true })).status, 404, action);
+        assert.deepEqual((await member("GET", "/me/connect/news", teenToken)).body.data, { items: [] });
+        assert.deepEqual((await member("GET", "/me/connect/terms", teenToken)).body.data, { needed: false });
+        assert.equal((await member("POST", "/me/connect/push", teenToken, { action: "start", subscription: {} })).body.data.available, false);
+        assert.deepEqual([launches.length, mails.length], [before, mailed], "nobody is asked, and no mail goes out");
+    };
+    await put(access({ types: [CATEGORY] }));
+    await nothing("off, also with a parent's yes from before");
+    await put(undefined, [CATEGORY, TEEN]);
+    await nothing("a MADP from before 1.21.0 can't open it for teens");
+    await put(access({ rules: [{ allow: true, countries: ["IN"], categories: [] }], members: { on: [String(tara)], off: [] } }));
+    await nothing("neither can a rule that does not name teens, or a single member's yes");
+
+    await put(access({ rules: [{ allow: true, countries: ["IN"], categories: [TEEN] }] }));
+    assert.equal(await shows(), true, "on for teens in India only");
+    await lives("Spain");
+    assert.equal(await shows(), false);
+    await put(access({ countriesOff: ["IN"] }), [CATEGORY, TEEN]);
+    assert.deepEqual([await shows(), (await state(teenToken)).state], [true, "open"]);
+    await lives("India");
+    assert.equal(await shows(), false, "a closed country is closed for teens too");
+    await put(access({ members: { on: [], off: [String(tara)] } }), [CATEGORY, TEEN]);
+    assert.equal(await shows(), false);
+
+    // an old link of the parent: no yes while it is off, but always a no
+    const link = "p".repeat(43);
+    await answers().updateOne({ user: tara, origin: ORIGIN }, { $set: { askedAt: new Date(), tokenHash: crypto.createHash("sha256").update(link).digest("hex") }, $unset: { guardianConsentAt: 1 } });
+    await put(access({ types: [CATEGORY] }));
+    assert.equal((await parent("GET", link)).status, 410);
+    assert.equal((await parent("POST", link, "yes")).status, 410);
+    assert.equal((await answers().findOne({ user: tara })).guardianConsentAt, undefined);
+    assert.equal((await parent("POST", link, "no")).status, 200);
+});
+
 test("switching off closes it at once; deleting a member for good deletes the answers", async (t) => {
     if (!up) return t.skip("no MongoDB");
     await call("PUT", "/connect/settings", save({ live: false }));
@@ -444,4 +535,14 @@ test("a member's photo is in the changes feed, for their SampConnect profile", a
     assert.match(memberProjection(), /\bprofilePicture\b/);
     assert.equal(toMember({ _id: "a", profilePicture: "/storage/1/images/a.webp" }).profilePicture, "/storage/1/images/a.webp");
     assert.equal(toMember({ _id: "a" }).profilePicture, null);
+});
+
+test("nothing earned in SampConnect can reach a member's survey rewards", async () => {
+    const { readFile } = await import("node:fs/promises");
+    for (const file of ["connect.js", "connectPanel.js", "connectWorker.js"]) {
+        const code = await readFile(new URL(`../app/member/${file}`, import.meta.url), "utf8");
+        assert.doesNotMatch(code, /reward(Transaction|History|Claim|Point)|wallet|redeem|points\s*[:=]/i, file);
+    }
+    const { SAM_TERMS } = await import("../app/member/samTerms.js");
+    assert.ok(SAM_TERMS.some((t) => t.id === "rewards"));
 });

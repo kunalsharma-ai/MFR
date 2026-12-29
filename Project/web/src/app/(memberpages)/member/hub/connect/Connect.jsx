@@ -273,6 +273,17 @@ export function ConnectButton({ site, member, quiet, slot }) {
 }
 
 /* ------------------------------------------------------------------------------------------------ the page */
+/** On a phone SampConnect fills the window and keeps one bar with the way back. */
+function usePhone() {
+  const [phone, setPhone] = React.useState(false);
+  React.useEffect(() => {
+    const m = window.matchMedia("(max-width: 760px)"), see = () => setPhone(m.matches);
+    see();
+    m.addEventListener("change", see);
+    return () => m.removeEventListener("change", see);
+  }, []);
+  return phone;
+}
 const LINK = /^\/app\?[\w=&%.:-]{0,590}$/;
 const wantedSection = () => {
   const s = new URLSearchParams(window.location.search).get("s") || "";
@@ -287,13 +298,19 @@ const Card = ({ title, children }) => (
   <section className="cnx cnx-card" aria-live="polite"><Orbit /><div><h1>{title}</h1>{children}</div></section>
 );
 
+/** Closed for this member: an old link leads to the dashboard and says nothing about SampConnect. */
+function Leave({ site }) {
+  React.useEffect(() => { site.home(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export function ConnectPage({ site, member }) {
   const s = useConnectState(site, member);
   const [terms] = React.useState(() => new URLSearchParams(window.location.search).get("terms") === "1"); // from the sign-up
   if (terms) return <SamTerms site={site} />;
-  if (!s.ready) return <Card title="Opening SampConnect"><p>One moment, please.</p></Card>;
+  if (!s.ready) return <p className="cnx-soon" role="status">One moment, please.</p>;
   if (s.error) return <Card title="SampConnect can't be opened right now"><p>Please check your internet connection and try again.</p><button type="button" className="cnx-btn" onClick={() => read(site, member)}>Try again</button></Card>;
-  if (!s.show) return <Card title="SampConnect isn't open for you yet"><p>It will appear in your menu as soon as it is.</p><button type="button" className="cnx-btn" onClick={site.home}>Back to dashboard</button></Card>;
+  if (!s.show) return <Leave site={site} />;
   if (s.state === "guardian") return <Guardian site={site} s={s} />;
   return <Frame site={site} />;
 }
@@ -308,7 +325,7 @@ function Guardian({ site, s }) {
   };
   let words;
   if (g.declined) words = <p>Your parent or guardian said no for now. They can change this with the link in our e-mail.</p>;
-  else if (g.canAsk) words = <p>{g.askedAt ? "We have asked, and there is no answer yet. You can send the e-mail once more." : "Games against the computer and posts from our team are waiting for you. First your parent or guardian needs to say yes."} We write to {g.to}.</p>;
+  else if (g.canAsk) words = <p>{g.askedAt ? "We have asked, and there is no answer yet. You can send the e-mail once more." : "Games against the computer are waiting for you. First your parent or guardian needs to say yes."} We write to {g.to}.</p>;
   else if (g.askedAt) words = <p>We have asked your parent or guardian at {g.to}. SampConnect opens right after they say yes.</p>;
   else words = <p>Your parent or guardian needs to say yes first. We can't ask them yet. Please come back later.</p>;
   return (
@@ -403,6 +420,8 @@ function Frame({ site }) {
     const hear = (e) => {
       if (!at.origin || e.origin !== at.origin || e.source !== frame.current?.contentWindow) return;
       if (e.data?.type === "connect:ready") { goal.current = at.origin; lift(); }
+      // the button for full screen is in SampConnect's own header
+      if (e.data?.type === "connect:size") { if (e.data.ask === "toggle") resizing.current?.(); else setOwnButton(e.data.ask === "state"); }
       if (e.data?.type === "connect:notify") {
         // its page of settings: the browser's notifications belong to this address, so they are asked for here
         const say = (state) => frame.current?.contentWindow?.postMessage({ type: "connect:notify", state }, at.origin);
@@ -441,8 +460,18 @@ function Frame({ site }) {
     const lay = () => {
       const el = shell.current;
       if (!el) return;
-      // exactly what is left of the window below the dashboard's header
-      el.style.setProperty("--cnx-top", `${Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY))}px`);
+      // exactly what is left of the window beside the dashboard's menu and below its header
+      const main = el.closest("main");
+      if (main && !wide && !phone.matches) {
+        const set = (name, px) => el.style.setProperty(name, `${Math.round(px * 100) / 100}px`);
+        if (el.matches(":popover-open")) el.hidePopover();
+        for (const name of ["--cnx-x", "--cnx-y"]) set(name, 0);
+        const all = main.getBoundingClientRect(), own = el.getBoundingClientRect();
+        set("--cnx-x", own.left - all.left);
+        set("--cnx-y", own.top - all.top);
+        set("--cnx-w", main.clientWidth);
+        set("--cnx-top", Math.max(0, all.top + window.scrollY));
+      }
       if (!el.showPopover) return; // an older browser: position: fixed alone
       const over = (wide && !filled.current) || phone.matches, is = el.matches(":popover-open");
       if (over && !is) el.showPopover();
@@ -454,12 +483,17 @@ function Frame({ site }) {
     const later = setTimeout(lay, 600); // the header may still be growing
     phone.addEventListener("change", lay);
     window.addEventListener("resize", lay);
+    // the dashboard's menu folds or its header grows
+    const main = shell.current?.closest("main");
+    const watch = main && window.ResizeObserver ? new ResizeObserver(() => lay()) : null;
+    if (watch) watch.observe(main);
     document.addEventListener("fullscreenchange", left);
     document.addEventListener("keydown", esc);
     return () => {
       clearTimeout(later);
       phone.removeEventListener("change", lay);
       window.removeEventListener("resize", lay);
+      watch?.disconnect();
       document.removeEventListener("fullscreenchange", left);
       document.removeEventListener("keydown", esc);
     };
@@ -475,6 +509,14 @@ function Frame({ site }) {
     setWide(true);
   };
 
+  const [ownButton, setOwnButton] = React.useState(false);
+  const phone = usePhone();
+  const resizing = React.useRef(null);
+  resizing.current = resize;
+  React.useEffect(() => {
+    if (ownButton && at.origin) frame.current?.contentWindow?.postMessage({ type: "connect:size", wide: phone ? null : wide }, at.origin); // a phone keeps the bar with the way back
+  }, [ownButton, wide, phone, at.origin]);
+
   if (failed) return (
     <Card title={TITLES[at.code] || "SampConnect can't be opened right now"}>
       <p>{at.message}</p>
@@ -484,10 +526,10 @@ function Frame({ site }) {
     </Card>
   );
   return (
-    <section ref={shell} popover="manual" className={`cnx cnx-page${wide ? " is-wide" : ""}`} aria-label="SampConnect">
+    <section ref={shell} popover="manual" className={`cnx cnx-page${wide ? " is-wide" : ""}${ownButton ? " has-size" : ""}`} aria-label="SampConnect">
       <div className="cnx-bar">
         <button type="button" className="cnx-back" onClick={site.home}><Svg d={ICON.back} size={18} />{site.name}</button>
-        <button type="button" className="cnx-size" onClick={resize} aria-pressed={wide}><Svg d={wide ? ICON.shrink : ICON.expand} size={16} />{wide ? "Exit full screen" : "Full screen"}</button>
+        <button type="button" className="cnx-size" data-only-fills={document.fullscreenEnabled ? undefined : ""} onClick={resize} aria-pressed={wide}><Svg d={wide ? ICON.shrink : ICON.expand} size={16} />{wide ? "Exit full screen" : "Full screen"}</button>
       </div>
       <div className="cnx-stage">
         {curtain !== "off" && <Opening leaving={curtain === "leaving"} />}

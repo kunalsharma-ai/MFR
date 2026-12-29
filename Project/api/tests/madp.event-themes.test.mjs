@@ -72,7 +72,7 @@ const ids = async (tok) => (await mine(tok)).events.map((e) => e.id);
 
 test("the panel offers the special-event themes", async () => {
     const { CONTRACT_VERSION, CAPABILITIES } = await import("../app/admin/contract.js");
-    assert.ok(["1.19.0", "1.20.0"].includes(CONTRACT_VERSION));
+    assert.ok(["1.19.0", "1.20.0", "1.21.0"].includes(CONTRACT_VERSION));
     assert.ok(CAPABILITIES.includes("admin.event_themes"));
 });
 

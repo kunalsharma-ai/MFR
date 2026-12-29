@@ -18,7 +18,7 @@ export const SAM_TERMS = [
         points: [
             "You open SampConnect from your dashboard with the account you already have. There is no second password.",
             "You see suggested people, search the network, send connection requests and write to people who accepted.",
-            "Members under 18 get a limited version, only after a parent or guardian agreed. They are not in the network and cannot write to other members.",
+            "SampConnect is for adults. Where it is opened for members under 18, they get a small version only after a parent or guardian agreed. They are not in the network and cannot write to other members.",
         ],
     },
     {
@@ -28,16 +28,27 @@ export const SAM_TERMS = [
             "Your profile starts with your name, photo, city and country from your panel account. Everything else, such as a headline, skills or interests, is there only if you add it.",
             "Everyone on SampConnect can find your name and what you choose to show. You decide who sees each part.",
             "Your interests, skills, industry and place are used to suggest people to you, and you to them.",
+            "A blue tick means that a member’s Work, Social and Spare time profile is complete. It is not a check of who somebody is.",
             "Your email address, phone number, survey answers, rewards and anything about your health are never shown to other members and never used for suggestions. Which panel you belong to is not shown either.",
         ],
     },
     {
         id: "messages",
-        title: "Connection requests and messages",
+        title: "Connection requests, messages and status",
         points: [
             "Someone can write to you only after one of you sent a connection request and the other accepted it.",
             "Messages between members are text only. Photos, documents, voice notes and other files cannot be sent. You can send files only to your panel’s Support Team.",
+            "You can post a status for 24 hours: words, a photo or a short video. A private status is shown to your accepted connections only, a public one to everyone who uses SampConnect. Private is chosen unless you change it. Photos and videos are checked automatically, and a status that is reported can be hidden or removed.",
             "You can decline a request, remove a connection, block a person or report them at any time.",
+        ],
+    },
+    {
+        id: "rewards",
+        title: "Points and rewards in SampConnect",
+        points: [
+            "All rewards, points, coins, bonuses, streaks, and achievements earned through SAM Connect are exclusively for in-app engagement and participation purposes. They have no monetary value and cannot be redeemed, withdrawn, transferred, exchanged, or converted into cash, survey incentives, gift cards, or any other external benefits.",
+            "This applies to everything in SampConnect that gives points, now and later: games, streaks, challenges, badges, learning, events and invitations.",
+            "Rewards for completed surveys are separate. They stay on your panel and follow the panel’s own reward rules.",
         ],
     },
     {

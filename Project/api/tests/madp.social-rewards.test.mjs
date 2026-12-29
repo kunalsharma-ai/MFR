@@ -116,7 +116,7 @@ test("links: one key per post, however it is written; profiles and other sites a
 
 test("discovery declares admin.social_rewards on contract 1.18.0", async () => {
     const { CONTRACT_VERSION, CAPABILITIES } = await import(CONTRACT_FILE);
-    assert.ok(["1.18.0", "1.19.0", "1.20.0"].includes(CONTRACT_VERSION));
+    assert.ok(["1.18.0", "1.19.0", "1.20.0", "1.21.0"].includes(CONTRACT_VERSION));
     assert.ok(CAPABILITIES.includes("admin.social_rewards"));
 });
 

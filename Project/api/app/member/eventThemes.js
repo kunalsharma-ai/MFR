@@ -109,6 +109,14 @@ try {
 } catch {
     // without the names only two-letter codes are understood
 }
+// other names people use, the same ones as in MADP
+for (const [name, code] of Object.entries({
+    usa: "US", "united states of america": "US", america: "US", uk: "GB", england: "GB", scotland: "GB", wales: "GB", "great britain": "GB",
+    uae: "AE", bharat: "IN", "south korea": "KR", "north korea": "KP", russia: "RU", "russian federation": "RU", vietnam: "VN",
+    "viet nam": "VN", "hong kong": "HK", macau: "MO", macao: "MO", turkey: "TR", "czech republic": "CZ", "ivory coast": "CI",
+    macedonia: "MK", swaziland: "SZ", burma: "MM", myanmar: "MM", palestine: "PS", holland: "NL", "cape verde": "CV", "east timor": "TL",
+    "people's republic of china": "CN", "mainland china": "CN"
+})) NAMES.set(name, code);
 /** The member's country as a two-letter code, or "" (then only days that belong to every country are shown). */
 export function countryOf(user) {
     const address = Array.isArray(user?.address) ? user.address[0] : user?.address;
