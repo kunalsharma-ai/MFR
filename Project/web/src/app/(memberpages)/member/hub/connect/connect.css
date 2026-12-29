@@ -20,6 +20,14 @@
 .cnx-small a { color: inherit; text-decoration: underline; }
 .cnx-error { padding: 10px 14px; border-radius: 12px; border: 1px solid #dc2626; background: color-mix(in srgb, #dc2626 10%, var(--c-card)); }
 
+/* it is being made: three dots that take turns */
+.cnx-dots { display: flex; gap: 8px; }
+.cnx-dots i { width: 10px; height: 10px; border-radius: 50%; background: #12825c; animation: cnx-dot 1.2s ease-in-out infinite; }
+.cnx-dots i:nth-child(2) { animation-delay: .2s; }
+.cnx-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes cnx-dot { 0%, 70%, 100% { opacity: .3; transform: none; } 35% { opacity: 1; transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .cnx-dots i { animation: none; } }
+
 /* one message in the place of the page */
 .cnx-card { display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: center; gap: 28px; padding: 32px; border-radius: 24px; background: var(--c-card); border: 1px solid var(--c-line); }
 .cnx-card > div { display: grid; gap: 14px; justify-items: start; max-width: 56ch; }

@@ -7,7 +7,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 
 const SECTION = /^[a-z-]{2,20}$/;
-const PREPARING_EVERY = 30; // seconds between two looks while the account is being made
+const LOOKS = [5, 5, 5, 10, 10, 20]; // seconds between two looks while the account is being made; then every 30
 
 const Svg = ({ d, size = 20 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={d} /></svg>
@@ -278,7 +278,7 @@ function Guardian({ site, s }) {
   let words;
   if (g.declined) words = <p>Your parent or guardian said no for now. They can change this with the link in our e-mail.</p>;
   else if (g.canAsk) words = <p>{g.askedAt ? "We have asked, and there is no answer yet. You can send the e-mail once more." : "Games against the computer and posts from our team are waiting for you. First your parent or guardian needs to say yes."} We write to {g.to}.</p>;
-  else if (g.askedAt) words = <p>We have asked your parent or guardian at {g.to}. SampConnect opens a few minutes after they say yes.</p>;
+  else if (g.askedAt) words = <p>We have asked your parent or guardian at {g.to}. SampConnect opens right after they say yes.</p>;
   else words = <p>Your parent or guardian needs to say yes first. We can't ask them yet. Please come back later.</p>;
   return (
     <Card title={g.declined ? "SampConnect is closed for now" : "Ask your parent or guardian"}>
@@ -311,6 +311,7 @@ function Opening({ leaving }) {
   );
 }
 
+const TITLES = { preparing: "Your space is almost ready", held: "One thing is missing first", closed: "SampConnect isn't open right now", suspended: "Your access is paused" };
 function Frame({ site }) {
   const [at, setAt] = React.useState({ step: "asking" });
   const [curtain, setCurtain] = React.useState("on"); // on, leaving, off
@@ -323,8 +324,9 @@ function Frame({ site }) {
   const again = React.useRef([]);
   const alive = React.useRef(true);
 
-  const open = React.useCallback((section) => {
-    setAt((a) => ({ ...a, step: "asking" }));
+  // `quietly`: another look while the account is being made; what is on screen stays
+  const open = React.useCallback((section, quietly = false) => {
+    if (!quietly) setAt((a) => ({ ...a, step: "asking" }));
     clearTimeout(lifting.current);
     since.current = Date.now();
     liftAt.current = 0;
@@ -379,9 +381,11 @@ function Frame({ site }) {
 
   // the account of a new member is made by MADP within minutes: look again by itself
   const preparing = at.step === "failed" && at.code === "preparing";
+  const looks = React.useRef(0);
   React.useEffect(() => {
+    if (at.step === "loading") looks.current = 0;
     if (!preparing) return undefined;
-    const timer = setTimeout(() => open(wantedSection()), PREPARING_EVERY * 1000);
+    const timer = setTimeout(() => open(wantedSection(), true), (LOOKS[looks.current++] || 30) * 1000);
     return () => clearTimeout(timer);
   }, [preparing, at, open]);
   // The page is full screen unless the member made it smaller; on a phone it always is. It lies over the dashboard. The browser's top layer does that whatever the
@@ -403,9 +407,10 @@ function Frame({ site }) {
   }, [wide, failed]);
 
   if (failed) return (
-    <Card title={preparing ? "Your space is almost ready" : "SampConnect can't be opened right now"}>
+    <Card title={TITLES[at.code] || "SampConnect can't be opened right now"}>
       <p>{at.message}</p>
-      {!["closed", "suspended"].includes(at.code) && <button type="button" className="cnx-btn" onClick={() => open(wantedSection())}>Try again</button>}
+      {preparing && <p className="cnx-dots" role="status"><i /><i /><i /><span className="cnx-sr">Getting it ready</span></p>}
+      {["closed", "suspended", "held"].includes(at.code) ? <button type="button" className="cnx-btn" onClick={site.home}>Back to dashboard</button> : <button type="button" className="cnx-btn" onClick={() => open(wantedSection())}>Try again</button>}
     </Card>
   );
   return (

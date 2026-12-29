@@ -152,7 +152,7 @@ test("opening Connect: a one-use address for this member only, without name or e
     assert.deepEqual(launches.at(-1).body, { externalUserId: String(asha) });
 
     const normal = answer;
-    for (const [status, reason, code] of [[404, "not_ready", "preparing"], [403, "suspended", "suspended"], [403, "off", "closed"], [403, "guardian", "preparing"], [500, "", "unreachable"]]) {
+    for (const [status, reason, code] of [[404, "not_ready", "preparing"], [404, "held", "held"], [404, "left_out", "closed"], [403, "suspended", "suspended"], [403, "off", "closed"], [403, "guardian", "preparing"], [500, "", "unreachable"]]) {
         answer = () => [status, { error: { code: "x", message: "internal words", details: { reason } } }];
         const e = await act(ashaToken, "open");
         assert.equal(e.body.code, code);
