@@ -18,21 +18,32 @@ const ICON = {
   back: "M15 5l-7 7 7 7",
 };
 /** The SampConnect logo, for the menu, the page and the notice. The words beside it name it. */
-export const ConnectLogo = ({ size = 24, className, x, y }) => (
-  <svg x={x} y={y} className={className} viewBox="0 0 120 120" width={size} height={size} aria-hidden="true" focusable="false">
-    <rect width="120" height="120" rx="34" fill="#fff" />
-    <g transform="translate(15 15) scale(.75)" fill="none">
-      <path className="cnx-l-bubble" d="M60 12C90 12 108 30 108 54C108 78 90 94 62 94C56 94 50 93 45 91L22 104L29 85C18 77 12 66 12 54C12 30 30 12 60 12Z" fill="#0f6b4f" />
-      <path className="cnx-l-s" d="M73 38C69 31 49 30 47 40C45 50 75 49 73 61C71 72 51 72 46 65" pathLength="100" stroke="#fff" strokeWidth="11" strokeLinecap="round" />
-      <circle className="cnx-l-dot" cx="92" cy="24" r="10" fill="#f5b83d" stroke="#fff" strokeWidth="3" />
+const LEFT = "M17 57V59A29 29 0 0 0 75 59V57", RIGHT = "M45 57V59A29 29 0 0 0 103 59V57";
+/** Two people linking arms. `tile` puts them on the white tile; `arrive` lets them come in and link arms when they are drawn. */
+export function ConnectLogo({ size = 24, className = "", x, y, tile = true, arrive = false }) {
+  const id = React.useId().replace(/[^\w-]/g, "");
+  const person = (side, d, cx) => (
+    <g className={`cnx-l-man is-${side}`}>
+      <path className="cnx-l-arms" d={d} pathLength="100" fill="none" stroke={`url(#${side}${id})`} strokeWidth="13" strokeLinecap="round" />
+      <circle className="cnx-l-head" cx={cx} cy="31" r="13" fill={`url(#${side}${id})`} />
     </g>
-  </svg>
-);
+  );
+  return (
+    <svg x={x} y={y} className={`cnx-logo${arrive ? " is-arriving" : ""} ${className}`} viewBox="0 0 120 120" width={size} height={size} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={`left${id}`} gradientUnits="userSpaceOnUse" x1="24" y1="16" x2="62" y2="96"><stop stopColor="#2bdca6" /><stop offset="1" stopColor="#0a8060" /></linearGradient>
+        <linearGradient id={`right${id}`} gradientUnits="userSpaceOnUse" x1="52" y1="16" x2="98" y2="92"><stop stopColor="#ffcb52" /><stop offset="1" stopColor="#ff8a2e" /></linearGradient>
+      </defs>
+      {tile && <rect width="120" height="120" rx="34" fill="#fff" />}
+      <g transform={tile ? "translate(12 15.2) scale(.8)" : "translate(0 4)"}>{person("right", RIGHT, 79)}{person("left", LEFT, 41)}</g>
+    </svg>
+  );
+}
 /** The logo with people in orbit around it. Decoration only. */
 const Orbit = () => (
   <span className="cnx-orbit" aria-hidden="true">
     <i className="cnx-ring" /><i className="cnx-ring is-two" />
-    <b className="cnx-core"><ConnectLogo size={76} /></b>
+    <b className="cnx-core"><ConnectLogo size={76} arrive /></b>
     {["#f5b83d", "#22c55e", "#0ea5a0", "#f97316", "#8fe0b6"].map((c, i) => <i key={c} className="cnx-sat" style={{ "--i": i, "--c": c }} />)}
   </span>
 );
@@ -73,7 +84,7 @@ const Scene = () => (
         <g className="cnx-gift" style={{ "--i": i }}><circle r="13" fill="#fff" /><path d={d} fill={c} /></g>
       </g>
     ))}
-    <g className="cnx-heart"><ConnectLogo size={92} x="134" y="104" /></g>
+    <g className="cnx-heart"><ConnectLogo size={92} x="134" y="104" arrive /></g>
   </svg>
 );
 
@@ -239,8 +250,7 @@ export function ConnectButton({ site, member, quiet, slot }) {
         <span className="cnx-wave" aria-hidden="true" />
         <span className="cnx-wave is-two" aria-hidden="true" />
         <span className="cnx-rim" aria-hidden="true" />
-        <span className="cnx-face"><ConnectLogo size={46} /></span>
-        <span className="cnx-moons" aria-hidden="true"><i /><i /><i /></span>
+        <span className="cnx-face"><ConnectLogo size={48} tile={false} arrive /></span>
         {count > 0 ? <span className="cnx-count" aria-hidden="true">{count}</span> : notice ? <span className="cnx-count is-new" aria-hidden="true">New</span> : null}
       </button>
     </span>
