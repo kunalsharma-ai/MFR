@@ -12,8 +12,6 @@
 // date, because a story ends after 24 hours. Points are never credited before dueAt.
 // The same file is used by the T2O, MFR and MHO backends; only socialRewardsPanel.js differs.
 import crypto from "crypto";
-import fs from "fs";
-import path from "path";
 import mongoose from "mongoose";
 import { Profile, ProfilePrompt, SocialReward, SocialRewardPrompt, SocialRewardSetting, User } from "../model/index.js";
 import { AdminError } from "../admin/http.js";
@@ -22,7 +20,7 @@ import { query as audienceQuery } from "../admin/audiences.js";
 import { promptFor as profilePromptFor } from "./profilePrompt.js";
 import { EXTRA_CATEGORIES } from "./profilePromptPending.js";
 import { PLATFORMS, onPlatform, platformOf, readHandle, readLink } from "./socialLinks.js";
-import { ACCOUNTS, creditPoints, findShot, guardianAgreed, legacyFollow, storeShot } from "./socialRewardsPanel.js";
+import { ACCOUNTS, creditPoints, guardianAgreed, legacyFollow, removeShot, shotForMadp, storeShot } from "./socialRewardsPanel.js";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -199,18 +197,6 @@ function readUpload(file) {
     return { file, name: `${crypto.randomBytes(12).toString("hex")}.${ext}`, hash: crypto.createHash("sha256").update(data).digest("hex") };
 }
 
-function readShot(name) {
-    try {
-        const file = findShot(name);
-        return file ? { contentType: MIME[path.extname(file).slice(1).toLowerCase()] || "application/octet-stream", data: fs.readFileSync(file).toString("base64") } : null;
-    } catch {
-        return null;
-    }
-}
-function removeShot(name) {
-    try { fs.unlinkSync(findShot(name)); } catch { /* already gone */ }
-}
-
 /** A new submission, or the corrected one of a submission MADP sent back (body.id). */
 export async function submit(req, now = new Date()) {
     const body = req.body || {};
@@ -278,7 +264,7 @@ export async function submit(req, now = new Date()) {
                 { new: true },
             ).lean();
             if (!saved) throw new SubmitError("This submission was changed in the meantime. Please reload the page.", 409);
-            if (shot && old.screenshot) removeShot(old.screenshot);
+            if (shot && old.screenshot) await removeShot(old.screenshot);
             return own(saved);
         }
         const doc = await SocialReward.create({
@@ -288,7 +274,7 @@ export async function submit(req, now = new Date()) {
         });
         return own(doc.toObject());
     } catch (e) {
-        if (shot) removeShot(shot.name);
+        if (shot) await removeShot(shot.name);
         if (e?.code === 11000) throw new SubmitError(needs.once ? "You already sent this account. It can earn points once." : "This post was already sent. Each post can earn points once.", 409);
         throw e;
     }
@@ -343,7 +329,7 @@ export async function record(req, event, now = new Date()) {
 export async function forget(origin, user) {
     const shots = await SocialReward.distinct("screenshot", { origin, user: oid(user) });
     await Promise.all([SocialReward.deleteMany({ origin, user: oid(user) }), SocialRewardPrompt.deleteMany({ origin, user: String(user) })]);
-    shots.filter(Boolean).forEach(removeShot);
+    await Promise.all(shots.filter(Boolean).map(removeShot));
 }
 
 /* ------------------------------------------------------------------------------------------------ MADP: settings */
@@ -492,7 +478,7 @@ export async function adminOne(origin, id) {
         User.findOne({ _id: r.user, origin }).select("name mail").lean(),
         SocialReward.aggregate([{ $match: { origin, user: r.user, _id: { $ne: r._id } } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
     ]);
-    return { ...adminView(r, u), memberCounts: Object.fromEntries(STATUSES.map((s) => [s, mine.find((c) => c._id === s)?.n || 0])), screenshot: r.screenshot ? readShot(r.screenshot) : null };
+    return { ...adminView(r, u), memberCounts: Object.fromEntries(STATUSES.map((s) => [s, mine.find((c) => c._id === s)?.n || 0])), screenshot: r.screenshot ? await shotForMadp(r.screenshot) : null };
 }
 
 // action -> the statuses it starts from and the one it ends in

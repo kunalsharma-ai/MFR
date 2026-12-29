@@ -259,6 +259,9 @@ test("a story: 24 hours public, points after 7 days; sent back, corrected and re
     const shot = (await call("GET", `/social-rewards/${story.id}`)).body.data.screenshot;
     assert.equal(shot.contentType, "image/png");
     assert.ok(Buffer.from(shot.data, "base64").equals(PNG));
+    // a new image starts with empty folders: the screenshot is still there, because the database keeps it
+    for (const f of fs.readdirSync(process.env.MFR_SOCIAL_SHOTS)) fs.unlinkSync(path.join(process.env.MFR_SOCIAL_SHOTS, f));
+    assert.deepEqual((await call("GET", `/social-rewards/${story.id}`)).body.data.screenshot, shot);
 
     await age(story.id, 2);
     assert.equal((await act(story.id, "resubmit", { reason: "Please show the whole story" })).status, 200);

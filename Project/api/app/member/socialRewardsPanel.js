@@ -1,9 +1,9 @@
 // What Social Media Rewards (socialRewards.js) needs from this panel: its official accounts, its points ledger, the
-// screenshot folder it shares with the older follow requests, and whether a teen may take part.
+// screenshot store it shares with the older follow requests, and whether a teen may take part.
 import { Reward, SocialFollow } from "../model/index.js";
 import { family } from "../teen/family.js";
 import { platformOf } from "./socialLinks.js";
-export { findShot, storeShot } from "../utils/socialShots.js";
+export { removeShot, shotForMadp, storeShot } from "../utils/socialShots.js";
 
 // the pages linked on the website; MADP can change them
 export const ACCOUNTS = [
