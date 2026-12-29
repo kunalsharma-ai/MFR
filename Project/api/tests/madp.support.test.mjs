@@ -287,6 +287,15 @@ test("the pickers list the member's own surveys and reward requests", async () =
     assert.equal(p.redemptions[0].ref, "R-1");
 });
 
+test("the survey picker also lists the member's Supply360 survey cards, by MADP's card key", async () => {
+    const key = "0b5a3c1e-6f7d-4e2a-9c1b-2d3e4f5a6b7c";
+    await Models.PartnerSurvey.create({ origin: ORIGIN, key, user: new mongoose.Types.ObjectId(ids.mina), project: "S360-1", name: "EV purchase intent", status: "open" });
+    const p = await H.pickers({ user: { _id: ids.mina }, origin: ORIGIN });
+    const card = p.surveys.find((s) => s.ref === key);
+    assert.deepEqual({ label: card.label, partner: card.partner }, { label: "EV purchase intent", partner: true });
+    assert.ok(p.surveys.some((s) => s.ref === "s-term"), "the panel's own surveys stay");
+});
+
 // ---- the help desk link over the panel token (contract 1.8.0, admin.support.link) ------------------------------
 
 test("MADP's address is https, or http to a local or internal name, and never has a path", async () => {

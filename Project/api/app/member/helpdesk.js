@@ -12,7 +12,7 @@
 // With neither, the help desk is off and the member's Support page keeps the panel's own tickets.
 import crypto from "node:crypto";
 import mongoose from "mongoose";
-import { SupportLink, User, Response, Redemption } from "../model/index.js";
+import { SupportLink, User, Response, Redemption, PartnerSurvey } from "../model/index.js";
 import { helpdeskTicketCreated } from "./ticketMail.js";
 
 export const DEFAULT_PANEL = "mfr";
@@ -176,16 +176,25 @@ export async function faqFeedback(req) {
     return (await ask(req, "POST", `/faq/${uuid(req.params.id)}/feedback`, { body: { helpful: req.body?.helpful === true } })).data;
 }
 
-/** The member's recent surveys and reward requests for the form's pickers. */
+/**
+ * The member's recent surveys and reward requests for the form's pickers. Surveys include the partner survey cards
+ * MADP put on their Surveys page; a card's ref is MADP's card key, so a question about it reaches Supply360.
+ */
 export async function pickers(req) {
     const id = new mongoose.Types.ObjectId(memberIdOf(req));
     const since = new Date(Date.now() - 120 * 86_400_000);
-    const [rows, reds] = await Promise.all([
+    const [rows, reds, cards] = await Promise.all([
         Response.collection.find({ user: id, origin: req.origin, isDeleted: { $ne: true }, updatedAt: { $gte: since } }).sort({ updatedAt: -1 }).limit(20).toArray(),
         Redemption.collection.find({ user: id, origin: req.origin, createdAt: { $gte: since } }).sort({ createdAt: -1 }).limit(20).toArray(),
+        PartnerSurvey.collection.find({ user: id, origin: req.origin, updatedAt: { $gte: since } }).sort({ updatedAt: -1 }).limit(20).toArray(),
     ]);
     return {
-        surveys: rows.filter((r) => r.survey?.slug).map((r) => ({ ref: String(r.survey.slug).slice(0, 40), label: String(r.survey.name || r.survey.slug).slice(0, 120), status: r.status || "", at: r.updatedAt || null })),
+        surveys: [
+            ...cards.map((c) => ({ ref: String(c.key).slice(0, 40), label: String(c.name || "Survey").slice(0, 120), status: c.status || "", at: c.updatedAt || null, partner: true })),
+            ...rows.filter((r) => r.survey?.slug).map((r) => ({ ref: String(r.survey.slug).slice(0, 40), label: String(r.survey.name || r.survey.slug).slice(0, 120), status: r.status || "", at: r.updatedAt || null })),
+        ]
+            .sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0))
+            .slice(0, 30),
         redemptions: reds.map((r) => ({ ref: String(r.reference).slice(0, 40), label: `${String(r.item?.title || "Reward").slice(0, 100)} (${r.points} points)`, status: r.status || "", at: r.createdAt || null })),
     };
 }
