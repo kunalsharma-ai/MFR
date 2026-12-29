@@ -6,6 +6,7 @@
 //   Error with words for the member when the server refuses.
 import React from "react";
 
+const POPUP_SECONDS = 15; // the launch pop-up closes by itself after this
 const MAX_SHOT = 5 * 1024 * 1024;
 const SHOT_TYPES = ["image/jpeg", "image/png", "image/webp"];
 // the platforms' own logos, from Font Awesome Free 6.7.2 brands (CC BY 4.0, https://fontawesome.com/license/free)
@@ -96,7 +97,7 @@ export function SocialRewardsPopup({ site, member, quiet }) {
     setOpen(false);
     known.data = { ...known.data, show: false };
     tellAll();
-    site.tell(event);
+    if (event !== "timeout") site.tell(event); // closed by itself is no answer: it may come back another day, up to the limit set in MADP
     if (event === "open") site.go();
   };
   const latest = React.useRef(answer);
@@ -120,13 +121,18 @@ export function SocialRewardsPopup({ site, member, quiet }) {
   }, [open]);
   const offers = React.useMemo(() => [...(state.offers || [])].sort((a, b) => b.points - a.points).slice(0, 3), [state.offers]);
   const turn = useTurns(open && offers.length > 0);
+  const clock = useCountdown(open, () => latest.current("timeout"));
   if (!open) return null;
   const [, isNew, title] = /^(new!?\s+)?(.*)$/is.exec(state.title || "");
   return (
     <div className="smr smr-pop" role="dialog" aria-modal="true" aria-labelledby="smr-pop-t" aria-describedby="smr-pop-m" onClick={(e) => { if (e.target === e.currentTarget) answer("later"); }}>
       <div className="smr-confetti" aria-hidden="true">{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ "--x": `${(i * 37) % 100}%`, "--i": i % 9, "--c": CONFETTI[i % CONFETTI.length] }} />)}</div>
-      <div className="smr-pop-card" ref={card}>
+      <div className="smr-pop-card" ref={card} onPointerEnter={(e) => { if (e.pointerType === "mouse") clock.hover(true); }} onPointerLeave={() => clock.hover(false)}>
         <button type="button" className="smr-x" aria-label="Close, maybe later" onClick={() => answer("later")}><Svg d="M6 6l12 12M18 6L6 18" size={18} /></button>
+        <button type="button" className={`smr-clock${clock.stopped ? " is-stopped" : ""}`} aria-pressed={clock.stopped} aria-label="Keep this open, stop the timer" title={clock.stopped ? "Timer stopped" : "Closes by itself. Press to keep it open"} onClick={clock.toggle}>
+          <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="17" /><circle cx="20" cy="20" r="17" pathLength="1" style={{ strokeDashoffset: 1 - clock.left / POPUP_SECONDS }} /></svg>
+          {clock.stopped ? <Svg d="M9 7v10M15 7v10" size={18} /> : <b>{clock.left}</b>}
+        </button>
         <Stage offers={offers} turn={turn} />
         <div className="smr-pop-body">
           <h2 id="smr-pop-t">{isNew && <><span className="smr-new">{isNew.trim()}</span>{" "}</>}{title}</h2>
@@ -151,7 +157,26 @@ const GIFT = "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S9 2 7 4s1 3 5 3zm0 0s3-5 5-
 // which platforms the phone in the pop-up shows for an activity, one after the other
 const SHOWN_ON = { video: ["youtube", "instagram"], post: ["facebook", "linkedin", "x"], story: ["instagram", "facebook"], subscribe: ["youtube"], follow: ["instagram", "x", "linkedin"], share: ["facebook", "x"] };
 // where each logo stands around the phone: from the middle of the picture, on a wide and on a narrow screen
-const PLACE = { instagram: [-126, -146, -84, -81, 64], youtube: [126, -128, 90, -26, 62], facebook: [-136, -8, -122, -20, 56], linkedin: [136, -10, -84, 36, 52], x: [-118, 128, -116, 84, 50] };
+const PLACE = { instagram: [-122, -134, -84, -81, 64], youtube: [126, -128, 90, -26, 62], facebook: [-136, -8, -122, -20, 56], linkedin: [136, -10, -84, 36, 52], x: [-118, 128, -116, 84, 50] };
+
+/** The seconds left before the pop-up closes. Waits while the mouse is on the card or the member is on another tab. */
+function useCountdown(on, done) {
+  const [left, setLeft] = React.useState(POPUP_SECONDS);
+  const [stopped, setStopped] = React.useState(false);
+  const over = React.useRef(false);
+  React.useEffect(() => {
+    setLeft(POPUP_SECONDS);
+    setStopped(false);
+    over.current = false;
+  }, [on]);
+  React.useEffect(() => {
+    if (!on || stopped) return undefined;
+    const timer = setInterval(() => { if (!document.hidden && !over.current) setLeft((s) => Math.max(0, s - 1)); }, 1000);
+    return () => clearInterval(timer);
+  }, [on, stopped]);
+  React.useEffect(() => { if (on && left === 0) done(); }, [on, left]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { left, stopped, toggle: () => setStopped((s) => !s), hover: (is) => { over.current = is; } };
+}
 
 /** Counts up while the pop-up is open, for the picture's next post. Stands still when the device asks for less motion. */
 function useTurns(on) {

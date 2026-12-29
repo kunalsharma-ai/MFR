@@ -68,6 +68,8 @@ export const CAPABILITIES = [
     "admin.messages.styles",
     // Social Media Rewards: settings, submissions, decision and one-time credit (app/member/socialRewards.js), 1.18.0
     "admin.social_rewards",
+    // special-event themes of the member dashboards, sent by MADP (app/member/eventThemes.js), contract 1.19.0
+    "admin.event_themes",
     // Connect: SampConnect in the dashboards, switched on by MADP (app/member/connect.js), 1.20.0
     "admin.connect"
 ];

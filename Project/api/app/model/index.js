@@ -74,5 +74,7 @@ export { default as ProfilePromptSetting } from "./ProfilePromptSetting.js";
 export { default as SocialReward } from "./SocialReward.js";
 export { default as SocialRewardPrompt } from "./SocialRewardPrompt.js";
 export { default as SocialRewardSetting } from "./SocialRewardSetting.js";
+export { default as EventThemes } from "./EventThemes.js";
+export { default as EventThemePref } from "./EventThemePref.js";
 export { default as ConnectAnswer } from "./ConnectAnswer.js";
 export { default as ConnectSetting } from "./ConnectSetting.js";

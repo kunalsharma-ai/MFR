@@ -37,6 +37,7 @@ import Celebrate from "./v8/celebrate.jsx";
 import AllPrimaryDone from "./v11/allDone.jsx";
 import ProfilePrompt from "./v13/profilePrompt.jsx";
 import { SocialPopup, useSocial } from "./social/index.jsx";
+import { EventBanner, EventThemeProvider, eventVars } from "./v14/eventTheme.jsx";
 import { ConnectPopup, useConnect } from "./connect/index.jsx";
 import "./v8/v8.css";
 import "./v9/v9.css";
@@ -673,8 +674,10 @@ export default function HubShell({ children }) {
   }, [prefs.text]);
 
   const section = sectionOf(pathname);
-  const vars = paletteVars(prefs) || undefined;
-  const mode = resolvedMode(prefs);
+  const own = resolvedMode(prefs);
+  const [eventColours, setEventColours] = React.useState(null); // of a special day, over the member's own palette
+  const mode = eventColours?.dark && own === "light" ? "dark" : own; // a night festival shows the dark look
+  const vars = eventVars(eventColours, mode !== "light") || paletteVars(prefs) || undefined;
   const chatUnread = useChatUnread();
   // Messages badge: notices not opened yet plus team chat replies not read yet (chat/data.js)
   const nAlerts = unreadAlerts(alerts) + (chatUnread.data || 0);
@@ -693,6 +696,7 @@ export default function HubShell({ children }) {
       data-rail={rail ? "1" : undefined}
       style={vars}
     >
+      <EventThemeProvider hub={hub} dark={own !== "light"} still={motionReduced(prefs)} onColours={setEventColours} section={section.key}>
       <Header hub={hub} prefs={prefs} section={section} navOpen={navOpen} onMenu={() => setNavOpen(true)} />
       <Celebrate hub={hub} />
       <AllPrimaryDone hub={hub} />
@@ -702,9 +706,11 @@ export default function HubShell({ children }) {
       <SideNav pathname={pathname} open={navOpen} onClose={() => setNavOpen(false)} hub={hub} alerts={nAlerts} surveys={openSurveys} rail={rail} onRail={toggleRail} />
       <div className="hub-body">
         <main id="hub-main" className="hub-main" tabIndex={-1}>
+          {section.key === "dashboard" && isActive(pathname, "/member/dashboard") ? <EventBanner /> : null}
           {children}
         </main>
       </div>
+      </EventThemeProvider>
     </div>
   );
 }

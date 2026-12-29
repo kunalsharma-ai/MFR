@@ -2,6 +2,7 @@ import express from "express";
 import * as partnerSurveys from "../../admin/partnerSurveys.js";
 import { promptFor, record as recordPrompt } from "../../member/profilePrompt.js";
 import * as socialRewards from "../../member/socialRewards.js";
+import { forMember as eventThemesFor, saveChoice as saveEventThemes } from "../../member/eventThemes.js";
 import * as connect from "../../member/connect.js";
 import {
     Survey as surveyController,
@@ -732,6 +733,11 @@ router
     .route("/social-rewards/popup")
     .get(socialRewards.memberRoute((req) => socialRewards.popupFor(req)))
     .post(socialRewards.memberRoute((req) => socialRewards.record(req, String(req.body?.event || ""))));
+// Special-event themes (member/eventThemes.js): the coming days for this member, and which ones they want to see
+router
+    .route("/event-themes")
+    .get(expressRoute(async (req) => ({ message: "", data: await eventThemesFor(req) }), userController))
+    .put(expressRoute(async (req) => ({ message: "", data: await saveEventThemes(req, req.body || {}) }), userController));
 
 // Connect (member/connect.js): whether the menu shows it, the member's answers, and the one-use address to open it
 router
