@@ -1,6 +1,6 @@
 // The SAM Network Terms a member agrees to at sign-up. A copy of SampConnect, packages/contracts/src/sam-terms.ts: the text is
 // changed there, with a new version, and taken over here. The same file is used by the T2O, MFR and MHO backends.
-export const SAM_TERMS_VERSION = "2027-01-01";
+export const SAM_TERMS_VERSION = "2027-01-02";
 export const SAM_TERMS_TITLE = "SAM Network Terms and Conditions";
 export const SAM_CONSENT_LABEL = "I have read and agree to the SAM Network Terms and Conditions.";
 export const SAM_TERMS = [
@@ -82,8 +82,12 @@ export const SAM_TERMS = [
         id: "rewards",
         title: "Points and rewards in SampConnect",
         points: [
-            "All rewards, points, coins, bonuses, streaks, and achievements earned through SAM Connect are exclusively for in-app engagement and participation purposes. They have no monetary value and cannot be redeemed, withdrawn, transferred, exchanged, or converted into cash, survey incentives, gift cards, or any other external benefits.",
+            "You earn points in SampConnect with games, streaks, Brain Arena and other activities. You can use them only inside SampConnect: for a new look, a streak freeze, and for the rewards shown in Rewards & Benefits while it is open. Points have no cash value. They cannot be withdrawn, sold, sent to somebody else or turned into money. Survey rewards are separate.",
             "This applies to everything in SampConnect that gives points, now and later: games, streaks, challenges, badges, learning, events and invitations.",
+            "Rewards & Benefits shows what points can be used for: for example vouchers and offers of partners. What is there, what it costs and in which countries it is open can change. A reward is yours once it is shown as ready. If we cannot deliver it, your points come back.",
+            "Scratch cards and wheels show the chance of every result before you play. They are open only for adults, and only where the law allows them.",
+            "One person, one account. We can check or stop a reward, and take back points, when they were earned with more than one account, with a program, or by cheating.",
+            "A voucher follows the terms of the brand that issues it. For some offers we receive a commission from the partner; that is said beside the offer.",
             "Rewards for completed surveys are separate. They stay on your panel and follow the panel’s own reward rules.",
         ],
     },
