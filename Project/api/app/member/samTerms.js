@@ -1,6 +1,6 @@
 // The SampConnect Terms a member agrees to at sign-up. A copy of SampConnect, packages/contracts/src/sam-terms.ts: the text is
 // changed there, with a new version, and taken over here. The same file is used by the T2O, MFR and MHO backends.
-export const SAM_TERMS_VERSION = "2027-01-02";
+export const SAM_TERMS_VERSION = "2027-01-03";
 export const SAM_TERMS_TITLE = "SampConnect Terms and Conditions";
 export const SAM_CONSENT_LABEL = "I have read and agree to the SampConnect Terms and Conditions.";
 export const SAM_TERMS = [
@@ -43,7 +43,7 @@ export const SAM_TERMS = [
         title: "Connection requests, messages and status",
         points: [
             "Someone can send you a message only after one of you sent a connection request and the other accepted it. Following somebody opens no chat. The only exception is a job you applied for, see Jobs.",
-            "Messages between members are words, stickers, greeting cards, polls and games. Photos, documents, voice notes and other files cannot be sent, and there are no calls. You can send files only to your panel’s Support Team, and a CV with a job application.",
+            "Messages between members are words, stickers, greeting cards, polls and games. Photos, documents, voice notes and other files cannot be sent, and there are no calls. You can send files only to your panel’s Support Team.",
             "You may share links, phone numbers, email addresses and social media accounts. We check links before they are delivered. A link that is known to be dangerous is taken out of the message, the rest of the message is still sent, and both sides see that a link was removed. For websites we don’t know, we show the real address and ask before it opens.",
             "No check finds every bad link, so never share a password or a one-time code with anybody. You can report a link you don’t trust, and tell us if a link was removed by mistake.",
             "You can post a status for 24 hours: words, a photo or a short video. A private status is shown to your accepted connections only, a public one to everyone who uses SampConnect. Private is chosen unless you change it. Photos and videos are checked automatically, and a status that is reported can be hidden or removed.",
@@ -58,13 +58,14 @@ export const SAM_TERMS = [
             "Adult members can post a job and apply for one. Members under 18 do not see this section.",
             "Jobs are posted by members, not by us. We do not check every job or the person who posts it, we do not take part in the hiring, and we promise neither a job nor an applicant. Check for yourself before you agree to anything.",
             "If you post a job, it must be real, lawful and described honestly. Do not ask applicants for money, bank details, passwords or health details, and do not turn anybody away because of their gender, religion, caste, disability or anything else the law protects.",
-            "Your application and your CV are seen only by the person who posted that job. They may use them only for that job and may not pass them on. You can take an application back; your words and your CV are then deleted.",
-            "A CV is a PDF or Word file of up to 3 MB. Leave out what is not needed, such as identity numbers and health details. The person who posted the job can open and save it, so send it only when you trust the job.",
-            "Only the person who posted a job can add documents to it. Others can read them on the screen but not download or share them. A screen can still be photographed, so add nothing confidential.",
+            "To apply, you answer the questions of that job in a form. Your application is seen only by the person who posted that job. They may use it only for that job and may not pass it on. You can take an application back; your answers are then deleted.",
+            "Nobody can add a CV or any other document to a job or an application. Leave out what is not needed, such as identity numbers and health details, and apply only when you trust the job.",
+            "If you post a job for a company, you must be allowed to speak for it. The logo comes from the company’s own website or from you, and it must be one you may use. A company is marked as verified only when our team checked it.",
+            "The person who posted a job can keep private notes about an application and invite you to an interview. An interview is a day, a time and words; it is agreed between the two of you.",
             "After you applied, you and the person who posted the job can write to each other about that job, in text only. This does not make you connections.",
             "Comments under a job are text only and seen by everybody who sees the job. A phone number or email address you write in a comment can be read by everybody who sees the job.",
             "If your status says that you are looking for work, we may tell you about new jobs that fit your profile. You can switch this off in Settings.",
-            "You can report a job or a comment. We may take it down and tell the person who posted it why.",
+            "Everybody who sees a job also sees how many people applied, never who. You can report a job or a comment. Simple rules mark a job that asks for money or identity papers, and our team may look at a job before others see it. We may take it down and tell the person who posted it why.",
         ],
     },
     {
@@ -81,13 +82,13 @@ export const SAM_TERMS = [
     },
     {
         id: "rewards",
-        title: "Points and rewards in SampConnect",
+        title: "SampCoins and rewards in SampConnect",
         points: [
-            "You earn points in SampConnect with games, streaks, Brain Arena and other activities. You can use them only inside SampConnect: for a new look, a streak freeze, and for the rewards shown in Rewards & Benefits while it is open. Points have no cash value. They cannot be withdrawn, sold, sent to somebody else or turned into money. Survey rewards are separate.",
-            "This applies to everything in SampConnect that gives points, now and later: games, streaks, challenges, badges, learning, events and invitations.",
-            "Rewards & Benefits shows what points can be used for: for example vouchers and offers of partners. What is there, what it costs and in which countries it is open can change. A reward is yours once it is shown as ready. If we cannot deliver it, your points come back.",
+            "SampCoin (SC) is the new name of your points: one point is one SampCoin, and your balance stays as it was. You earn SampCoins in SampConnect with games, streaks, Brain Arena and other activities. You can use them only inside SampConnect: for a new look, a streak freeze, and for the rewards shown in Rewards & Benefits while it is open. SampCoins have no cash value. They cannot be withdrawn, sold, sent to somebody else or turned into money. Survey rewards are separate.",
+            "This applies to everything in SampConnect that gives SampCoins, now and later: games, streaks, challenges, badges, learning, events and invitations.",
+            "Rewards & Benefits shows what SampCoins can be used for: for example vouchers and offers of partners. What is there, what it costs and in which countries it is open can change. A reward is yours once it is shown as ready. If we cannot deliver it, your SampCoins come back.",
             "Scratch cards and wheels show the chance of every result before you play. They are open only for adults, and only where the law allows them.",
-            "One person, one account. We can check or stop a reward, and take back points, when they were earned with more than one account, with a program, or by cheating.",
+            "One person, one account. We can check or stop a reward, and take back SampCoins, when they were earned with more than one account, with a program, or by cheating.",
             "A voucher follows the terms of the brand that issues it. For some offers we receive a commission from the partner; that is said beside the offer.",
             "Rewards for completed surveys are separate. They stay on your panel and follow the panel’s own reward rules.",
         ],
@@ -98,7 +99,7 @@ export const SAM_TERMS = [
         points: [
             "In Settings you choose who can find you, who can send you requests and what you are notified about.",
             "Deactivate hides you from the network and stops new requests and messages. You can come back whenever you like.",
-            "Delete removes your SampConnect profile, connections, activity, jobs, applications and CVs for good. Messages you already sent stay with the people who received them, shown as from a deleted user.",
+            "Delete removes your SampConnect profile, connections, activity, jobs, companies and applications for good. Messages you already sent stay with the people who received them, shown as from a deleted user.",
             "Neither changes your panel account, your surveys or your rewards.",
             "We keep the records the law asks us to keep, such as this agreement, complaints and support conversations, for as long as the law requires.",
         ],
