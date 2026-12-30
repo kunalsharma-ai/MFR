@@ -59,7 +59,9 @@
 /* SampConnect itself: a popover only for the top layer; closed, it is a normal part of the page */
 .cnx-page { position: static; box-sizing: border-box; width: var(--cnx-w, auto); max-width: none !important; max-height: none; margin: calc(-1 * var(--cnx-y, 0px)) 0 0 calc(-1 * var(--cnx-x, 0px)) !important; padding: 0; border: 0; overflow: visible; background: none; display: flex; flex-direction: column; height: calc(100dvh - var(--cnx-top, 92px)); min-height: 440px; animation: none !important; }
 /* it lies edge to edge between the dashboard's menu and header, and the dashboard's page does not scroll behind it */
-main:has(.cnx-page) { padding-bottom: 0 !important; }
+/* :not(#_) only makes it stronger: a special day's theme (events/runtime/skin.js) gives the page 200px of room for its picture,
+   also with !important, and the picture showed as a band under SampConnect */
+main:has(.cnx-page):not(#_) { padding-bottom: 0 !important; min-height: 0 !important; }
 main:has(.cnx-page) > footer { display: none; }
 /* nothing of the dashboard floats over it: the support team is in SampConnect's own Messages */
 body:has(.cnx-page) .fab-stack { display: none; }
