@@ -352,6 +352,8 @@ function alertOf(a, from) {
     return {
         at: iso(a.at),
         name: typeof a.name === "string" && a.name.trim() ? a.name.trim().slice(0, 120) : null,
+        // what happened, as SampConnect says it: never what somebody wrote
+        ...(typeof a.text === "string" && a.text.trim() ? { text: a.text.trim().slice(0, 120) } : {}),
         photo: own(a.photo),
         open: LINK.test(a.open) ? a.open : null,
         sound: own(a.sound),
@@ -374,7 +376,10 @@ async function askNews(s, externalUserId) {
         return {
             items: (Array.isArray(items) ? items : [])
                 .filter((i) => NEWS.kinds.includes(i?.kind) && Number(i.count) > 0 && !Number.isNaN(Date.parse(i.at)))
-                .map((i) => ({ kind: i.kind, count: Math.min(100, Math.floor(Number(i.count))), at: iso(i.at), alert: alertOf(i.alert, s.url) })),
+                .map((i) => {
+                    const alerts = (Array.isArray(i.alerts) ? i.alerts : []).slice(0, 5).map((a) => alertOf(a, s.url)).filter(Boolean);
+                    return { kind: i.kind, count: Math.min(100, Math.floor(Number(i.count))), at: iso(i.at), alert: alertOf(i.alert, s.url), ...(alerts.length ? { alerts } : {}) };
+                }),
         };
     } catch (e) {
         console.error("connect news:", e.message);

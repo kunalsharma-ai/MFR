@@ -13,6 +13,12 @@ const SAYS = {
   updates: (n) => (n ? "has an update for you" : "You have a new update"),
   support: () => "The support team has answered you",
 };
+// SampConnect says what happened; an older one leaves it to the words above.
+const wordsOf = (kind, a) => a.text || SAYS[kind](a.name);
+/** What is new of one kind, newest first. Three new posts say the same, so they are one card. */
+const listOf = (i) => (i.alerts?.length ? i.alerts : [i.alert]).filter((a, n, all) => n === all.findIndex((b) => b.name === a.name && b.text === a.text));
+const rangKey = (member) => `sampconnect.rang.${member}`;
+const CHAT_REST = 60_000; // one chat rings once a minute
 const poppedKey = (member) => `sampconnect.popped.${member}`;
 const OFFER = "sampconnect.offer";
 
@@ -21,6 +27,15 @@ function ring(alert) {
   const audio = new Audio(alert.sound);
   audio.volume = alert.volume / 100;
   audio.play().catch(() => {}); // before the first click on a page the browser keeps it silent
+}
+
+/** One sound for everything that just came, and none for a chat that rang a moment ago. */
+function ringFor(show, member) {
+  const now = Date.now(), rang = Object.fromEntries(Object.entries(memory.get(rangKey(member))).filter(([, at]) => now - at < CHAT_REST));
+  const loud = show.find((c) => c.kind !== "messages" || !(c.open in rang));
+  show.forEach((c) => { if (c.kind === "messages" && !(c.open in rang)) rang[c.open] = now; });
+  memory.set(rangKey(member), rang);
+  if (loud) ring(loud);
 }
 
 function Card({ card, site, close, offer }) {
@@ -73,10 +88,15 @@ export function ConnectAlerts({ site, member }) {
       const fresh = items.filter((i) => i.alert && !(popped[i.kind] >= i.alert.at));
       if (!fresh.length) return;
       memory.set(poppedKey(member), { ...popped, ...Object.fromEntries(fresh.map((i) => [i.kind, i.alert.at])) });
-      const show = wasSeenThere() ? [] : fresh.filter((i) => !(told >= i.alert.at) && i.isNew).slice(0, 3);
+      const show = wasSeenThere() ? [] : fresh.filter((i) => i.isNew).flatMap((i) => {
+        const list = listOf(i).filter((a) => !(popped[i.kind] >= a.at) && !(told >= a.at)).slice(0, 3);
+        // people and chats are counted; of the rest each card says what it is
+        const more = ["messages", "requests", "connected"].includes(i.kind) ? i.count - list.length : 0;
+        return list.map((a, n) => ({ ...a, id: `${i.kind}:${a.at}:${a.open}`, kind: i.kind, section: i.section, words: wordsOf(i.kind, a), more: n === list.length - 1 ? more : 0 }));
+      }).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3);
       if (!show.length) return;
-      setCards((all) => [...show.map((i) => ({ ...i.alert, id: `${i.kind}:${i.alert.at}`, kind: i.kind, section: i.section, words: SAYS[i.kind](i.alert.name), more: i.kind === "support" ? 0 : i.count - 1 })), ...all.filter((c) => !show.some((i) => i.kind === c.kind))].slice(0, 3));
-      ring(show[0].alert);
+      setCards((all) => [...show, ...all.filter((c) => !show.some((i) => i.kind === c.kind))].slice(0, 3));
+      ringFor(show, member);
     });
     return () => { gone = true; };
   }, [latest, live, member]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -85,7 +105,7 @@ export function ConnectAlerts({ site, member }) {
   const done = (as) => { memory.set(OFFER, { done: true }); setOffer(as); if (as) setTimeout(() => setOffer(""), 5000); };
   const ask = offer === "ask" || offer === "busy" ? (
     <span className="cnx-toast-offer">
-      <span>Get these also when the dashboard is closed?</span>
+      <span>Get these also when the dashboard is closed? Your browser then shows this site’s address on them.</span>
       <button type="button" disabled={offer === "busy"} onClick={() => { setOffer("busy"); pushOn().then((is) => done(is === "on" ? "on" : "")); }}>{offer === "busy" ? "One moment…" : "Turn on"}</button>
       <button type="button" disabled={offer === "busy"} onClick={() => done("")}>No</button>
     </span>

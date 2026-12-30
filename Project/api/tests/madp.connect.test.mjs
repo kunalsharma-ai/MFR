@@ -219,13 +219,19 @@ test("a panel where members join by themselves invites them, and records no noti
 test("what pops up in the dashboard: who and where, never what was written, and nothing from another address", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const own = save().url, at = "2026-12-29T03:00:00.000Z";
-    const alert = { at, name: "Mira Demo", photo: `${own}/api/v1/avatars/a/b`, open: "/app?c=abc&m=def", sound: `${own}/sounds/pop.mp3`, volume: 40, seconds: 6, text: "secret" };
-    const { text, ...good } = alert;
+    const alert = { at, name: "Mira Demo", photo: `${own}/api/v1/avatars/a/b`, open: "/app?c=abc&m=def", sound: `${own}/sounds/pop.mp3`, volume: 40, seconds: 6, text: "sent you a message", preview: "secret" };
+    const { preview, ...good } = alert;
     const ask = async (a) => { newsAnswer = () => [200, { items: [{ kind: "messages", count: 1, at, alert: a }] }]; await act(ashaToken, "open"); return (await member("GET", "/me/connect/news?fresh=1", ashaToken)).body.data.items[0].alert; };
     assert.deepEqual(await ask(alert), good);
     const bad = await ask({ ...alert, photo: "https://elsewhere.example/x.png", sound: "javascript:alert(1)", open: "https://elsewhere.example/", volume: 900, seconds: null });
     assert.deepEqual([bad.photo, bad.sound, bad.open, bad.volume, bad.seconds], [null, null, null, 100, null]);
     assert.equal(await ask(null), null);
+    // several new things of one kind each say what they are; five at most, and each is checked the same
+    newsAnswer = () => [200, { items: [{ kind: "updates", count: 9, at, alert, alerts: [...Array(6).fill(alert), null] }] }];
+    await act(ashaToken, "open");
+    const many = (await member("GET", "/me/connect/news?fresh=1", ashaToken)).body.data.items[0];
+    assert.deepEqual(many.alerts, Array(5).fill(good));
+    assert.ok(!JSON.stringify(many).includes("secret"));
     // a click on it opens exactly that chat
     await act(ashaToken, "open", { open: "/app?c=abc&m=def" });
     assert.equal(launches.at(-1).body.open, "/app?c=abc&m=def");
