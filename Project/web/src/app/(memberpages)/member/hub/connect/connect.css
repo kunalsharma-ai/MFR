@@ -117,6 +117,8 @@ body:has(.cnx-page) .fab-stack { display: none; }
 
 /* the SAM Network Terms at sign-up */
 .cnx-terms { position: fixed; inset: 0; z-index: 1360; display: grid; place-items: center; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 18px; border: 0; overflow: hidden; background: radial-gradient(circle at 20% 0%, #14936c, #0b4f3b 45%, #04211a); }
+/* a site's own width for its pages must not leave the dashboard showing at the sides */
+.cnx.cnx-terms { max-width: none !important; margin: 0 !important; }
 .cnx-terms-card { display: flex; flex-direction: column; width: min(100%, 860px); max-height: 100%; border-radius: 26px; overflow: hidden; background: var(--c-card); box-shadow: 0 40px 110px #05051e80; animation: cnx-land .5s cubic-bezier(.2, 1.1, .3, 1); }
 .cnx-terms header { display: flex; align-items: center; gap: 20px; padding: 24px 28px 18px; }
 .cnx-terms header svg { flex: none; border-radius: 20px; box-shadow: 0 10px 26px -10px #06281d; }
@@ -128,7 +130,8 @@ body:has(.cnx-page) .fab-stack { display: none; }
 .cnx-terms-text section { --t: #12825c; padding: 16px 18px; border-radius: 18px; background: color-mix(in srgb, var(--t) 8%, var(--c-card)); border: 1px solid color-mix(in srgb, var(--t) 24%, transparent); }
 .cnx-terms-text :is(.is-profile, .is-conduct) { --t: #b45309; }
 .cnx-terms-text :is(.is-messages, .is-complaints) { --t: #2563eb; }
-.cnx-terms-text .is-privacy { --t: #7c3aed; }
+.cnx-terms-text :is(.is-privacy, .is-rewards) { --t: #7c3aed; }
+.cnx-terms-text .is-jobs { --t: #0f766e; }
 .cnx-terms-text .is-complaints { grid-column: 1 / -1; }
 .cnx-terms-text h2 { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; }
 .cnx-terms-text h2 i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; font-style: normal; font-size: .95rem; color: #fff; background: var(--t); }

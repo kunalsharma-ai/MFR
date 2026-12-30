@@ -6,7 +6,7 @@
 import React from "react";
 import { ConnectLogo } from "./Connect.jsx";
 
-const LOOK = { purpose: "✦", how: "➜", profile: "☺", messages: "✉", privacy: "⚿", conduct: "♥", complaints: "⚑" };
+const LOOK = { purpose: "✦", how: "➜", profile: "☺", messages: "✉", jobs: "⚒", rewards: "★", privacy: "⚿", conduct: "♥", complaints: "⚑" };
 
 export function SamTerms({ site }) {
   const [terms, setTerms] = React.useState(null);
