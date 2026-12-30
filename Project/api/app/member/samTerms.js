@@ -82,13 +82,13 @@ export const SAM_TERMS = [
     },
     {
         id: "rewards",
-        title: "Points and rewards in SampConnect",
+        title: "SampCoins and rewards in SampConnect",
         points: [
-            "You earn points in SampConnect with games, streaks, Brain Arena and other activities. You can use them only inside SampConnect: for a new look, a streak freeze, and for the rewards shown in Rewards & Benefits while it is open. Points have no cash value. They cannot be withdrawn, sold, sent to somebody else or turned into money. Survey rewards are separate.",
-            "This applies to everything in SampConnect that gives points, now and later: games, streaks, challenges, badges, learning, events and invitations.",
-            "Rewards & Benefits shows what points can be used for: for example vouchers and offers of partners. What is there, what it costs and in which countries it is open can change. A reward is yours once it is shown as ready. If we cannot deliver it, your points come back.",
+            "SampCoin (SC) is the new name of your points: one point is one SampCoin, and your balance stays as it was. You earn SampCoins in SampConnect with games, streaks, Brain Arena and other activities. You can use them only inside SampConnect: for a new look, a streak freeze, and for the rewards shown in Rewards & Benefits while it is open. SampCoins have no cash value. They cannot be withdrawn, sold, sent to somebody else or turned into money. Survey rewards are separate.",
+            "This applies to everything in SampConnect that gives SampCoins, now and later: games, streaks, challenges, badges, learning, events and invitations.",
+            "Rewards & Benefits shows what SampCoins can be used for: for example vouchers and offers of partners. What is there, what it costs and in which countries it is open can change. A reward is yours once it is shown as ready. If we cannot deliver it, your SampCoins come back.",
             "Scratch cards and wheels show the chance of every result before you play. They are open only for adults, and only where the law allows them.",
-            "One person, one account. We can check or stop a reward, and take back points, when they were earned with more than one account, with a program, or by cheating.",
+            "One person, one account. We can check or stop a reward, and take back SampCoins, when they were earned with more than one account, with a program, or by cheating.",
             "A voucher follows the terms of the brand that issues it. For some offers we receive a commission from the partner; that is said beside the offer.",
             "Rewards for completed surveys are separate. They stay on your panel and follow the panel’s own reward rules.",
         ],
