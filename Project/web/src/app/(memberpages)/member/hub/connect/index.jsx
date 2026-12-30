@@ -8,6 +8,8 @@ import { useHub } from "../store";
 import { ConnectAlerts } from "./Alerts.jsx";
 import { ConnectButton as Button, ConnectNotice, ConnectPage, useConnectNews as useNews, useConnectState } from "./Connect.jsx";
 export { ConnectLogo } from "./Connect.jsx";
+import { usePanelNews as usePanel } from "./PanelNews.jsx";
+export { PanelNewsIcon } from "./PanelNews.jsx";
 import "./connect.css";
 
 const PATH = "/api/v1/me/connect";
@@ -27,6 +29,8 @@ function useSite() {
     news: (fresh) => call(api.get(`${PATH}/news${fresh ? "?fresh=1" : ""}`)),
     terms: () => call(api.get(`${PATH}/terms`)),
     push: (body) => call(api.post(`${PATH}/push`, body)),
+    panel: () => call(api.get(`${PATH}/panel`)),
+    goPanel: (kind) => router.push(kind === "survey" ? "/member/surveys" : "/member/profiles"),
     act: (body) => call(api.post(PATH, body)),
     go: (section, link) => router.push(`/member/connect${link ? `?o=${encodeURIComponent(link)}` : section ? `?s=${section}` : ""}`),
     home: () => router.push("/member/dashboard"),
@@ -38,6 +42,8 @@ const useMemberKey = () => useHub().member?._id || null;
 export const useConnect = () => useConnectState(useSite(), useMemberKey());
 /** What waits in SampConnect, for the bell. */
 export const useConnectNews = () => useNews(useSite(), useMemberKey());
+/** New surveys and profiles of this panel, for the bell. It works also where SampConnect is not shown. */
+export const usePanelNews = () => usePanel(useSite(), useMemberKey());
 export const ConnectScreen = () => <ConnectPage site={useSite()} member={useMemberKey()} />;
 /** The first notice, and what is new in SampConnect while the member is elsewhere in the dashboard. */
 export const ConnectPopup = () => {

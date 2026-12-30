@@ -116,7 +116,7 @@ const tokenIn = (m) => m.content.match(/connect-parent\?t=([\w-]{43})/)[1];
 test("Connect stays hidden until MADP switches it on, and only for the chosen member types", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const { CONTRACT_VERSION, CAPABILITIES } = await import(CONTRACT_FILE);
-    assert.equal(CONTRACT_VERSION, "1.21.0");
+    assert.equal(CONTRACT_VERSION, "1.22.0");
     assert.ok(CAPABILITIES.includes("admin.connect"));
     const first = await call("GET", "/connect/settings");
     assert.equal(first.status, 200);
@@ -545,4 +545,103 @@ test("nothing earned in SampConnect can reach a member's survey rewards", async 
     }
     const { SAM_TERMS } = await import("../app/member/samTerms.js");
     assert.ok(SAM_TERMS.some((t) => t.id === "rewards"));
+});
+
+/* New surveys and profiles of this panel, for the bell and for SampConnect in the dashboard (contract 1.22.0, member/panelNews.js) */
+const panelNews = async (tok) => {
+    const { forgetPanelNews } = await import("../app/member/panelNews.js");
+    forgetPanelNews();
+    return (await member("GET", "/me/connect/panel", tok)).body.data;
+};
+const OFF = { on: false, panel: null, items: [] };
+const stamp = (at = new Date(), more = {}) => ({ origin: ORIGIN, isActive: true, isDeleted: false, createdAt: at, updatedAt: at, ...more });
+const survey = (slug, category, at) => db.collection("Survey").insertOne({ ...stamp(at), slug, name: `Living with ${slug}`, category, source: "internal", status: "active", loi: 5, points: 100, link: "https://survey.example.test/x" });
+const invite = (user, slug, at) => db.collection("Response").insertOne({ ...stamp(at), user, survey: { slug, name: `Living with ${slug}` }, status: "invited", source: "internal", points: 100 });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("new surveys and profiles are told only after MADP switches it on, as numbers without a name", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    await survey("zz-old", CATEGORY);
+    await invite(asha, "zz-old");
+    await call("PUT", "/connect/settings", save({ key: KEY }));
+    assert.deepEqual(await panelNews(ashaToken), OFF, "off until MADP says so");
+    assert.equal((await call("PUT", "/connect/settings", save({ news: { adults: "yes" } }))).status, 400);
+    await wait(20);
+    const saved = await call("PUT", "/connect/settings", save({ news: { adults: true, teens: false } }));
+    assert.deepEqual(saved.body.data.news, { adults: true, teens: false });
+    let news = await panelNews(ashaToken);
+    assert.deepEqual([news.on, news.items], [true, []], "what was there before the switch is not news");
+
+    await wait(20);
+    const sent = launches.length;
+    await survey("zz-diabetes", CATEGORY);
+    await invite(asha, "zz-diabetes");
+    news = await panelNews(ashaToken);
+    assert.deepEqual(news.items.map((i) => [i.kind, i.count]), [["survey", 1]]);
+    assert.ok(Date.now() - Date.parse(news.items[0].at) < 60_000);
+    assert.doesNotMatch(JSON.stringify(news), /diabetes|living|survey\.example/i);
+    assert.equal(news.panel, "MyFrequentRewards", "the health panel is never named");
+    assert.equal(launches.length, sent, "SampConnect's server is told nothing");
+
+    // MADP saves something else, also a MADP that doesn't know the switch: it stays on and nothing is lost
+    await call("PUT", "/connect/settings", save({ news: { adults: true, teens: false }, noticeDays: 10 }));
+    await call("PUT", "/connect/settings", save());
+    assert.equal((await panelNews(ashaToken)).items.length, 1);
+    // answered: no news any more
+    await db.collection("Response").updateOne({ user: asha, "survey.slug": "zz-diabetes" }, { $set: { status: "complete" } });
+    assert.deepEqual((await panelNews(ashaToken)).items, []);
+    // closed before they came
+    await survey("zz-closed", CATEGORY);
+    await invite(asha, "zz-closed");
+    await db.collection("Survey").updateOne({ slug: "zz-closed" }, { $set: { status: "closed" } });
+    assert.deepEqual((await panelNews(ashaToken)).items, []);
+    // a partner's survey sent by MADP, with a link of the member's own
+    await db.collection("PartnerSurvey").insertOne({ ...stamp(), user: asha, key: "zz-card", name: "Living with asthma", status: "open", minutes: 5, points: 100, link: "https://partner.example.test/own", closesAt: null });
+    news = await panelNews(ashaToken);
+    assert.deepEqual(news.items.map((i) => [i.kind, i.count]), [["survey", 1]]);
+    assert.doesNotMatch(JSON.stringify(news), /asthma|partner/i);
+    await db.collection("PartnerSurvey").deleteMany({ key: "zz-card" });
+});
+
+test("a profile made in MADP is news from the day it is switched on, for members who can fill it in", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const { createProfile, updateProfile } = await import("../app/admin/qb.js");
+    await db.collection("Question").insertOne({ ...stamp(), name: "zz-pets", label: "Pets", type: "text", category: [CATEGORY], parent: null });
+    const { id } = await createProfile(ORIGIN, { slug: "zz-pets-profile", name: "Demo pets", category: CATEGORY });
+    await db.collection("Profile").updateOne({ slug: "zz-pets-profile" }, { $set: { createdAt: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000) } }); // it waited, switched off
+    await updateProfile(ORIGIN, id, { pages: [["Pets", "zz-pets"]] });
+    assert.deepEqual((await panelNews(ashaToken)).items, []);
+    await updateProfile(ORIGIN, id, { isActive: true, isPrimary: true });
+    let news = await panelNews(ashaToken);
+    assert.deepEqual(news.items.map((i) => [i.kind, i.count]), [["profile", 1]]);
+    assert.doesNotMatch(JSON.stringify(news), /pets/i);
+    const opened = (await db.collection("Profile").findOne({ slug: "zz-pets-profile" })).openedAt;
+    await updateProfile(ORIGIN, id, { isActive: false });
+    assert.deepEqual((await panelNews(ashaToken)).items, []);
+    await updateProfile(ORIGIN, id, { isActive: true });
+    assert.deepEqual((await db.collection("Profile").findOne({ slug: "zz-pets-profile" })).openedAt, opened, "off and on again is not new");
+    // an old profile, from before this field
+    await db.collection("Profile").updateOne({ slug: "zz-pets-profile" }, { $unset: { openedAt: 1 } });
+    await updateProfile(ORIGIN, id, { isActive: false });
+    await updateProfile(ORIGIN, id, { isActive: true });
+    assert.deepEqual((await panelNews(ashaToken)).items, []);
+    await db.collection("Profile").updateOne({ slug: "zz-pets-profile" }, { $set: { openedAt: new Date() } });
+    await db.collection("Answer").insertOne({ ...stamp(), user: String(asha), question: "zz-pets", answer: ["cat"] });
+    assert.deepEqual((await panelNews(ashaToken)).items, [], "filled in");
+});
+
+test("teens have a switch of their own and need their parent's yes", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    await db.collection("TeenRegistration").updateOne({ teen: tara }, { $set: { status: "active" } }); // the parent said yes again
+    await survey("zz-teen", TEEN);
+    assert.deepEqual(await panelNews(teenToken), OFF, "the switch for adults opens nothing for teens");
+    await wait(20);
+    await call("PUT", "/connect/settings", save({ news: { adults: false, teens: true } }));
+    assert.deepEqual(await panelNews(ashaToken), OFF);
+    await wait(20);
+    await survey("zz-teen-two", TEEN);
+    await invite(tara, "zz-teen-two");
+    assert.deepEqual((await panelNews(teenToken)).items.map((i) => [i.kind, i.count]), [["survey", 1]]);
+    await parentGone();
+    assert.deepEqual(await panelNews(teenToken), OFF);
 });

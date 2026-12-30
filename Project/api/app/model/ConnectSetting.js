@@ -15,6 +15,7 @@ export default mongooseModel(
         categories: { type: [String], default: undefined },
         access: { type: mongoose.Schema.Types.Mixed }, // who may use it (member/connect.js, accessOf); none = the categories alone
         guardianMails: { type: Boolean, default: false },
+        news: { type: mongoose.Schema.Types.Mixed }, // { adultsSince, teensSince }: since when new surveys and profiles are told, null = off (member/panelNews.js)
         reason: { type: String, trim: true, maxlength: 500 },
         updatedBy: { type: String },
         changedAt: { type: Date },

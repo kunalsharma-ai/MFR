@@ -260,3 +260,7 @@ body:has(.cnx-page) .fab-stack { display: none; }
 @media print {
   .cnx-fab { display: none; }
 }
+
+/* a new survey or profile of the panel, in the bell */
+.cnx-panel-sign { display: inline-grid; flex: none; place-items: center; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #1d4ed8, #0e7490); }
+.cnx-panel-sign[data-kind="profile"] { background: linear-gradient(135deg, #6d28d9, #a21caf); }

@@ -408,7 +408,7 @@ export async function createProfile(origin, body = {}) {
         set.sortOrder = (Number(last?.sortOrder) || 0) + 1;
     }
     try {
-        const doc = await Profile.create({ origin, ...set, isDeleted: false });
+        const doc = await Profile.create({ origin, ...set, openedAt: null, isDeleted: false });
         return { id: String(doc._id), before: null, after: set };
     } catch (e) {
         if (e?.code === 11000) throw new AdminError("duplicate", `A ${category} profile with that slug or name already exists`, 409);
@@ -441,7 +441,11 @@ export async function updateProfile(origin, id, body = {}) {
     }
     const before = {}, after = {};
     for (const [k, v] of Object.entries(set)) if (!same(p[k], v)) { before[k] = p[k] ?? null; after[k] = v; }
-    if (Object.keys(after).length) await Profile.updateOne({ _id: p._id, origin }, { $set: after });
+    if (Object.keys(after).length) {
+        // the first time a profile made here is switched on is the day it is new to members (member/panelNews.js)
+        const opened = after.isActive === true && p.openedAt === null ? { openedAt: new Date() } : {};
+        await Profile.updateOne({ _id: p._id, origin }, { $set: { ...after, ...opened } });
+    }
     return { before, after };
 }
 
