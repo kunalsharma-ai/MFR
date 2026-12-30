@@ -25,7 +25,7 @@ import { BRAND, guardianAgreed, parentOf, sendMail } from "./connectPanel.js";
 import { countryOf } from "./eventThemes.js";
 
 const DAY = 24 * 60 * 60 * 1000;
-export const SECTIONS = ["messages", "network", "jobs", "my-space", "my-calendar", "my-journey", "streaks-rewards", "avatar-studio", "celebration", "insights", "games", "brain-arena", "learning-hub", "knowledge-hub", "discovery-hub"];
+export const SECTIONS = ["messages", "network", "community-posts", "jobs", "my-space", "my-calendar", "my-journey", "streaks-rewards", "avatar-studio", "celebration", "insights", "games", "brain-arena", "learning-hub", "knowledge-hub", "discovery-hub"];
 const ASK = { everyDays: 1, max: 5, validDays: 14 }; // a teen may ask once a day, five times; a yes works for 14 days
 const CONSENT_VERSION = "connect-teen-2026-12-29";
 const NOTICE = Object.freeze({

@@ -1,6 +1,6 @@
 // The SAM Network Terms a member agrees to at sign-up. A copy of SampConnect, packages/contracts/src/sam-terms.ts: the text is
 // changed there, with a new version, and taken over here. The same file is used by the T2O, MFR and MHO backends.
-export const SAM_TERMS_VERSION = "2026-12-30";
+export const SAM_TERMS_VERSION = "2026-12-31";
 export const SAM_TERMS_TITLE = "SAM Network Terms and Conditions";
 export const SAM_CONSENT_LABEL = "I have read and agree to the SAM Network Terms and Conditions.";
 export const SAM_TERMS = [
@@ -61,6 +61,18 @@ export const SAM_TERMS = [
             "Comments under a job are text only and seen by everybody who sees the job. A phone number or email address in a comment is shown only to the person who posted the job.",
             "If your status says that you are looking for work, we may tell you about new jobs that fit your profile. You can switch this off in Settings.",
             "You can report a job or a comment. We may take it down and tell the person who posted it why.",
+        ],
+    },
+    {
+        id: "community-posts",
+        title: "Community Posts",
+        points: [
+            "Community Posts are written by us: news, pictures, videos and links for our communities, such as consumers, professionals, caregivers and patients. Members cannot post there or add files.",
+            "Every adult member can read the posts of every community. Members under 18 do not see this section.",
+            "You choose which communities you follow. We never show other members which ones you follow or were told about. In the communities about health and care you hear about new posts only if you follow them yourself.",
+            "Reactions are shown as numbers only. Comments are text only, show your name and photo, and can be read by everybody in this section. Do not write about your own or anybody else’s health if you want to keep it private.",
+            "You can share a post with your connections inside SampConnect. We may remove a comment, close the comments or delete a post at any time.",
+            "Posts are information, not medical, legal or financial advice. Links in a post lead to other websites, which have their own terms.",
         ],
     },
     {
