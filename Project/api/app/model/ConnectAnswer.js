@@ -9,13 +9,14 @@ export default mongooseModel(
         noticeAt: { type: Date }, // the notice was on the member's screen
         answeredAt: { type: Date }, // the member closed it with one of its buttons
         optedOutAt: { type: Date },
-        termsVersion: { type: String, maxlength: 20 }, // the SAM Network Terms agreed to at sign-up, and when
+        termsVersion: { type: String, maxlength: 20 }, // the SampConnect Terms agreed to at sign-up, and when
         termsAt: { type: Date },
         askedAt: { type: Date }, // the teen's last request to the parent
         asks: { type: Number, default: 0 },
         tokenHash: { type: String, select: false }, // the parent's link; the link itself is only in the e-mail
         guardianConsentAt: { type: Date },
         guardianDeclinedAt: { type: Date },
+        guardianTermsVersion: { type: String, maxlength: 20 }, // the SampConnect Terms the parent agreed to for the teen
         guardianVersion: { type: String }, // the wording the parent answered
         changedAt: { type: Date },
     },

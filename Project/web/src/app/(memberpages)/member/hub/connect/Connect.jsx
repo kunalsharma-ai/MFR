@@ -192,8 +192,9 @@ export function useConnectNews(site, member) {
   const seen = member && typeof window !== "undefined" ? memory.get(seenKey(member)) : {};
   const waiting = s.show ? [...(known.member === member ? known.news : []), ...(s.notice ? [{ kind: "welcome", count: 1, at: null }] : [])] : [];
   const items = waiting.filter((i) => NEWS[i.kind]).map((i) => {
-    const w = NEWS[i.kind], said = w.by && i.count === 1 && i.alert?.name ? `${i.alert.name} ${w.by}` : w.words(i.count);
-    return { id: `sampconnect-${i.kind}`, kind: i.kind, count: i.count, alert: i.alert || null, section: w.section, title: i.kind === "welcome" ? "New: SampConnect" : "New notification from SampConnect", body: i.kind === "welcome" ? said : `${said}. ${w.more}`, text: i.kind === "welcome" ? `SampConnect: ${said.toLowerCase()}` : `SampConnect: ${said}`, at: i.at, isNew: i.at ? !(seen[i.kind] >= i.at) : !seen[i.kind] };
+    const w = NEWS[i.kind], one = i.count === 1 && i.alert, by = (i.kind === "updates" && one?.text) || w.by;
+    const said = one?.name && by ? `${one.name} ${by}` : (i.kind === "updates" && one?.text) || w.words(i.count);
+    return { id: `sampconnect-${i.kind}`, kind: i.kind, count: i.count, alert: i.alert || null, alerts: i.alerts, section: w.section, title: i.kind === "welcome" ? "New: SampConnect" : "New notification from SampConnect", body: i.kind === "welcome" ? said : `${said}. ${w.more}`, text: i.kind === "welcome" ? `SampConnect: ${said.toLowerCase()}` : `SampConnect: ${said}`, at: i.at, isNew: i.at ? !(seen[i.kind] >= i.at) : !seen[i.kind] };
   }).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const read = (ids) => {
     const now = memory.get(seenKey(member));
@@ -326,14 +327,14 @@ function Guardian({ site, s }) {
   };
   let words;
   if (g.declined) words = <p>Your parent or guardian said no for now. They can change this with the link in our e-mail.</p>;
-  else if (g.canAsk) words = <p>{g.askedAt ? "We have asked, and there is no answer yet. You can send the e-mail once more." : "Games against the computer are waiting for you. First your parent or guardian needs to say yes."} We write to {g.to}.</p>;
+  else if (g.canAsk) words = <p>{g.askedAt && !g.newTerms ? "We have asked, and there is no answer yet. You can send the e-mail once more." : g.newTerms ? "The Terms of SampConnect have changed, so your parent or guardian needs to agree once more." : "Games against the computer are waiting for you. First your parent or guardian reads the Terms and says yes."} We send one e-mail to {g.to}.</p>;
   else if (g.askedAt) words = <p>We have asked your parent or guardian at {g.to}. SampConnect opens right after they say yes.</p>;
   else words = <p>Your parent or guardian needs to say yes first. We can't ask them yet. Please come back later.</p>;
   return (
     <Card title={g.declined ? "SampConnect is closed for now" : "Ask your parent or guardian"}>
       {words}
       {error && <p className="cnx-error" role="alert">{error}</p>}
-      {g.canAsk && <button type="button" className="cnx-btn" disabled={busy} onClick={ask}>{busy ? "Sending the e-mail…" : g.askedAt ? "Ask once more" : "Ask them now"}</button>}
+      {g.canAsk && <button type="button" className="cnx-btn" disabled={busy} onClick={ask}>{busy ? "Sending the e-mail…" : g.askedAt ? "Ask once more" : "Ask my parent"}</button>}
     </Card>
   );
 }

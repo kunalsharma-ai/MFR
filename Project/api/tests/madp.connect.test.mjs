@@ -6,6 +6,7 @@ import crypto from "node:crypto";
 import http from "node:http";
 import { EventEmitter } from "node:events";
 import assert from "node:assert/strict";
+import { SAM_TERMS_VERSION } from "../app/member/samTerms.js";
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
 process.env.EMAIL_SERVICE_URL = "http://email:3000"; // played by this test
@@ -65,7 +66,7 @@ const asha = await person("Asha"), ravi = await person("Ravi");
 const ashaToken = generate({ _id: String(asha), origin: ORIGIN }), raviToken = generate({ _id: String(ravi), origin: ORIGIN });
 const after = test.after;
 /** What the parent's browser does with the link: opens the page, or presses one of its buttons. */
-const parent = (method, t, answer) => (method === "GET" ? member("GET", `/connect-parent?t=${t}`) : member("POST", "/connect-parent", undefined, new URLSearchParams({ t, answer })));
+const parent = (method, t, answer, more = { v: SAM_TERMS_VERSION, agree: "1" }) => (method === "GET" ? member("GET", `/connect-parent?t=${t}`) : member("POST", "/connect-parent", undefined, new URLSearchParams({ t, answer, ...more })));
 const PARENT = "pia.demo@example.invalid";
 const parentReady = async () => {
     const g = await db.collection("TeenGuardian").insertOne({ origin: ORIGIN, email: PARENT, name: { first: "Pia", last: "Demo" }, onboarding: { submittedAt: new Date(), answers: {} } });
@@ -116,7 +117,7 @@ const tokenIn = (m) => m.content.match(/connect-parent\?t=([\w-]{43})/)[1];
 test("Connect stays hidden until MADP switches it on, and only for the chosen member types", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const { CONTRACT_VERSION, CAPABILITIES } = await import(CONTRACT_FILE);
-    assert.equal(CONTRACT_VERSION, "1.22.0");
+    assert.equal(CONTRACT_VERSION, "1.23.0");
     assert.ok(CAPABILITIES.includes("admin.connect"));
     const first = await call("GET", "/connect/settings");
     assert.equal(first.status, 200);
@@ -183,7 +184,7 @@ test("the notice: shown until answered, its first date kept, and No thanks reach
     assert.equal(no.body.data.notice, null);
     const list = (await call("GET", `/connect/members?since=${encodeURIComponent(before)}&limit=500`)).body.data;
     assert.equal(list.total, 2);
-    assert.deepEqual(Object.keys(list.items[0]).sort(), ["changedAt", "guardianConsentAt", "guardianDeclinedAt", "id", "noticeAt", "optedOutAt"]);
+    assert.deepEqual(Object.keys(list.items[0]).sort(), ["askedAt", "changedAt", "guardianConsentAt", "guardianDeclinedAt", "id", "noticeAt", "optedOutAt"]);
     const rv = list.items.find((x) => x.id === String(ravi));
     assert.ok(rv.noticeAt && rv.optedOutAt);
     assert.equal(list.items.find((x) => x.id === String(asha)).optedOutAt, null);
@@ -219,13 +220,19 @@ test("a panel where members join by themselves invites them, and records no noti
 test("what pops up in the dashboard: who and where, never what was written, and nothing from another address", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const own = save().url, at = "2026-12-29T03:00:00.000Z";
-    const alert = { at, name: "Mira Demo", photo: `${own}/api/v1/avatars/a/b`, open: "/app?c=abc&m=def", sound: `${own}/sounds/pop.mp3`, volume: 40, seconds: 6, text: "secret" };
-    const { text, ...good } = alert;
+    const alert = { at, name: "Mira Demo", photo: `${own}/api/v1/avatars/a/b`, open: "/app?c=abc&m=def", sound: `${own}/sounds/pop.mp3`, volume: 40, seconds: 6, text: "sent you a message", preview: "secret" };
+    const { preview, ...good } = alert;
     const ask = async (a) => { newsAnswer = () => [200, { items: [{ kind: "messages", count: 1, at, alert: a }] }]; await act(ashaToken, "open"); return (await member("GET", "/me/connect/news?fresh=1", ashaToken)).body.data.items[0].alert; };
     assert.deepEqual(await ask(alert), good);
     const bad = await ask({ ...alert, photo: "https://elsewhere.example/x.png", sound: "javascript:alert(1)", open: "https://elsewhere.example/", volume: 900, seconds: null });
     assert.deepEqual([bad.photo, bad.sound, bad.open, bad.volume, bad.seconds], [null, null, null, 100, null]);
     assert.equal(await ask(null), null);
+    // several new things of one kind each say what they are; five at most, and each is checked the same
+    newsAnswer = () => [200, { items: [{ kind: "updates", count: 9, at, alert, alerts: [...Array(6).fill(alert), null] }] }];
+    await act(ashaToken, "open");
+    const many = (await member("GET", "/me/connect/news?fresh=1", ashaToken)).body.data.items[0];
+    assert.deepEqual(many.alerts, Array(5).fill(good));
+    assert.ok(!JSON.stringify(many).includes("secret"));
     // a click on it opens exactly that chat
     await act(ashaToken, "open", { open: "/app?c=abc&m=def" });
     assert.equal(launches.at(-1).body.open, "/app?c=abc&m=def");
@@ -264,12 +271,12 @@ test("the bell: what waits in SampConnect as numbers, asked once in a while, and
     assert.equal(asked(), n + 1);
 });
 
-test("the SAM Network Terms at sign-up: shown until agreed to, never without the tick, and passed on when it opens", async (t) => {
+test("the SampConnect Terms at sign-up: shown until agreed to, never without the tick, and passed on when it opens", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const terms = async (tok) => (await member("GET", "/me/connect/terms", tok)).body.data;
     const shown = await terms(raviToken);
     assert.equal(shown.needed, true);
-    assert.match(shown.label, /^I have read and agree to the SAM Network Terms/);
+    assert.match(shown.label, /^I have read and agree to the SampConnect Terms/);
     assert.ok(shown.sections.length >= 7 && shown.sections.every((x) => x.title && x.points.length));
     assert.deepEqual(await terms(teenToken), { needed: false }, "a parent decides for a teen");
     assert.equal((await act(teenToken, "terms", { version: shown.version, accepted: true })).status, 403);
@@ -402,9 +409,27 @@ test("a teen: closed until the parent says yes on the page behind the mail's lin
     assert.equal((await parent("GET", "x".repeat(43))).status, 404);
     assert.equal((await parent("POST", "x".repeat(43), "yes")).status, 404);
 
+    assert.match(shown.text, /SampConnect Terms and Conditions/);
+    assert.match(mails[0].content, /<img src="https:\/\/[^"]+-mark\.png"/, "the panel's own logo");
+    assert.ok((await call("GET", "/connect/members")).body.data.items.at(-1).askedAt, "MADP sees that the mail went");
+    assert.equal((await parent("POST", tok, "yes", { v: SAM_TERMS_VERSION })).status, 400, "no yes without the tick");
+    assert.equal((await parent("POST", tok, "yes", { v: "2020-01-01", agree: "1" })).status, 409, "nor for an older text");
+    assert.equal((await state(teenToken)).state, "guardian");
+
     assert.equal((await parent("POST", tok, "yes")).status, 200);
     assert.equal((await state(teenToken)).state, "open");
     assert.equal((await act(teenToken, "open")).status, 200);
+    assert.equal(launches.at(-1).body.terms.version, SAM_TERMS_VERSION, "the parent agreed, so the teen is not asked again");
+
+    // a new version of the Terms asks the parent again
+    await answers().updateOne({ user: tara }, { $set: { guardianTermsVersion: "2020-01-01" } });
+    s = await state(teenToken);
+    assert.equal(s.state, "guardian");
+    assert.equal(s.guardian.newTerms, true);
+    assert.equal((await act(teenToken, "open")).status, 403);
+    assert.match((await parent("GET", tok)).text, /The Terms have changed/);
+    assert.equal((await parent("POST", tok, "yes")).status, 200);
+    assert.equal((await state(teenToken)).state, "open");
 
     assert.equal((await parent("POST", tok, "no")).status, 200);
     s = await state(teenToken);
@@ -422,7 +447,7 @@ test("a teen: closed until the parent says yes on the page behind the mail's lin
 
 test("without the panel's own guardian consent a teen's yes for Connect does not open it", async (t) => {
     if (!up) return t.skip("no MongoDB");
-    await answers().updateOne({ user: tara }, { $set: { guardianConsentAt: new Date() }, $unset: { guardianDeclinedAt: 1 } });
+    await answers().updateOne({ user: tara }, { $set: { guardianConsentAt: new Date(), guardianTermsVersion: SAM_TERMS_VERSION }, $unset: { guardianDeclinedAt: 1 } });
     assert.equal((await state(teenToken)).state, "open");
     await parentGone();
     assert.equal((await state(teenToken)).state, "guardian");
@@ -477,7 +502,7 @@ test("who may use it is MADP's decision: country, member type, a mix, and single
 test("teens are off until MADP switches a teen type on by name, and then a wider rule or a single yes still opens nothing", async (t) => {
     if (!up) return t.skip("no MongoDB");
     await db.collection("TeenRegistration").updateOne({ teen: tara }, { $set: { status: "active" } });
-    await answers().updateOne({ user: tara, origin: ORIGIN }, { $set: { guardianConsentAt: new Date(), changedAt: new Date() }, $unset: { guardianDeclinedAt: 1 } }, { upsert: true });
+    await answers().updateOne({ user: tara, origin: ORIGIN }, { $set: { guardianConsentAt: new Date(), guardianTermsVersion: SAM_TERMS_VERSION, changedAt: new Date() }, $unset: { guardianDeclinedAt: 1 } }, { upsert: true });
     const lives = (country) => db.collection("User").updateOne({ _id: tara }, { $set: { address: [{ country }] } });
     await lives("India");
     const access = (more = {}) => ({ types: [CATEGORY, TEEN], countriesOff: [], noCountry: true, rules: [], members: { on: [], off: [] }, ...more });
