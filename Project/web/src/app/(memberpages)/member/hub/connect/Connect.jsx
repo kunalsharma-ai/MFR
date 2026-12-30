@@ -2,10 +2,11 @@
 // SampConnect in the member area: the page that opens it, the first notice, the round button and what waits for the bell.
 // MADP decides who sees it; this only shows the answer of GET /api/v1/me/connect. The same file is used by the T2O, MFR and MHO
 // sites. Each site passes its own `site`: { name, state(), news(fresh?), terms(), push(body), act({ action, section? }),
-// go(section?, link?), home() } - all that ask the server throw an Error with words for the member (and its `code`) when the server refuses.
+// go(section?, link?), home(), panel(), goPanel(kind) } - all that ask the server throw an Error with words for the member (and its `code`) when the server refuses.
 import React from "react";
 import { createPortal } from "react-dom";
 import { pushOff, pushOn, pushState } from "./push.js";
+import { usePanelNews } from "./PanelNews.jsx";
 import { SamTerms } from "./SamTerms.jsx";
 
 const SECTION = /^[a-z-]{2,20}$/;
@@ -312,7 +313,7 @@ export function ConnectPage({ site, member }) {
   if (s.error) return <Card title="SampConnect can't be opened right now"><p>Please check your internet connection and try again.</p><button type="button" className="cnx-btn" onClick={() => read(site, member)}>Try again</button></Card>;
   if (!s.show) return <Leave site={site} />;
   if (s.state === "guardian") return <Guardian site={site} s={s} />;
-  return <Frame site={site} />;
+  return <Frame site={site} member={member} />;
 }
 
 function Guardian({ site, s }) {
@@ -359,7 +360,7 @@ function Opening({ leaving }) {
 }
 
 const TITLES = { preparing: "Your space is almost ready", held: "One thing is missing first", closed: "SampConnect isn't open right now", suspended: "Your access is paused", deleted: "Your account is deleted" };
-function Frame({ site }) {
+function Frame({ site, member }) {
   const [at, setAt] = React.useState({ step: "asking" });
   const [curtain, setCurtain] = React.useState("on"); // on, leaving, off
   const since = React.useRef(0);
@@ -370,12 +371,21 @@ function Frame({ site }) {
   const again = React.useRef([]);
   const alive = React.useRef(true);
   const goal = React.useRef(null); // SampConnect's address, once it is drawn
+  // new surveys and profiles of the panel, told inside SampConnect too: which kind and how many, only to the frame, once it asks
+  const panelNews = usePanelNews(site, member);
+  const passing = React.useRef(panelNews);
+  passing.current = panelNews;
+  const wantsPanel = React.useRef(false);
+  const told = JSON.stringify({ type: "connect:panel", on: panelNews.on, panel: panelNews.panel, items: panelNews.items.map(({ kind, count, at, isNew }) => ({ kind, count, at, isNew })) });
+  const tellPanel = React.useRef(null);
+  tellPanel.current = (to) => { if (wantsPanel.current && to) frame.current?.contentWindow?.postMessage(JSON.parse(told), to); };
 
   // `quietly`: another look while the account is being made; what is on screen stays
   const open = React.useCallback((section, quietly = false, more = {}) => {
     if (!quietly) setAt((a) => ({ ...a, step: "asking" }));
     clearTimeout(lifting.current);
     goal.current = null;
+    wantsPanel.current = false; // the new frame asks again
     since.current = Date.now();
     liftAt.current = 0;
     setCurtain("on");
@@ -416,6 +426,8 @@ function Frame({ site }) {
     }, Math.max(0, when - now));
   }, []);
 
+  React.useEffect(() => { tellPanel.current(at.origin); }, [told, at.origin]);
+
   React.useEffect(() => {
     const hear = (e) => {
       if (!at.origin || e.origin !== at.origin || e.source !== frame.current?.contentWindow) return;
@@ -426,6 +438,12 @@ function Frame({ site }) {
         // its page of settings: the browser's notifications belong to this address, so they are asked for here
         const say = (state) => frame.current?.contentWindow?.postMessage({ type: "connect:notify", state }, at.origin);
         (e.data.ask === "on" ? pushOn() : e.data.ask === "off" ? pushOff() : pushState()).then(say, () => say("none"));
+      }
+      if (e.data?.type === "connect:panel") {
+        const item = passing.current.items.find((i) => i.kind === e.data.kind);
+        if (e.data.ask === "state") { wantsPanel.current = true; tellPanel.current(at.origin); }
+        if (e.data.ask === "read") passing.current.read();
+        if (e.data.ask === "open" && item) passing.current.open(item);
       }
       if (e.data?.type === "connect:unread") { known.unread = Math.max(0, Math.floor(Number(e.data.count)) || 0); tellAll(); }
       if (e.data?.type === "connect:expired") {

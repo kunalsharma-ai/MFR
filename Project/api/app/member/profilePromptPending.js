@@ -17,7 +17,7 @@ export const EXTRA_CATEGORIES = [];
 
 const low = (v) => String(v ?? "").trim().toLowerCase();
 
-/** { left, slug } for this member, or null when they must not be asked (a teen without the guardian's consent). */
+/** { left, slug, open: the slugs that can be done now } for this member, or null when they must not be asked (a teen without the guardian's consent). */
 export async function pendingFor(req) {
     if (low(req.user.category).includes("minor") && !(await family(req)).ready) return null;
     const [state, missing, rewards] = await Promise.all([
@@ -30,5 +30,5 @@ export async function pendingFor(req) {
         .filter((p) => (state.complete || state.isAboutYou(p.slug)) && !paid.has(`profile:${low(p.slug)}`))
         .map((p) => ({ slug: p.slug, left: (missing[p.slug] || []).length }))
         .filter((p) => p.left > 0);
-    return { left: waiting.reduce((n, p) => n + p.left, 0), slug: waiting[0]?.slug || null };
+    return { left: waiting.reduce((n, p) => n + p.left, 0), slug: waiting[0]?.slug || null, open: waiting.map((p) => p.slug) };
 }

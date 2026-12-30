@@ -38,7 +38,7 @@ import AllPrimaryDone from "./v11/allDone.jsx";
 import ProfilePrompt from "./v13/profilePrompt.jsx";
 import { SocialPopup, useSocial } from "./social/index.jsx";
 import { EventBanner, EventThemeProvider, eventVars } from "./v14/eventTheme.jsx";
-import { ConnectButton, ConnectLogo, ConnectPopup, useConnect, useConnectNews } from "./connect/index.jsx";
+import { ConnectButton, ConnectLogo, ConnectPopup, PanelNewsIcon, useConnect, useConnectNews, usePanelNews } from "./connect/index.jsx";
 import "./v8/v8.css";
 import "./v9/v9.css";
 import "./v9/cards.css";
@@ -312,8 +312,10 @@ function Notifications() {
   const alerts = useAlerts();
   // what waits in SampConnect while the member is not there, on top of the list
   const connect = useConnectNews();
-  const total = (alerts.data?.length || 0) + connect.items.length;
-  const n = unreadAlerts(alerts) + connect.unread;
+  // new surveys and profiles of the panel itself
+  const panel = usePanelNews();
+  const total = (alerts.data?.length || 0) + connect.items.length + panel.items.length;
+  const n = unreadAlerts(alerts) + connect.unread + panel.unread;
   const rose = useRise(alerts.data ? n : null, "notify");
   const [popup, setPopup] = React.useState(null);
   return (
@@ -324,12 +326,22 @@ function Notifications() {
         {(close) => (
           <div className="hh-notes">
             <div className="hh-menu-head"><b>{t("hdr.notifications")}</b><small>{alerts.isLoading ? t("c.loading") : t("hdr.unread", { n })}</small></div>
-            {alerts.isError && !connect.items.length ? (
+            {alerts.isError && !connect.items.length && !panel.items.length ? (
               <p className="hh-empty"><Icon name="alert" size={18} /> {t("msg.alertsError")}</p>
             ) : !total && !alerts.isLoading ? (
               <p className="hh-empty"><Icon name="check" size={18} /> {t("msg.alertsEmpty")}</p>
             ) : (
               <ul className="hh-notes-list">
+                {panel.items.map((i) => (
+                  <li key={i.id}>
+                    <PanelNewsIcon kind={i.kind} />
+                    <span className="hh-note-tx">
+                      <b><button type="button" className="hh-note-open" onClick={() => { close(); panel.open(i); }}>{i.title}</button></b>
+                      <small>{i.body}</small>
+                      <em>{i.isNew ? `${t("hdr.unread", { n: 1 })} · ` : ""}{new Date(i.at).toLocaleDateString()}</em>
+                    </span>
+                  </li>
+                ))}
                 {connect.items.map((i) => (
                   <li key={i.id}>
                     <span className="cnx-note"><ConnectLogo size={34} /></span>

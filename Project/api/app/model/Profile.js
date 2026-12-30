@@ -26,6 +26,8 @@ export default mongooseModel(
         // Primary profiles (Kunal, 30 Nov 2026: Basic, Educational, Professional, Financial) are done first; once every
         // primary profile of the member's category is complete, ALL the other profiles open together (member/aboutYou.js).
         isPrimary: { type: Boolean, default: false },
+        // when a profile made in MADP was first switched on; null until then, missing on every other profile
+        openedAt: { type: Date },
         category: {
             type: String,
             required: true,

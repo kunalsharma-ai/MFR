@@ -23,6 +23,7 @@ import { maskEmail } from "../admin/mask.js";
 import { SAM_CONSENT_LABEL, SAM_TERMS, SAM_TERMS_TITLE, SAM_TERMS_VERSION } from "./samTerms.js";
 import { BRAND, guardianAgreed, parentOf, sendMail } from "./connectPanel.js";
 import { countryOf } from "./eventThemes.js";
+import { newsOut, newsSetting } from "./panelNews.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const SECTIONS = ["messages", "network", "community-posts", "jobs", "my-space", "my-calendar", "my-journey", "streaks-rewards", "avatar-studio", "celebration", "insights", "games", "brain-arena", "learning-hub", "knowledge-hub", "discovery-hub"];
@@ -94,6 +95,7 @@ export async function adminSettings(origin) {
         categories: s.categories || [],
         access: s.access ? accessOut(s.access) : null,
         guardianMails: s.guardianMails === true,
+        news: newsOut(s.news),
         counts: { noticed, optedOut, guardianYes, guardianNo },
         updatedBy: s.updatedBy || null,
         updatedAt: iso(s.changedAt),
@@ -163,9 +165,11 @@ export async function adminSave(origin, body, actor) {
     if (body.live && !unseal(key)) throw new AdminError("no_key", "SampConnect cannot be live without its key.");
     const url = body.url || body.live ? addressOf(body.url) : "";
     const access = body.access ? accessOf(body.access) : null;
+    const news = newsSetting(body.news, before?.news); // new surveys and profiles, told in the bell and in SampConnect (panelNews.js)
+    if (news === undefined) bad("news needs adults and teens, each true or false.");
     await ConnectSetting.updateOne(
         { origin },
-        { $set: { live: body.live, url, ...(key ? { key } : {}), listing: body.listing, noticeDays, notice: { title, message }, categories: [...new Set(body.categories.map(low))].filter(Boolean).sort(), access, guardianMails: body.guardianMails === true, reason, updatedBy: String(actor || "MADP").slice(0, 120), changedAt: new Date() } },
+        { $set: { live: body.live, url, ...(key ? { key } : {}), listing: body.listing, noticeDays, notice: { title, message }, categories: [...new Set(body.categories.map(low))].filter(Boolean).sort(), access, news, guardianMails: body.guardianMails === true, reason, updatedBy: String(actor || "MADP").slice(0, 120), changedAt: new Date() } },
         { upsert: true }
     );
     return adminSettings(origin);
