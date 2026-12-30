@@ -33,7 +33,7 @@ import { api } from "@/util/api.js";
 import useToast from "@/hooks/useToast.js";
 
 // Where the member goes after signing the agreement: the profiles page, to fill the first profiles (not the dashboard)
-const AFTER_CONSENT_URL = "/member/connect?terms=1"; // the SAM Network Terms, then the dashboard; at once the dashboard when they are not needed
+const AFTER_CONSENT_URL = "/member/connect?terms=1"; // the SampConnect Terms, then the dashboard; at once the dashboard when they are not needed
 
 const THEME_KEY = "mfr.pro.theme";
 const ls = {

@@ -117,7 +117,7 @@ body:has(.cnx-page) .fab-stack { display: none; }
 .cnx .cnx-toast-offer button:first-of-type { color: #fff; border-color: transparent; background: #0e7a5f; }
 @keyframes cnx-toast { from { opacity: 0; transform: translateY(-18px) scale(.95); } }
 
-/* the SAM Network Terms at sign-up */
+/* the SampConnect Terms at sign-up */
 .cnx-terms { position: fixed; inset: 0; z-index: 1360; display: grid; place-items: center; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 18px; border: 0; overflow: hidden; background: radial-gradient(circle at 20% 0%, #14936c, #0b4f3b 45%, #04211a); }
 /* a site's own width for its pages must not leave the dashboard showing at the sides */
 .cnx.cnx-terms { max-width: none !important; margin: 0 !important; }

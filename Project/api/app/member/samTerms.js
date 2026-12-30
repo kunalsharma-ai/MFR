@@ -1,8 +1,8 @@
-// The SAM Network Terms a member agrees to at sign-up. A copy of SampConnect, packages/contracts/src/sam-terms.ts: the text is
+// The SampConnect Terms a member agrees to at sign-up. A copy of SampConnect, packages/contracts/src/sam-terms.ts: the text is
 // changed there, with a new version, and taken over here. The same file is used by the T2O, MFR and MHO backends.
 export const SAM_TERMS_VERSION = "2027-01-02";
-export const SAM_TERMS_TITLE = "SAM Network Terms and Conditions";
-export const SAM_CONSENT_LABEL = "I have read and agree to the SAM Network Terms and Conditions.";
+export const SAM_TERMS_TITLE = "SampConnect Terms and Conditions";
+export const SAM_CONSENT_LABEL = "I have read and agree to the SampConnect Terms and Conditions.";
 export const SAM_TERMS = [
     {
         id: "purpose",

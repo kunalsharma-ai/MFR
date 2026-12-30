@@ -5,10 +5,10 @@
 //   - shows one SampConnect entry to the member types MADP chose, and opens it for the signed-in member with a one-use address
 //     asked from SampConnect by this server (the key never reaches the browser, and no name or e-mail is sent),
 //   - tells members about it and records their "No thanks" (T2O and MFR; on a `join` panel nobody is listed unasked),
-//   - shows the SAM Network Terms at sign-up and passes on when the member agreed (samTerms.js),
+//   - shows the SampConnect Terms at sign-up and passes on when the member agreed (samTerms.js),
 //   - tells the dashboard what is new there, also while it is closed (connectWorker.js),
 //   - asks a teen's parent. Without the parent's yes nothing opens.
-// Who may use it is MADP's decision (SAM Connect Access & Eligibility Management): by country, member type, a mix of the two,
+// Who may use it is MADP's decision (SampConnect Access & Eligibility Management): by country, member type, a mix of the two,
 // and single members. `allowed` below is that decision; every route here asks it, so a member without access finds no menu,
 // no bell and no way in by the address either. Their panel account is not touched.
 // Teens are off until MADP switches a teen type on by name (Kunal, 29 Dec 2026). While they are off nothing here mentions
@@ -231,7 +231,7 @@ export async function stateFor(req) {
 
 /* ------------------------------------------------------------------------------------------------ the terms */
 /**
- * GET /me/connect/terms: the SAM Network Terms, for the page after the panel's own agreement at sign-up. Not needed once
+ * GET /me/connect/terms: the SampConnect Terms, for the page after the panel's own agreement at sign-up. Not needed once
  * agreed to, for a teen (a parent decides), or while SampConnect is not open here: SampConnect itself asks everybody who
  * has not agreed, and lets nobody into the network before.
  */
@@ -243,7 +243,7 @@ export async function termsFor(req) {
 async function agree(req, teen, now) {
     if (teen) throw new ConnectError("Your parent or guardian decides this.", 403, "guardian");
     // the box has to be ticked by the member, and for the text of today
-    if (req.body?.accepted !== true) throw new ConnectError("Please tick the box to agree to the SAM Network Terms.", 400, "terms");
+    if (req.body?.accepted !== true) throw new ConnectError("Please tick the box to agree to the SampConnect Terms.", 400, "terms");
     if (req.body?.version !== SAM_TERMS_VERSION) throw new ConnectError("The terms have changed. Please read them again.", 409, "terms_changed");
     await ConnectAnswer.updateOne({ origin: req.origin, user: oid(req.user._id) }, { $set: { termsVersion: SAM_TERMS_VERSION, termsAt: now } }, { upsert: true });
     return { needed: false };
