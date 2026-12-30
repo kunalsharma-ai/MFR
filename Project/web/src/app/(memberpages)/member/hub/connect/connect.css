@@ -132,6 +132,7 @@ body:has(.cnx-page) .fab-stack { display: none; }
 .cnx-terms-text :is(.is-messages, .is-complaints) { --t: #2563eb; }
 .cnx-terms-text :is(.is-privacy, .is-rewards) { --t: #7c3aed; }
 .cnx-terms-text .is-jobs { --t: #0f766e; }
+.cnx-terms-text .is-community-posts { --t: #be185d; }
 .cnx-terms-text .is-complaints { grid-column: 1 / -1; }
 .cnx-terms-text h2 { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; }
 .cnx-terms-text h2 i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; font-style: normal; font-size: .95rem; color: #fff; background: var(--t); }
