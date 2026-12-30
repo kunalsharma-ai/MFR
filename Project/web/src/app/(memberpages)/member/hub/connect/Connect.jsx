@@ -194,7 +194,7 @@ export function useConnectNews(site, member) {
   const items = waiting.filter((i) => NEWS[i.kind]).map((i) => {
     const w = NEWS[i.kind], one = i.count === 1 && i.alert, by = (i.kind === "updates" && one?.text) || w.by;
     const said = one?.name && by ? `${one.name} ${by}` : (i.kind === "updates" && one?.text) || w.words(i.count);
-    return { id: `sampconnect-${i.kind}`, kind: i.kind, count: i.count, alert: i.alert || null, section: w.section, title: i.kind === "welcome" ? "New: SampConnect" : "New notification from SampConnect", body: i.kind === "welcome" ? said : `${said}. ${w.more}`, text: i.kind === "welcome" ? `SampConnect: ${said.toLowerCase()}` : `SampConnect: ${said}`, at: i.at, isNew: i.at ? !(seen[i.kind] >= i.at) : !seen[i.kind] };
+    return { id: `sampconnect-${i.kind}`, kind: i.kind, count: i.count, alert: i.alert || null, alerts: i.alerts, section: w.section, title: i.kind === "welcome" ? "New: SampConnect" : "New notification from SampConnect", body: i.kind === "welcome" ? said : `${said}. ${w.more}`, text: i.kind === "welcome" ? `SampConnect: ${said.toLowerCase()}` : `SampConnect: ${said}`, at: i.at, isNew: i.at ? !(seen[i.kind] >= i.at) : !seen[i.kind] };
   }).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const read = (ids) => {
     const now = memory.get(seenKey(member));

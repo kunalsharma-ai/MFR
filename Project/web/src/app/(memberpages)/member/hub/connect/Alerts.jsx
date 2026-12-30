@@ -15,7 +15,8 @@ const SAYS = {
 };
 // SampConnect says what happened; an older one leaves it to the words above.
 const wordsOf = (kind, a) => a.text || SAYS[kind](a.name);
-const listOf = (i) => (i.alerts?.length ? i.alerts : [i.alert]);
+/** What is new of one kind, newest first. Three new posts say the same, so they are one card. */
+const listOf = (i) => (i.alerts?.length ? i.alerts : [i.alert]).filter((a, n, all) => n === all.findIndex((b) => b.name === a.name && b.text === a.text));
 const rangKey = (member) => `sampconnect.rang.${member}`;
 const CHAT_REST = 60_000; // one chat rings once a minute
 const poppedKey = (member) => `sampconnect.popped.${member}`;
