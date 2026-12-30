@@ -1,5 +1,5 @@
 "use client";
-// The SAM Network Terms at sign-up, after the site's own agreement: the page /member/connect/?terms=1. The server decides
+// The SampConnect Terms at sign-up, after the site's own agreement: the page /member/connect/?terms=1. The server decides
 // whether they are needed and keeps when the member agreed; the box is never ticked for them. When they are not needed, or can't
 // be loaded, the dashboard opens: SampConnect itself asks everybody who has not agreed, before anything else.
 // The same file is used by the T2O, MFR and MHO sites.

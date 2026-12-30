@@ -264,12 +264,12 @@ test("the bell: what waits in SampConnect as numbers, asked once in a while, and
     assert.equal(asked(), n + 1);
 });
 
-test("the SAM Network Terms at sign-up: shown until agreed to, never without the tick, and passed on when it opens", async (t) => {
+test("the SampConnect Terms at sign-up: shown until agreed to, never without the tick, and passed on when it opens", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const terms = async (tok) => (await member("GET", "/me/connect/terms", tok)).body.data;
     const shown = await terms(raviToken);
     assert.equal(shown.needed, true);
-    assert.match(shown.label, /^I have read and agree to the SAM Network Terms/);
+    assert.match(shown.label, /^I have read and agree to the SampConnect Terms/);
     assert.ok(shown.sections.length >= 7 && shown.sections.every((x) => x.title && x.points.length));
     assert.deepEqual(await terms(teenToken), { needed: false }, "a parent decides for a teen");
     assert.equal((await act(teenToken, "terms", { version: shown.version, accepted: true })).status, 403);
