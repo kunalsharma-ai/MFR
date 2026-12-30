@@ -327,14 +327,14 @@ function Guardian({ site, s }) {
   };
   let words;
   if (g.declined) words = <p>Your parent or guardian said no for now. They can change this with the link in our e-mail.</p>;
-  else if (g.canAsk) words = <p>{g.askedAt ? "We have asked, and there is no answer yet. You can send the e-mail once more." : "Games against the computer are waiting for you. First your parent or guardian needs to say yes."} We write to {g.to}.</p>;
+  else if (g.canAsk) words = <p>{g.askedAt && !g.newTerms ? "We have asked, and there is no answer yet. You can send the e-mail once more." : g.newTerms ? "The Terms of SampConnect have changed, so your parent or guardian needs to agree once more." : "Games against the computer are waiting for you. First your parent or guardian reads the Terms and says yes."} We send one e-mail to {g.to}.</p>;
   else if (g.askedAt) words = <p>We have asked your parent or guardian at {g.to}. SampConnect opens right after they say yes.</p>;
   else words = <p>Your parent or guardian needs to say yes first. We can't ask them yet. Please come back later.</p>;
   return (
     <Card title={g.declined ? "SampConnect is closed for now" : "Ask your parent or guardian"}>
       {words}
       {error && <p className="cnx-error" role="alert">{error}</p>}
-      {g.canAsk && <button type="button" className="cnx-btn" disabled={busy} onClick={ask}>{busy ? "Sending the e-mail…" : g.askedAt ? "Ask once more" : "Ask them now"}</button>}
+      {g.canAsk && <button type="button" className="cnx-btn" disabled={busy} onClick={ask}>{busy ? "Sending the e-mail…" : g.askedAt ? "Ask once more" : "Ask my parent"}</button>}
     </Card>
   );
 }

@@ -16,6 +16,7 @@ export default mongooseModel(
         tokenHash: { type: String, select: false }, // the parent's link; the link itself is only in the e-mail
         guardianConsentAt: { type: Date },
         guardianDeclinedAt: { type: Date },
+        guardianTermsVersion: { type: String, maxlength: 20 }, // the SampConnect Terms the parent agreed to for the teen
         guardianVersion: { type: String }, // the wording the parent answered
         changedAt: { type: Date },
     },

@@ -7,7 +7,8 @@
 //   - tells members about it and records their "No thanks" (T2O and MFR; on a `join` panel nobody is listed unasked),
 //   - shows the SampConnect Terms at sign-up and passes on when the member agreed (samTerms.js),
 //   - tells the dashboard what is new there, also while it is closed (connectWorker.js),
-//   - asks a teen's parent. Without the parent's yes nothing opens.
+//   - asks a teen's parent, once the teen presses the button: one e-mail, one page with the SampConnect Terms, a tick and a yes
+//     (Kunal, 30 Dec 2026). Without it nothing opens, and with it the teen is not asked about the Terms again.
 // Who may use it is MADP's decision (SampConnect Access & Eligibility Management): by country, member type, a mix of the two,
 // and single members. `allowed` below is that decision; every route here asks it, so a member without access finds no menu,
 // no bell and no way in by the address either. Their panel account is not touched.
@@ -28,7 +29,7 @@ import { newsOut, newsSetting } from "./panelNews.js";
 const DAY = 24 * 60 * 60 * 1000;
 export const SECTIONS = ["messages", "network", "community-posts", "jobs", "my-space", "my-calendar", "my-journey", "streaks-rewards", "avatar-studio", "celebration", "insights", "games", "brain-arena", "learning-hub", "knowledge-hub", "discovery-hub"];
 const ASK = { everyDays: 1, max: 5, validDays: 14 }; // a teen may ask once a day, five times; a yes works for 14 days
-const CONSENT_VERSION = "connect-teen-2026-12-29";
+const CONSENT_VERSION = "connect-teen-2026-12-30";
 const NOTICE = Object.freeze({
     title: "New: SampConnect, your digital space",
     message: "Meet people, write to your connections, play games and keep your streak. Everyone on SampConnect, also people from outside this site, can find you by your name, photo and city. They never see your e-mail, phone, surveys or answers.",
@@ -188,7 +189,7 @@ export async function adminMembers(origin, { since, page, limit } = {}) {
     ]);
     return {
         total, page: at, pageSize,
-        items: rows.map((r) => ({ id: String(r.user), noticeAt: iso(r.noticeAt), optedOutAt: iso(r.optedOutAt), guardianConsentAt: iso(r.guardianConsentAt), guardianDeclinedAt: iso(r.guardianDeclinedAt), changedAt: iso(r.changedAt) })),
+        items: rows.map((r) => ({ id: String(r.user), noticeAt: iso(r.noticeAt), optedOutAt: iso(r.optedOutAt), askedAt: iso(r.askedAt), guardianConsentAt: iso(r.guardianConsentAt), guardianDeclinedAt: iso(r.guardianDeclinedAt), changedAt: iso(r.changedAt) })),
     };
 }
 
@@ -208,7 +209,9 @@ async function openTo(req) {
     if (!s?.live || !s.url || !allowed(s, req.user) || !unseal(s.key)) return null;
     return s;
 }
-const saidYes = (a) => Boolean(a?.guardianConsentAt) && !a.guardianDeclinedAt;
+const yesOnce = (a) => Boolean(a?.guardianConsentAt) && !a.guardianDeclinedAt;
+/** The parent's yes holds for the Terms they agreed to. After a new version they are asked again, like every member. */
+const saidYes = (a) => yesOnce(a) && a.guardianTermsVersion === SAM_TERMS_VERSION;
 
 /** GET /me/connect: whether the menu shows SampConnect, and what to show first. */
 export async function stateFor(req) {
@@ -221,7 +224,7 @@ export async function stateFor(req) {
         const wait = a?.askedAt ? a.askedAt.getTime() + ASK.everyDays * DAY > Date.now() : false;
         return {
             show: true, teen: true, state: "guardian", notice: null,
-            guardian: { to: parent ? maskEmail(parent.email) : null, askedAt: iso(a?.askedAt), declined: Boolean(a?.guardianDeclinedAt), canAsk: Boolean(parent) && s.guardianMails === true && !wait && (a?.asks || 0) < ASK.max && !a?.guardianDeclinedAt },
+            guardian: { to: parent ? maskEmail(parent.email) : null, askedAt: iso(a?.askedAt), declined: Boolean(a?.guardianDeclinedAt), newTerms: yesOnce(a), canAsk: Boolean(parent) && s.guardianMails === true && !wait && (a?.asks || 0) < ASK.max && !a?.guardianDeclinedAt },
         };
     }
     // On a join panel it is an invitation: nobody is listed by it, so it has no days and no date is kept for it.
@@ -282,7 +285,8 @@ export async function act(req) {
             externalUserId: String(req.user._id),
             ...(section ? { section } : {}),
             ...(LINK.test(req.body?.open) ? { open: req.body.open } : {}),
-            ...(a?.termsAt ? { terms: { version: a.termsVersion, acceptedAt: iso(a.termsAt) } } : {}),
+            // for a teen it is the parent who agreed; that never counts for the grown-up member later
+            ...(teen ? { terms: { version: a.guardianTermsVersion, acceptedAt: iso(a.guardianConsentAt) } } : a?.termsAt ? { terms: { version: a.termsVersion, acceptedAt: iso(a.termsAt) } } : {}),
             ...(req.body?.startAgain === true ? { startAgain: true } : {}),
         });
     }
@@ -442,7 +446,7 @@ const firstOf = (u) => u?.name?.first || "Your teen";
 const PROMISES = [
     "Games played against the computer, and a chat with our own support team.",
     "No messages, no friend requests and no calls. No other member can find or see your teen.",
-    "We send SampConnect a first name and a member number. Never an e-mail, a phone number, survey answers or health information.",
+    "SampConnect gets a first name and a member number. Never an e-mail, a phone number, survey answers or health information.",
     "You can change your answer to No at any time with the link in our e-mail.",
 ];
 
@@ -455,7 +459,7 @@ async function askParent(req, s, a, teen) {
     const token = crypto.randomBytes(32).toString("base64url");
     // Taking the turn first: two quick presses send one mail.
     const free = { origin: req.origin, user: oid(req.user._id), $or: [{ askedAt: null }, { askedAt: { $lte: new Date(Date.now() - ASK.everyDays * DAY) } }] };
-    const turn = { $set: { askedAt: new Date(), tokenHash: hash(token) }, $inc: { asks: 1 } };
+    const turn = { $set: { askedAt: new Date(), tokenHash: hash(token), changedAt: new Date() }, $inc: { asks: 1 } };
     let got;
     try { got = await ConnectAnswer.updateOne(free, turn, { upsert: !a }); } catch (e) { if (e.code !== 11000) throw e; }
     if (!got || !(got.modifiedCount || got.upsertedCount)) throw new ConnectError("We have already asked. Please wait for the answer.", 409);
@@ -471,17 +475,20 @@ async function askParent(req, s, a, teen) {
 
 const mail = (parent, user, link) => `<!doctype html><html lang="en"><body style="margin:0;background:#f3f5fa;font-family:Arial,sans-serif;color:#1c2333">
 <div style="max-width:560px;margin:0 auto;padding:28px 16px"><div style="background:#ffffff;border-radius:14px;padding:28px">
-<p style="margin:0 0 16px;font-weight:bold;color:${BRAND.color}">${esc(BRAND.name)}</p>
+<p style="margin:0 0 18px;font-weight:bold;font-size:17px;color:${BRAND.color}"><img src="${esc(BRAND.logo())}" width="40" height="40" alt="" style="width:40px;height:40px;vertical-align:middle;border:0;margin-right:10px">${esc(BRAND.name)}</p>
 <h1 style="font-size:22px;margin:0 0 14px">May ${esc(firstOf(user))} use SampConnect?</h1>
-<p style="line-height:1.6">Hello${parent.name ? ` ${esc(parent.name)}` : ""}, ${esc(firstOf(user))} would like to open SampConnect, the new activity space in our dashboard. It stays closed until you say yes.</p>
+<p style="line-height:1.6">Hello${parent.name ? ` ${esc(parent.name)}` : ""}, ${esc(firstOf(user))} would like to open SampConnect, the activity space in our dashboard. It stays closed until you agree to its Terms.</p>
 <ul style="line-height:1.6;padding-left:20px">${PROMISES.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
-<p style="margin:24px 0"><a href="${esc(link)}" style="background:${BRAND.color};color:#ffffff;text-decoration:none;padding:13px 22px;border-radius:9px;display:inline-block">Read and answer</a></p>
+<p style="margin:24px 0"><a href="${esc(link)}" style="background:${BRAND.color};color:#ffffff;text-decoration:none;padding:13px 22px;border-radius:9px;display:inline-block">Read the Terms and answer</a></p>
+<p style="line-height:1.6">It takes about two minutes. You need no account and no password.</p>
 <p style="line-height:1.6;font-size:13px;color:#5a6275">A yes can be given for ${ASK.validDays} days. Please don't forward this e-mail: the link answers in your name.</p>
 </div></div></body></html>`;
 
 const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:light-dark(#f3f5fa,#12151d);color:light-dark(#1c2333,#e9ecf5)}main{max-width:560px;margin:6vh auto;padding:28px;background:light-dark(#fff,#1b202c);border-radius:16px}h1{font-size:1.5rem;line-height:1.3}b.brand{color:light-dark(${BRAND.color},${BRAND.light})}li{margin:.4em 0}form{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}button{font:inherit;font-weight:600;padding:12px 24px;min-height:44px;border-radius:10px;cursor:pointer;border:1px solid ${BRAND.color}}button.yes{background:${BRAND.color};color:#fff}button.no{background:transparent;color:inherit}button:focus-visible{outline:3px solid light-dark(#1c2333,#fff);outline-offset:2px}</style></head>
+<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:light-dark(#f3f5fa,#12151d);color:light-dark(#1c2333,#e9ecf5)}main{max-width:560px;margin:6vh auto;padding:28px;background:light-dark(#fff,#1b202c);border-radius:16px}h1{font-size:1.5rem;line-height:1.3}b.brand{color:light-dark(${BRAND.color},${BRAND.light})}li{margin:.4em 0}form{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}button{font:inherit;font-weight:600;padding:12px 24px;min-height:44px;border-radius:10px;cursor:pointer;border:1px solid ${BRAND.color}}button.yes{background:${BRAND.color};color:#fff}button.no{background:transparent;color:inherit}label{display:flex;gap:12px;align-items:flex-start;flex-basis:100%;cursor:pointer}label input{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:light-dark(${BRAND.color},${BRAND.light})}details{margin-top:20px;border:1px solid light-dark(#d5dae6,#39415a);border-radius:12px}summary{cursor:pointer;font-weight:600;padding:14px 16px}details>:not(summary){margin-left:16px;margin-right:16px}h2{font-size:1rem;margin:18px 0 0}input:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid light-dark(#1c2333,#fff);outline-offset:2px}</style></head>
 <body><main><b class="brand">${esc(BRAND.name)}</b>${body}</main></body></html>`;
+
+const termsText = `<details><summary>${esc(SAM_TERMS_TITLE)}</summary>${SAM_TERMS.map((t) => `<h2>${esc(t.title)}</h2><ul>${t.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}<p>Version ${esc(SAM_TERMS_VERSION)}</p></details>`;
 
 /** GET shows the question; only the POST behind the buttons answers it, because mail scanners open links. */
 export async function parentPage(req, res) {
@@ -494,27 +501,30 @@ export async function parentPage(req, res) {
         if (!user) return show(404, "This link doesn't work any more", "<p>If your teen asked again, please use the newest e-mail.</p>");
         const name = firstOf(user);
         const late = a.askedAt.getTime() + ASK.validDays * DAY < Date.now();
-        const answered = a.guardianDeclinedAt ? "no" : a.guardianConsentAt ? "yes" : "";
-        const form = (yes) => `<form method="post" action="/api/v1/connect-parent"><input type="hidden" name="t" value="${esc(token)}">${yes ? '<button class="yes" name="answer" value="yes">Yes, allow it</button>' : ""}<button class="no" name="answer" value="no">${answered === "yes" ? "Change to No" : "No"}</button></form>`;
+        const before = yesOnce(a), yes = saidYes(a), no = Boolean(a.guardianDeclinedAt);
+        const hidden = `<input type="hidden" name="t" value="${esc(token)}"><input type="hidden" name="v" value="${esc(SAM_TERMS_VERSION)}">`;
+        const noForm = `<form method="post" action="/api/v1/connect-parent">${hidden}<button class="no" name="answer" value="no">${before ? "Change to No" : "No"}</button></form>`;
+        const question = (status, title, first) => show(status, title, `${first}<ul>${PROMISES.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>${termsText}<form method="post" action="/api/v1/connect-parent">${hidden}<label><input type="checkbox" name="agree" value="1" required> <span>I am the parent or guardian of ${esc(name)}. I have read the SampConnect Terms and Conditions and agree to them for ${esc(name)}.</span></label><button class="yes" name="answer" value="yes">Yes, allow it</button><button class="no" name="answer" value="no" formnovalidate>${before ? "Change to No" : "No"}</button></form>`);
         const answer = req.method === "POST" ? String(req.body?.answer || "") : "";
         const s = await settingOf(req.origin);
         // switched off for teens in the meantime: a yes would open nothing, a no always counts
-        if (answer !== "no" && !(s?.live && allowed(s, user))) return show(410, "There is nothing to answer right now", `<p>SampConnect is not open for ${esc(name)}, so you don't need to do anything.${answered === "yes" ? " You said yes before. You can still change that." : ""}</p>${answered === "yes" ? form(false) : ""}`);
-        if (answer === "yes") {
-            if (late && answered !== "yes") return show(410, "This link is too old for a yes", `<p>${esc(name)} can ask you again from the dashboard.</p>`);
-            const now = new Date();
-            await ConnectAnswer.updateOne({ _id: a._id }, { $set: { guardianConsentAt: now, guardianVersion: CONSENT_VERSION, changedAt: now }, $unset: { guardianDeclinedAt: 1 } });
-            return show(200, "Thank you. You said yes.", `<p>${esc(name)} can open SampConnect in a few minutes. Keep our e-mail: its link lets you change this to No at any time.</p>`);
-        }
+        if (answer !== "no" && !(s?.live && allowed(s, user))) return show(410, "There is nothing to answer right now", `<p>SampConnect is not open for ${esc(name)}, so you don't need to do anything.${before ? " You said yes before. You can still change that." : ""}</p>${before ? noForm : ""}`);
+        const now = new Date();
         if (answer === "no") {
-            const now = new Date();
             await ConnectAnswer.updateOne({ _id: a._id }, { $set: { guardianDeclinedAt: now, guardianVersion: CONSENT_VERSION, changedAt: now } });
             return show(200, "You said no.", `<p>SampConnect stays closed for ${esc(name)}. Nothing else changes.</p>`);
         }
-        if (answered === "yes") return show(200, `${name} may use SampConnect`, `<p>You said yes. You can change this at any time.</p>${form(false)}`);
-        if (answered === "no") return show(200, `SampConnect is closed for ${name}`, `<p>You said no.${late ? "" : " You can still change it."}</p>${late ? "" : form(true)}`);
-        if (late) return show(410, "This link is too old for a yes", `<p>${esc(name)} can ask you again from the dashboard. SampConnect stays closed until you say yes.</p>`);
-        return show(200, `May ${name} use SampConnect?`, `<p>SampConnect is the new activity space in our dashboard. For teens it is limited:</p><ul>${PROMISES.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>${form(true)}`);
+        if (yes) return show(200, `${name} may use SampConnect`, `<p>You agreed to the Terms and said yes. You can change this at any time.</p>${termsText}${noForm}`);
+        if (late) return show(410, "This link is too old for a yes", `<p>${esc(name)} can ask you again from the dashboard. SampConnect stays closed until you say yes.</p>${before ? noForm : ""}`);
+        if (answer === "yes") {
+            // the box has to be ticked, and for the text of today
+            if (req.body?.v !== SAM_TERMS_VERSION) return question(409, "The Terms have changed", "<p>Please read them once more before you answer. This is what your teen gets:</p>");
+            if (req.body?.agree !== "1") return question(400, "Please tick the box first", "<p>We need your agreement to the Terms before SampConnect can open. This is what your teen gets:</p>");
+            await ConnectAnswer.updateOne({ _id: a._id }, { $set: { guardianConsentAt: now, guardianTermsVersion: SAM_TERMS_VERSION, guardianVersion: CONSENT_VERSION, changedAt: now, asks: 0 }, $unset: { guardianDeclinedAt: 1 } });
+            return show(200, "Thank you. You said yes.", `<p>${esc(name)} can open SampConnect in a few minutes. Keep our e-mail: its link lets you change this to No at any time.</p>`);
+        }
+        const first = no ? "<p>You said no. You can still change it. This is what your teen gets:</p>" : before ? "<p>You said yes before. The Terms have changed since then, so we ask you once more. This is what your teen gets:</p>" : "<p>SampConnect is the activity space in our dashboard. For teens it is limited:</p>";
+        return question(200, no ? `SampConnect is closed for ${name}` : `May ${name} use SampConnect?`, first);
     } catch (e) {
         console.error("connect parent page:", e.message);
         return show(500, "Something went wrong", "<p>Please try the link again in a moment.</p>");
