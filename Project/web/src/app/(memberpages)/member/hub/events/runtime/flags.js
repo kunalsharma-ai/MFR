@@ -1,4 +1,4 @@
-/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine c1032777a326, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { canvas, TAU } from './draw.js';
 import { MOTIFS } from './motifs.js';
 import { drawShapes } from './draw.js';

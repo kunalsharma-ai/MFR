@@ -1,4 +1,4 @@
-/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine c1032777a326, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 /** Drawn by hand for the days people know best: `wall tile`, then `night` for a night or the three colours of its sky. */
 const OWN = {
     'new-years-eve': 'bursts burst night',

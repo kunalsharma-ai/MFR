@@ -1,4 +1,4 @@
-/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine c1032777a326, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, dot, glow, line, put, rgba, rnd, TAU } from './draw.js';
 const ink = (s, i) => s.pal[(((i % 3) + 3) % 3)];
 const strong = (s) => (s.dark ? s.pal[3] : s.pal[0]);

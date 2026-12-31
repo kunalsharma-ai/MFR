@@ -1,4 +1,4 @@
-/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine c1032777a326, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { DEFAULT_PREFS, pick } from '../pick.js';
 import { deviceChoice, kept, onDeviceChoice, setDeviceChoice } from '../device.js';
 import { worldOf } from '../worlds.js';

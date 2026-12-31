@@ -1,4 +1,4 @@
-/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine c1032777a326, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 /** Two choices that belong to the device and not to the member: they are kept in the browser. */
 const KEYS = { still: 'evt-paused', light: 'evt-light' };
 const CHANGED = 'evt-device';
