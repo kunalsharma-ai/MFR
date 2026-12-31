@@ -1,4 +1,4 @@
-/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine c1032777a326, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { flagSprite } from './flags.js';
 import { MOTIFS, paintOf } from './motifs.js';
 export const TAU = Math.PI * 2;

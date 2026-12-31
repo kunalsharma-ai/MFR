@@ -1,4 +1,4 @@
-/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine c1032777a326, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { clamp, ease, TAU } from './draw.js';
 const sin = (t, every, off = 0) => Math.sin((t / every + off) * TAU);
 /** 0 to 1 and back in the first `share` of each round, then rest. */

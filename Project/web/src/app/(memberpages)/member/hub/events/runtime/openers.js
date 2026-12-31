@@ -1,4 +1,4 @@
-/* Special-event engine fd449d867bd1, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
+/* Special-event engine c1032777a326, copied from MADP (packages/event-themes). Do not edit here: change it in MADP and run bin/export-runtime.mjs. */
 import { blend, clamp, dot, ease, glow, line, mix, put, rgba, rnd, TAU } from './draw.js';
 const at = (m, i) => m[i % m.length] ?? 'spark';
 const tone = (s, i) => s.pal[(i % 3)];

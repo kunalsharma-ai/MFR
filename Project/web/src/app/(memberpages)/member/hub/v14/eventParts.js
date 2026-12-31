@@ -4,7 +4,8 @@ export const PARTS = {
   header: ".hh",
   side: ".hn",
   logos: ".hh-logo",
-  pops: ".hh-menu, .hh-jump kbd, .hn-pay",
+  // the Ctrl K search and the newsletter window open from inside the top bar
+  pops: ".hh-menu, .hh-jump kbd, .hh .hj, .hh .hh-modal, .hn-pay",
   row: ".hn-group li",
   on: ".hn-link.is-on",
   tile: ".hn-ic, .hh-icon:not(.hh-langbtn, .hh-avatar-btn)",
