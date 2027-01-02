@@ -34,6 +34,9 @@ export default function TeenParent() {
   const [screen, setScreen] = useState('loading'); // loading | landing | confirm-yes | decline | declined | onboarding | consent | approved | stop
   const [extra, setExtra] = useState({});
   const [renew, setRenew] = useState('idle');
+  const [own, setOwn] = useState(null); // the parent's own surveys: true, false, or null while left open
+  const ownRef = useRef(own);
+  ownRef.current = own;
   const titleRef = useFocusTitle(screen);
 
   const load = useCallback(async () => {
@@ -87,15 +90,40 @@ export default function TeenParent() {
             }} />
         ) : null}
         {screen === 'stop' ? <Stopped kind={extra.stop} name={teenName} titleRef={titleRef} /> : null}
+        {view && screen === 'consent' ? <ParentSurveys name={teenName} value={own} onChange={setOwn} /> : null}
         {view && screen === 'consent' ? (
           <GuardianConsentV2 view={view}
-            submit={(b) => teenApi.consent(token, { version: TERMS_VERSION, ...b })}
+            submit={(b) => teenApi.consent(token, { version: TERMS_VERSION, ...b, ...(ownRef.current === null ? {} : { parentSurveys: ownRef.current }) })}
             onDecline={() => setScreen('decline')}
             onDone={(rec, r) => { setExtra({ ...(r || {}), at: rec.timestamps.submittedAt, selections: rec.consents, record: rec }); forgetLinkToken('guardian'); setScreen('approved'); }} />
         ) : null}
         {view && screen === 'approved' ? <Approved view={view} r={extra} titleRef={titleRef} /> : null}
       </TeenPage>
     </>
+  );
+}
+
+// ═══════════════════════════════ surveys for the parent themselves ═══════════════════════════════
+// A question of its own above the teen's consent: nothing is chosen beforehand, it can be left open, and it is sent with
+// the consent so the parent needs no second email for it (Kunal, 2 Jan 2027).
+function ParentSurveys({ name, value, onChange }) {
+  const pick = (v) => { tap(); onChange(v); };
+  return (
+    <section className="tz-own" aria-labelledby="ps-h">
+      <div className="tz-own-t">
+        <p className="tz-own-k">{t('ps_kicker')}</p>
+        <h2 id="ps-h">{t('ps_q')}</h2>
+        {value === null ? <p>{t('ps_p', name)}</p> : <p role="status"><b>{t(value ? 'ps_done_yes' : 'ps_done_no')}</b> {t('ps_save')}</p>}
+      </div>
+      <div className="tz-own-b">
+        {value === null ? (
+          <>
+            <button type="button" onClick={() => pick(true)}>{t('ps_yes')}</button>
+            <button type="button" onClick={() => pick(false)}>{t('ps_no')}</button>
+          </>
+        ) : <button type="button" onClick={() => pick(null)}>{t('ps_change')}</button>}
+      </div>
+    </section>
   );
 }
 

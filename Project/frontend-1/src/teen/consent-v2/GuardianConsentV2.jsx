@@ -36,7 +36,8 @@ export default function GuardianConsentV2({ view, submit, onDone, onDecline }) {
     const shadow = el.shadowRoot || el.attachShadow({ mode: 'open' });
     shadow.innerHTML = '';
     const st = document.createElement('style');
-    st.textContent = CSS;
+    // the package parks its skip link just above itself, where the page now has a card: hidden until it is focused
+    st.textContent = `${CSS}\n.skip:not(:focus){top:0;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}`;
     shadow.appendChild(st);
     const target = document.createElement('div');
     target.id = 'mfr-minor';

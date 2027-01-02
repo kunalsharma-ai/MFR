@@ -84,9 +84,9 @@ const UA = {
     linux: "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0",
 };
 
-test("discovery declares the three 1.24.0 features", async () => {
+test("discovery declares the 1.24.0 features, and 1.25.0", async () => {
     const { CONTRACT_VERSION, CAPABILITIES } = await import("../app/admin/contract.js");
-    assert.equal(CONTRACT_VERSION, "1.24.0");
+    assert.equal(CONTRACT_VERSION, "1.25.0");
     for (const c of ["admin.teens.parents", "admin.partner_surveys.teens", "admin.members.device"]) assert.ok(CAPABILITIES.includes(c), c);
 });
 
@@ -138,7 +138,17 @@ test("parents: only of teens of 13 to 17 with an active permission, and only thi
     assert.equal(p.firstName, "Parent");
     assert.ok(p.permissionAt);
     assert.equal(p.memberId, null);
-    assert.deepEqual(Object.keys(p).sort(), ["country", "email", "firstName", "lastName", "memberId", "permissionAt", "relation", "teenId", "timezone"]);
+    assert.deepEqual(Object.keys(p).sort(), ["country", "email", "firstName", "lastName", "memberId", "permissionAt", "relation", "surveys", "teenId", "timezone"]);
+    // their own answer about surveys for themselves: null while left open, kept only when it is a clear yes or no
+    assert.equal(p.surveys, null);
+    const { parentSurveys } = await import("../app/teen/parentSurveys.js");
+    for (const v of [undefined, null, "yes", 1, {}]) assert.equal(parentSurveys(v), null);
+    for (const [v, answer] of [[true, "yes"], [false, "no"]]) {
+        await Models.TeenGuardian.updateOne({ email: p.email }, { $set: { surveys: parentSurveys(v) } });
+        const own = (await admin("GET", "/teens/parents")).body.data.items[0].surveys;
+        assert.deepEqual(Object.keys(own).sort(), ["answer", "at"]);
+        assert.equal(own.answer, answer);
+    }
     assert.notEqual((await send("GET", "/admin/teens/parents", me("Asha"), undefined, { "x-madp-origin": ORIGIN })).status, 200);
 });
 

@@ -180,13 +180,17 @@ export async function changeGuardianEmail(origin, id, body, actor) {
 /* ------------------------------------------------------------------------------ parents and teen surveys (1.24.0) */
 // Teens who may take a survey today, and the parent who gave the permission (Kunal, 2 Jan 2027). A parent is listed only
 // while the permission is active and the teen is 13 to 17; one who said no, withdrew or never answered is never handed
-// out. MADP asks the parent itself whether they want surveys of their own: being listed here is not a yes to that.
+// out. Being listed here is not a yes to surveys of their own: `surveys` is the parent's own answer to that separate,
+// optional question on the consent page (since 1.25.0), null when they left it open.
 const PARENTS_PAGE = 500;
 const teenBorn = (now) => {
     const back = (years) => new Date(Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), now.getUTCDate()));
     return { $gt: back(18), $lte: back(13) };
 };
 const whole = (v, d, max) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : d; };
+
+/** The parent's own answer about surveys for themselves, as MADP gets it: {answer: yes|no, at} or null. */
+const surveysView = (s) => (["yes", "no"].includes(s?.answer) && s.at ? { answer: s.answer, at: s.at } : null);
 
 async function permitted(origin, only = null, now = new Date()) {
     const users = await User.find({
@@ -196,7 +200,7 @@ async function permitted(origin, only = null, now = new Date()) {
     const regs = await TeenRegistration.find({ origin, teen: { $in: users.map((u) => u._id) } }).sort({ createdAt: -1 }).select("teen guardian status activatedAt").lean();
     const latest = new Map();
     for (const r of regs) if (!latest.has(String(r.teen))) latest.set(String(r.teen), r);
-    const guardians = new Map((await TeenGuardian.find({ origin, _id: { $in: [...latest.values()].map((r) => r.guardian) } }).select("relation name email").lean()).map((g) => [String(g._id), g]));
+    const guardians = new Map((await TeenGuardian.find({ origin, _id: { $in: [...latest.values()].map((r) => r.guardian) } }).select("relation name email surveys").lean()).map((g) => [String(g._id), g]));
     return users.flatMap((u) => {
         const reg = latest.get(String(u._id));
         const g = reg?.status === "active" ? guardians.get(String(reg.guardian)) : null;
@@ -204,7 +208,7 @@ async function permitted(origin, only = null, now = new Date()) {
         return [{
             teenId: String(u._id), relation: g.relation === "legal_guardian" ? "guardian" : g.relation || null,
             firstName: g.name?.first || "", lastName: g.name?.last || "", email: g.email, memberId: null,
-            country: u.address?.[0]?.country || null, timezone: u.timezone || null, permissionAt: reg.activatedAt || null,
+            country: u.address?.[0]?.country || null, timezone: u.timezone || null, permissionAt: reg.activatedAt || null, surveys: surveysView(g.surveys),
         }];
     });
 }

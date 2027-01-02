@@ -11,6 +11,7 @@ import crypto from "crypto";
 import { readFileSync } from "fs";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { User, TeenRegistration, TeenGuardian, TeenConsent, Answers, Survey, Response } from "../model/index.js";
+import { parentSurveys } from "./parentSurveys.js";
 import * as R from "./rules.js";
 import { TEEN_CONSENT, GUARDIAN_CONSENT, PARENT_SURVEY_RULES, ONBOARDING_KEYS, PROFILE_KEYS } from "./content.js";
 import * as T from "./tokens.js";
@@ -537,6 +538,8 @@ export async function guardianConsent(req) {
         userAgent: R.clean(req.headers["user-agent"], 300),
         language: R.clean(b.language, 12) || "en",
     });
+    const own = parentSurveys(b.parentSurveys, now);
+    if (own) { guardian.surveys = own; await guardian.save(); }
     move(reg, STATUS.PENDING_PASSWORD, "guardian", `consent ${GUARDIAN_CONSENT.version}`);
     await T.revokeAll(reg._id, "guardian");
     teen.registrationStatus = reg.status;
