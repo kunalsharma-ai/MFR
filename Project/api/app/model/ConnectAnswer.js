@@ -13,6 +13,9 @@ export default mongooseModel(
         termsAt: { type: Date },
         askedAt: { type: Date }, // the teen's last request to the parent
         asks: { type: Number, default: 0 },
+        teamAsks: { type: Number, default: 0 }, // e-mails the team sent from MADP, apart from the teen's own asks
+        linkMailed: { type: Boolean }, // false: the parent came from the consent page, so no e-mail holds their link yet
+        parentJoinAt: { type: Date }, // the parent chose SampConnect for themselves
         tokenHash: { type: String, select: false }, // the parent's link; the link itself is only in the e-mail
         guardianConsentAt: { type: Date },
         guardianDeclinedAt: { type: Date },

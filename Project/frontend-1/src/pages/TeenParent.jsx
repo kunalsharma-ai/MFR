@@ -588,6 +588,17 @@ function Approved({ view, r, titleRef }) {
         <div className="tz-ticket-row"><span>{t('ap_user_l')}</span><b className="tz-mono">{r.teenEmail}</b></div>
         {SELECTIONS.filter((s) => !s.required).map((s) => <div key={s.id} className="tz-ticket-row"><span>{CEN[`c_${s.id}_k`]}</span><b>{r.selections?.[s.id] ? t('ap_given') : t('ap_not_given')}</b></div>)}
       </div>
+      {r.sampConnect ? (
+        // the page behind the link asks the two questions; it is only sent while SampConnect is open to this teen
+        <section className="tz-own" aria-labelledby="sc-h">
+          <div className="tz-own-t">
+            <p className="tz-own-k">{t('sc_kicker')}</p>
+            <h2 id="sc-h">{t('sc_q', name)}</h2>
+            <p>{t('sc_p', name)}</p>
+          </div>
+          <div className="tz-own-b"><a href={r.sampConnect} target="_blank" rel="noopener">{t('sc_go')}</a></div>
+        </section>
+      ) : null}
       <h2 className="tz-h3">{t('ap_next_h')}</h2>
       <ol className="tz-timeline">
         <li className="is-done"><b>{t('ap_n0')}</b></li>

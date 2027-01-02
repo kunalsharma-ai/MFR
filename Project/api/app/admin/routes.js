@@ -162,6 +162,7 @@ router.put("/event-themes", handle((req) => eventThemes.adminPut(req.adminOrigin
 // (member/connect.js)
 router.get("/connect/settings", handle((req) => connect.adminSettings(req.adminOrigin)));
 router.put("/connect/settings", handle((req) => connect.adminSave(req.adminOrigin, req.body || {}, req.adminActor)));
+router.post("/connect/guardian-mails", handle((req) => connect.adminAskParents(req.adminOrigin, req.body || {})));
 router.get("/connect/members", handle((req) => connect.adminMembers(req.adminOrigin, req.query)));
 router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));
 router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrigin, req.params.id)));

@@ -86,7 +86,7 @@ const UA = {
 
 test("discovery declares the 1.24.0 features, and 1.25.0", async () => {
     const { CONTRACT_VERSION, CAPABILITIES } = await import("../app/admin/contract.js");
-    assert.equal(CONTRACT_VERSION, "1.25.0");
+    assert.equal(CONTRACT_VERSION, "1.26.0");
     for (const c of ["admin.teens.parents", "admin.partner_surveys.teens", "admin.members.device"]) assert.ok(CAPABILITIES.includes(c), c);
 });
 

@@ -50,7 +50,7 @@ async function member(method, p, tok, data) {
     return new Promise((resolve, reject) => {
         const headers = { host: ORIGIN, ...(tok ? { authorization: `Bearer ${tok}` } : {}), ...(body ? { "content-type": form ? "application/x-www-form-urlencoded" : "application/json", "content-length": body.length } : {}) };
         const r = http.request({ host: "127.0.0.1", port: PORT, method, path: `/api/v1${p}`, headers }, (res) => {
-            let s = ""; res.on("data", (c) => (s += c)); res.on("end", () => { let j = {}; try { j = JSON.parse(s); } catch { /* not json */ } resolve({ status: res.statusCode, body: j, text: s, type: res.headers["content-type"] }); });
+            let s = ""; res.on("data", (c) => (s += c)); res.on("end", () => { let j = {}; try { j = JSON.parse(s); } catch { /* not json */ } resolve({ status: res.statusCode, body: j, text: s, type: res.headers["content-type"], location: res.headers.location }); });
         });
         r.on("error", reject);
         if (body) r.write(body);
@@ -117,7 +117,7 @@ const tokenIn = (m) => m.content.match(/connect-parent\?t=([\w-]{43})/)[1];
 test("Connect stays hidden until MADP switches it on, and only for the chosen member types", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const { CONTRACT_VERSION, CAPABILITIES } = await import(CONTRACT_FILE);
-    assert.equal(CONTRACT_VERSION, "1.25.0");
+    assert.equal(CONTRACT_VERSION, "1.26.0");
     assert.ok(CAPABILITIES.includes("admin.connect"));
     const first = await call("GET", "/connect/settings");
     assert.equal(first.status, 200);
@@ -184,7 +184,7 @@ test("the notice: shown until answered, its first date kept, and No thanks reach
     assert.equal(no.body.data.notice, null);
     const list = (await call("GET", `/connect/members?since=${encodeURIComponent(before)}&limit=500`)).body.data;
     assert.equal(list.total, 2);
-    assert.deepEqual(Object.keys(list.items[0]).sort(), ["askedAt", "changedAt", "guardianConsentAt", "guardianDeclinedAt", "id", "noticeAt", "optedOutAt"]);
+    assert.deepEqual(Object.keys(list.items[0]).sort(), ["askedAt", "changedAt", "guardianConsentAt", "guardianDeclinedAt", "id", "noticeAt", "optedOutAt", "parentJoinAt"]);
     const rv = list.items.find((x) => x.id === String(ravi));
     assert.ok(rv.noticeAt && rv.optedOutAt);
     assert.equal(list.items.find((x) => x.id === String(asha)).optedOutAt, null);
@@ -443,6 +443,78 @@ test("a teen: closed until the parent says yes on the page behind the mail's lin
     await answers().updateOne({ user: tara }, { $unset: { guardianConsentAt: 1, guardianDeclinedAt: 1 }, $set: { askedAt: new Date(Date.now() - 15 * 24 * 3600 * 1000) } });
     assert.equal((await parent("POST", tok, "yes")).status, 410, "an old link cannot say yes");
     assert.equal((await parent("POST", tok, "no")).status, 200, "but can always say no");
+});
+
+test("the team asks a parent from MADP, and the page offers the parent SampConnect of their own", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    await answers().deleteMany({ user: tara });
+    const ask = (members, more = {}) => call("POST", "/connect/guardian-mails", { members: members.map(String), dryRun: false, reason: "Demo reason", ...more });
+    const one = async (more) => (await ask([tara], more)).body.data.items[0].result;
+    const weekAgo = () => answers().updateOne({ user: tara }, { $set: { askedAt: new Date(Date.now() - 8 * 24 * 3600 * 1000) } });
+    const sent = mails.length;
+
+    assert.equal((await ask([])).status, 400);
+    assert.equal((await ask([tara], { reason: "" })).status, 400, "a reason is needed to send");
+    assert.equal((await ask(Array(51).fill(tara))).status, 400);
+    const plan = (await ask([tara, asha, "a".repeat(24)], { dryRun: true })).body.data;
+    assert.deepEqual(Object.fromEntries(plan.items.map((i) => [i.id, i.result])), { [tara]: "ready", [asha]: "unknown", ["a".repeat(24)]: "unknown" });
+    await call("PUT", "/connect/settings", save({ guardianMails: false }));
+    assert.equal(await one(), "closed");
+    await call("PUT", "/connect/settings", save());
+    mailWorks = false;
+    assert.equal(await one(), "failed");
+    mailWorks = true;
+    assert.equal(mails.length, sent, "nobody got anything so far");
+
+    assert.equal(await one(), "sent", "a mail that did not go is not counted");
+    assert.equal(mails.length, sent + 1);
+    assert.equal(mails.at(-1).to, PARENT);
+    assert.match(mails.at(-1).content, /And SampConnect for you\?/);
+    assert.equal(await one(), "wait", "not again within a week");
+    await weekAgo(); assert.equal(await one(), "sent");
+    await weekAgo(); assert.equal(await one(), "sent");
+    await weekAgo(); assert.equal(await one(), "limit", "three in all");
+
+    // their own SampConnect: a question of its own, which says nothing about the teen
+    const tok = tokenIn(mails.at(-1));
+    await answers().updateOne({ user: tara }, { $set: { askedAt: new Date() } });
+    assert.match((await parent("GET", tok)).text, /SampConnect for you \(optional\)/);
+    const member = Boolean(await db.collection("User").findOne({ mail: PARENT }));
+    const go = await parent("POST", tok, "join");
+    assert.equal(go.status, 303);
+    assert.match(go.location, member ? /^\/member\// : /^\/(join\/|sign-up)$/);
+    assert.equal((await state(teenToken)).state, "guardian", "joining is no yes for the teen");
+    const row = (await call("GET", "/connect/members")).body.data.items.at(-1);
+    assert.ok(row.parentJoinAt && !row.guardianConsentAt);
+    await call("PUT", "/connect/settings", save({ access: { ...save().access, types: [TEEN] } }));
+    assert.doesNotMatch((await parent("GET", tok)).text, /SampConnect for you/, "not while it is closed to adults");
+    await call("PUT", "/connect/settings", save());
+
+    assert.equal((await parent("POST", tok, "yes")).status, 200);
+    assert.equal(mails.length, sent + 3, "the link is in their mail already");
+    assert.equal(await one(), "yes");
+    await parent("POST", tok, "no");
+    assert.equal(await one(), "no", "a no is never asked again");
+});
+
+test("right after the panel's own consent the parent gets the same page without an e-mail, and a receipt after a yes", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const { parentLink } = await import("../app/member/connect.js");
+    assert.equal(await parentLink(ORIGIN, tara), null, "they said no before");
+    await answers().deleteMany({ user: tara });
+    const sent = mails.length;
+    assert.equal(await parentLink(ORIGIN, asha), null, "not for an adult");
+    await call("PUT", "/connect/settings", save({ access: { ...save().access, types: [CATEGORY] } }));
+    assert.equal(await parentLink(ORIGIN, tara), null, "not while teens are off");
+    await call("PUT", "/connect/settings", save());
+    const tok = (await parentLink(ORIGIN, tara)).match(/^\/api\/v1\/connect-parent\?t=([\w-]{43})$/)[1];
+    assert.equal(mails.length, sent);
+    assert.equal((await parent("POST", tok, "yes")).status, 200);
+    assert.equal((await state(teenToken)).state, "open");
+    assert.equal(mails.length, sent + 1);
+    assert.equal(mails.at(-1).to, PARENT);
+    assert.equal(tokenIn(mails.at(-1)), tok, "the receipt holds the link that takes it back");
+    assert.equal(await parentLink(ORIGIN, tara), null);
 });
 
 test("without the panel's own guardian consent a teen's yes for Connect does not open it", async (t) => {

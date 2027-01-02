@@ -131,6 +131,9 @@ export const EN = {
   ps_p: 'Sometimes we also have surveys for parents. We only email them to you if you say yes, and you can stop at any time with the link in each email. Your choice changes nothing for {0}.',
   ps_yes: 'Yes, email me surveys', ps_no: 'No, thank you', ps_done_yes: 'You chose: yes, email me surveys.', ps_done_no: 'You chose: no surveys for me.',
   ps_save: 'It is saved when you finish the form below.', ps_change: 'Change',
+  sc_kicker: 'One more thing · optional', sc_q: 'SampConnect for {0}, and for you',
+  sc_p: 'SampConnect is the activity space in our dashboard. It stays closed for {0} until you read its Terms and say yes. On the same page you can also join it yourself. Two separate choices, and neither changes the permission you just gave.',
+  sc_go: 'Read and choose',
   ap_title: 'Thank you, {0}!', ap_lead: 'Your part is complete. We’ve emailed {1} a secure link to create their password.',
   ap_user: 'Their username is their email: {0}', ap_record: 'Your consent record', ap_version: 'Version', ap_when: 'Given on',
   ap_change: 'You can change your mind at any time — email support@myfrequentrewards.com.', ap_next_h: 'What happens next',
@@ -206,6 +209,9 @@ export const EN = {
 };
 
 const HI = {
+  sc_kicker: 'एक और बात · वैकल्पिक', sc_q: '{0} के लिए SampConnect, और आपके लिए भी',
+  sc_p: 'SampConnect हमारे डैशबोर्ड का एक्टिविटी स्पेस है। जब तक आप इसकी शर्तें पढ़कर हाँ नहीं कहते, यह {0} के लिए बंद रहता है। उसी पेज पर आप ख़ुद भी जुड़ सकते हैं। ये दो अलग फ़ैसले हैं, और इनसे आपकी अभी दी हुई अनुमति नहीं बदलती।',
+  sc_go: 'पढ़ें और चुनें',
   ps_kicker: 'आपके लिए, अभिभावक · वैकल्पिक', ps_q: 'क्या आपको भी सर्वे चाहिए?',
   ps_p: 'कभी-कभी हमारे पास माता-पिता के लिए भी सर्वे होते हैं। आप हाँ कहेंगे तभी हम ईमेल भेजेंगे, और हर ईमेल के लिंक से आप कभी भी बंद कर सकते हैं। इससे {0} के लिए कुछ नहीं बदलता।',
   ps_yes: 'हाँ, मुझे सर्वे भेजें', ps_no: 'नहीं, धन्यवाद', ps_done_yes: 'आपने चुना: हाँ, मुझे सर्वे भेजें।', ps_done_no: 'आपने चुना: मुझे सर्वे नहीं चाहिए।',

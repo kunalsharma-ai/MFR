@@ -3,7 +3,7 @@
 // admin API speaks and which capabilities it serves, so MADP only calls those. It holds no personal data.
 // The read and sync routes (questions, changes feeds) are declared by the T2O backend that serves them.
 export const CONTRACT = "madp-panel-api";
-export const CONTRACT_VERSION = "1.25.0";
+export const CONTRACT_VERSION = "1.26.0";
 
 // One entry per group of routes in routes.js.
 export const CAPABILITIES = [
@@ -73,6 +73,8 @@ export const CAPABILITIES = [
     // Connect: SampConnect in the dashboards, switched on by MADP (app/member/connect.js), 1.20.0; who may use it, 1.21.0; new surveys
     // and profiles in the bell and in SampConnect, 1.22.0; when a teen last had the parent asked, 1.23.0
     "admin.connect",
+    // the team asks the parents of teens about SampConnect from MADP (adminAskParents in the same file), 1.26.0
+    "admin.connect.guardian_asks",
     // the parents of teens with an active permission (admin/teens.js), contract 1.24.0; their own answer about surveys, 1.25.0
     "admin.teens.parents",
     // a partner survey for a teen: only with teen: true and an active permission (admin/partnerSurveys.js), 1.24.0

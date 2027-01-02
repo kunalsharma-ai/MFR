@@ -12,6 +12,7 @@ import { readFileSync } from "fs";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { User, TeenRegistration, TeenGuardian, TeenConsent, Answers, Survey, Response } from "../model/index.js";
 import { parentSurveys } from "./parentSurveys.js";
+import { parentLink } from "../member/connect.js";
 import * as R from "./rules.js";
 import { TEEN_CONSENT, GUARDIAN_CONSENT, PARENT_SURVEY_RULES, ONBOARDING_KEYS, PROFILE_KEYS } from "./content.js";
 import * as T from "./tokens.js";
@@ -558,7 +559,7 @@ export async function guardianConsent(req) {
         expires: pw.expiresAt.toISOString(),
     }, req.origin);
     await reg.save();
-    return { status: reg.status, teenEmail: R.maskEmail(teen.mail) };
+    return { status: reg.status, teenEmail: R.maskEmail(teen.mail), sampConnect: await parentLink(req.origin, teen._id) };
 }
 
 // ---- 3. the teen creates a password and the account switches on ----------------------------------------------------
