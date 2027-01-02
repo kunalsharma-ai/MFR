@@ -36,6 +36,7 @@ import "./hub-v7.css";
 import Celebrate from "./v8/celebrate.jsx";
 import AllPrimaryDone from "./v11/allDone.jsx";
 import ProfilePrompt from "./v13/profilePrompt.jsx";
+import DeviceReport from "./v13/deviceReport.jsx";
 import { SocialPopup, useSocial } from "./social/index.jsx";
 import { EventBanner, EventThemeProvider, eventVars } from "./v14/eventTheme.jsx";
 import { ConnectButton, ConnectLogo, ConnectPopup, PanelNewsIcon, useConnect, useConnectNews, usePanelNews } from "./connect/index.jsx";
@@ -725,6 +726,7 @@ export default function HubShell({ children }) {
       <Celebrate hub={hub} />
       <AllPrimaryDone hub={hub} />
       <ProfilePrompt hub={hub} />
+      <DeviceReport member={hub.member} />
       <SocialPopup />
       <ConnectPopup />
       <ConnectButton />
