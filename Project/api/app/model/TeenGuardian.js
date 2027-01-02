@@ -23,7 +23,9 @@ export default mongooseModel(
             method: { type: String, default: "email-link" },   // the invitation link proves control of the inbox
             emailVerifiedAt: Date,
             authority: String                                   // P04 answer: yes | no | unsure
-        }
+        },
+        // the parent's own answer about surveys for themselves (teen/parentSurveys.js); empty when left open
+        surveys: { answer: { type: String, enum: ["yes", "no"] }, at: Date, version: String }
     },
     [[{ email: 1, origin: 1 }]]
 );

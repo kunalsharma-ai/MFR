@@ -235,7 +235,7 @@ test("guardian: view, YES, onboarding, consent", async () => {
     assert.equal(missingReq.json.fields.contact, "consent_required");
     const wrongVer = await call("POST", `/api/v1/teen/guardian/${guardianToken}/consent`, { version: "OLD", selections: { participation: true, privacy: true, contact: true } });
     assert.equal(wrongVer.json.fields.version, "consent_version");
-    const body = { version: GUARDIAN_CONSENT.version, selections: { participation: true, privacy: true, contact: true, studyContact: false, recording: false, sensitive: true }, sectionsRead: [1, 4, 9] };
+    const body = { version: GUARDIAN_CONSENT.version, selections: { participation: true, privacy: true, contact: true, studyContact: false, recording: false, sensitive: true }, sectionsRead: [1, 4, 9], parentSurveys: true };
     const [c1, c2] = await Promise.all([
         call("POST", `/api/v1/teen/guardian/${guardianToken}/consent`, body),
         call("POST", `/api/v1/teen/guardian/${guardianToken}/consent`, body),
@@ -244,6 +244,8 @@ test("guardian: view, YES, onboarding, consent", async () => {
     assert.equal(okOnes.length, 1, "a double submit records consent once");
     assert.equal(okOnes[0].json.data.status, "pending_password");
     assert.equal(await Models.TeenConsent.countDocuments({ party: "guardian" }), 1);
+    const own = (await Models.TeenGuardian.findOne({ email: "priya.parent@example.com" }).lean()).surveys;
+    assert.equal(own.answer, "yes", "the parent's own yes to surveys is kept with the parent");
     const gc = await Models.TeenConsent.findOne({ party: "guardian" }).lean();
     assert.equal(gc.version, GUARDIAN_CONSENT.version);
     assert.equal(gc.statements.find((s) => s.id === "sensitive").accepted, true);

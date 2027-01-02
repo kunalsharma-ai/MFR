@@ -11,7 +11,7 @@
 //  GET  /guardian/:token           what the parent sees
 //  POST /guardian/:token/decision  {decision: yes|no, confirm: true, reasons?, comment?}
 //  PUT  /guardian/:token/onboarding {answers, submit}
-//  POST /guardian/:token/consent   {version, selections, sectionsRead}
+//  POST /guardian/:token/consent   {version, selections, sectionsRead, parentSurveys?}
 //  POST /guardian/:token/renew     a new link when this one lapsed
 //  teen password link
 //  GET  /password/:token, POST /password/:token {password, confirm}

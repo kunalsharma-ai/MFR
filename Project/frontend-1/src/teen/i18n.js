@@ -127,6 +127,10 @@ export const EN = {
   cs_confirm_btn: 'Yes, give permission', cs_missing: '{0} required box(es) still to tick', cs_full: 'Read the full section', cs_hide: 'Hide full text',
   cs_binding: 'The English text is the binding version.', cs_print: 'Print or save as PDF',
   // approved
+  ps_kicker: 'For you, the parent or guardian · optional', ps_q: 'Would you like surveys too?',
+  ps_p: 'Sometimes we also have surveys for parents. We only email them to you if you say yes, and you can stop at any time with the link in each email. Your choice changes nothing for {0}.',
+  ps_yes: 'Yes, email me surveys', ps_no: 'No, thank you', ps_done_yes: 'You chose: yes, email me surveys.', ps_done_no: 'You chose: no surveys for me.',
+  ps_save: 'It is saved when you finish the form below.', ps_change: 'Change',
   ap_title: 'Thank you, {0}!', ap_lead: 'Your part is complete. We’ve emailed {1} a secure link to create their password.',
   ap_user: 'Their username is their email: {0}', ap_record: 'Your consent record', ap_version: 'Version', ap_when: 'Given on',
   ap_change: 'You can change your mind at any time — email support@myfrequentrewards.com.', ap_next_h: 'What happens next',
@@ -202,6 +206,10 @@ export const EN = {
 };
 
 const HI = {
+  ps_kicker: 'आपके लिए, अभिभावक · वैकल्पिक', ps_q: 'क्या आपको भी सर्वे चाहिए?',
+  ps_p: 'कभी-कभी हमारे पास माता-पिता के लिए भी सर्वे होते हैं। आप हाँ कहेंगे तभी हम ईमेल भेजेंगे, और हर ईमेल के लिंक से आप कभी भी बंद कर सकते हैं। इससे {0} के लिए कुछ नहीं बदलता।',
+  ps_yes: 'हाँ, मुझे सर्वे भेजें', ps_no: 'नहीं, धन्यवाद', ps_done_yes: 'आपने चुना: हाँ, मुझे सर्वे भेजें।', ps_done_no: 'आपने चुना: मुझे सर्वे नहीं चाहिए।',
+  ps_save: 'नीचे का फ़ॉर्म पूरा करने पर यह सेव होगा।', ps_change: 'बदलें',
   continue: 'आगे बढ़ें', back: 'पीछे', edit: 'बदलें', optional: 'वैकल्पिक', required: 'ज़रूरी', close: 'बंद करें', loading: 'लोड हो रहा है…',
   saving: 'सेव हो रहा है…', saved: 'सेव हो गया', search: 'खोजें', type_own: 'सूची में नहीं है? ख़ुद लिखें', use_typed: '“{0}” इस्तेमाल करें',
   step_of: 'चरण {0} / {1}', ref: 'रेफ़रेंस', first_name: 'पहला नाम', middle_name: 'बीच का नाम', last_name: 'उपनाम', dob: 'जन्म तिथि',
