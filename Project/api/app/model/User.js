@@ -204,6 +204,8 @@ export default mongooseModel(
                 default: "unverified"
             },
         },
+        // the kind of device and the system the member last used (member/device.js): nothing else about it is kept
+        device: { kind: { type: String }, os: { type: String }, at: { type: Date } },
         profilePicture: {
             type: String,
             default: null

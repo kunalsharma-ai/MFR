@@ -1,6 +1,7 @@
 import express from "express";
 import * as partnerSurveys from "../../admin/partnerSurveys.js";
 import { promptFor, record as recordPrompt } from "../../member/profilePrompt.js";
+import { saveDevice } from "../../member/device.js";
 import * as socialRewards from "../../member/socialRewards.js";
 import { forMember as eventThemesFor, saveChoice as saveEventThemes } from "../../member/eventThemes.js";
 import * as connect from "../../member/connect.js";
@@ -717,6 +718,9 @@ router.post("/admin-session/end", async (req, res) => {
     res.clearCookie("authorization");
     return res.json({ status: "success", message: "Admin session ended", data: [] });
 });
+
+// Phone, tablet or computer, and its system (member/device.js)
+router.put("/device", expressRoute(async (req) => ({ message: "", data: await saveDevice(req) }), userController));
 
 // The "please finish your profile" pop-up (member/profilePrompt.js): what to show now, and what the member did with it
 router

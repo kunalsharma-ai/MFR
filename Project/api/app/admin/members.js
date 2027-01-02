@@ -10,6 +10,7 @@ import { forget as forgetConnect } from "../member/connect.js";
 import { AdminError } from "./http.js";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { takenBy, mailKey, phoneKey } from "../utils/signupGuard.js";
+import { deviceView, deviceFilter } from "../member/device.js";
 
 export const PAGE_SIZE = 50;
 export const GENDERS = ["Male", "Female", "Other"];
@@ -47,6 +48,7 @@ export function row(u, full = false) {
         registrationStatus: u.registrationStatus || "active",
         signedUpAt: u.createdAt,
         lastActivityAt: u.lastActivityAt || null,
+        device: deviceView(u),
         profileCheckedAt: u.profileCheckedAt || null,
         archivedAt: u.archivedAt || null,
         ...(statusOf(u) === "deleted" ? { deletedAt: u.deletedAt || null, restoreUntil: u.deletedAt ? new Date(new Date(u.deletedAt).getTime() + RESTORE_DAYS * DAY) : null, statusReason: u.statusReason || null } : {}),
@@ -69,6 +71,8 @@ export const SORTS = {
     marketing: "marketingOptIn.granted",
     signedUp: "createdAt",
     lastActivity: "lastActivityAt",
+    device: "device.kind",
+    os: "device.os",
 };
 
 // Text columns sort case-insensitively ("anna" next to "Anna").
@@ -129,6 +133,7 @@ export async function search(origin, q = {}) {
     if (q.inactiveSince) f.$and = [...(f.$and || []), { $or: [{ lastActivityAt: null }, { lastActivityAt: { $lt: new Date(q.inactiveSince) } }] }];
     if (q.dueBefore) f.$and = [...(f.$and || []), { $or: [{ profileCheckedAt: null, createdAt: { $lt: new Date(q.dueBefore) } }, { profileCheckedAt: { $lt: new Date(q.dueBefore) } }] }];
     if (GENDERS.includes(q.gender)) f.gender = q.gender;
+    deviceFilter(q, f);
     // Age column: whole years today, as a date of birth range.
     const years = (v) => (/^\d{1,3}$/.test(String(v ?? "")) ? Number(v) : null);
     const ageMin = years(q.ageMin), ageMax = years(q.ageMax);

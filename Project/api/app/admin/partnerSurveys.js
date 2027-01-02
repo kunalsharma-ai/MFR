@@ -12,6 +12,7 @@ import mongoose from "mongoose";
 import { PartnerSurvey, Response, User } from "../model/index.js";
 import { AdminError } from "./http.js";
 import { query as audienceQuery } from "./audiences.js";
+import { teensAllowed } from "./teens.js";
 
 export const MAX_ITEMS = 200;
 const PREFIX = "ps-";
@@ -46,7 +47,7 @@ function clean(i) {
     }
     const closesAt = i.closesAt ? new Date(i.closesAt) : null;
     if (closesAt && Number.isNaN(closesAt.getTime())) return { key, reason: "bad_closes_at" };
-    return { key, memberId: String(i.memberId), status: i.status, set: { name, minutes, points, link, closesAt } };
+    return { key, memberId: String(i.memberId), status: i.status, teen: i.teen === true, set: { name, minutes, points, link, closesAt } };
 }
 
 /** What a card becomes: a card never goes back from started to open, or from finished to open. */
@@ -66,11 +67,12 @@ export async function upsert(origin, body = {}) {
     const ids = [...new Set(items.filter((i) => !i.reason).map((i) => i.memberId))].map(oid);
     const { q } = await audienceQuery(origin, {});
     const [known, active] = await Promise.all([
-        User.find({ _id: { $in: ids }, origin }).select("_id").lean(),
+        User.find({ _id: { $in: ids }, origin }).select("_id category").lean(),
         User.find({ ...q, _id: { $in: ids } }).select("_id").lean(),
     ]);
     const has = (rows) => new Set(rows.map((r) => String(r._id)));
-    const members = { known: has(known), active: has(active) };
+    const minors = known.filter((u) => /minor|teen/i.test(String(u.category || ""))).map((u) => String(u._id));
+    const members = { known: has(known), active: has(active), minors: new Set(minors), teens: minors.length ? await teensAllowed(origin, minors) : new Set() };
     const results = [];
     for (const item of items) results.push(item.reason ? { key: item.key || "", ok: false, reason: item.reason } : await save(origin, project, item, members));
     return { results };
@@ -84,6 +86,9 @@ async function save(origin, project, item, members) {
         if (!members.known.has(item.memberId)) return no("unknown_member");
         // only an active member gets a new survey; how one ended is still recorded for a member who left since
         if (OPEN.includes(item.status) && !members.active.has(item.memberId)) return no("member_not_active");
+        // under 18: only a survey MADP sends as a teen survey (an admin approved it there), with the parent's active permission
+        if (OPEN.includes(item.status) && members.minors.has(item.memberId) && !(item.teen && members.teens.has(item.memberId))) return no("teen_not_allowed");
+        if (item.teen && !members.minors.has(item.memberId)) return no("not_a_teen");
         try {
             await PartnerSurvey.create({ origin, key: item.key, user: oid(item.memberId), project, ...item.set, status: "open" });
         } catch (e) {
@@ -158,6 +163,9 @@ export async function openCards(origin, user, now = new Date()) {
 export async function start(origin, user, slug, now = new Date()) {
     if (!isPartnerSlug(slug)) throw new Error("Invalid Request");
     const mine = { _id: oid(String(slug).slice(PREFIX.length)), origin, user: oid(user), ...live(now) };
+    // a teen whose parent took the permission back can't open it any more
+    const who = await User.findOne({ _id: oid(user), origin }).select("category").lean();
+    if (/minor|teen/i.test(String(who?.category || "")) && !(await teensAllowed(origin, [String(user)])).has(String(user))) throw new Error("This survey is closed or already completed");
     await PartnerSurvey.updateOne({ ...mine, startedAt: null }, { $set: { startedAt: now } });
     const card = await PartnerSurvey.findOneAndUpdate(mine, { $set: { status: "started" } }, { new: true }).lean();
     if (!card) throw new Error("This survey is closed or already completed");

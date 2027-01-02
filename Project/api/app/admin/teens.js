@@ -176,3 +176,47 @@ export async function changeGuardianEmail(origin, id, body, actor) {
         throw e;
     }
 }
+
+/* ------------------------------------------------------------------------------ parents and teen surveys (1.24.0) */
+// Teens who may take a survey today, and the parent who gave the permission (Kunal, 2 Jan 2027). A parent is listed only
+// while the permission is active and the teen is 13 to 17; one who said no, withdrew or never answered is never handed
+// out. MADP asks the parent itself whether they want surveys of their own: being listed here is not a yes to that.
+const PARENTS_PAGE = 500;
+const teenBorn = (now) => {
+    const back = (years) => new Date(Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), now.getUTCDate()));
+    return { $gt: back(18), $lte: back(13) };
+};
+const whole = (v, d, max) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : d; };
+
+async function permitted(origin, only = null, now = new Date()) {
+    const users = await User.find({
+        origin, category: TEEN, dob: teenBorn(now), isDeleted: { $ne: true }, isActive: { $ne: false }, memberStatus: { $in: [null, "active"] },
+        "adultMove.stage": { $ne: "turning_adult" }, ...(only ? { _id: { $in: only.filter(isId).map(oid) } } : {}),
+    }).select("address timezone").sort({ _id: 1 }).lean();
+    const regs = await TeenRegistration.find({ origin, teen: { $in: users.map((u) => u._id) } }).sort({ createdAt: -1 }).select("teen guardian status activatedAt").lean();
+    const latest = new Map();
+    for (const r of regs) if (!latest.has(String(r.teen))) latest.set(String(r.teen), r);
+    const guardians = new Map((await TeenGuardian.find({ origin, _id: { $in: [...latest.values()].map((r) => r.guardian) } }).select("relation name email").lean()).map((g) => [String(g._id), g]));
+    return users.flatMap((u) => {
+        const reg = latest.get(String(u._id));
+        const g = reg?.status === "active" ? guardians.get(String(reg.guardian)) : null;
+        if (!g?.email) return [];
+        return [{
+            teenId: String(u._id), relation: g.relation === "legal_guardian" ? "guardian" : g.relation || null,
+            firstName: g.name?.first || "", lastName: g.name?.last || "", email: g.email, memberId: null,
+            country: u.address?.[0]?.country || null, timezone: u.timezone || null, permissionAt: reg.activatedAt || null,
+        }];
+    });
+}
+
+/** GET /teens/parents: one row per teen. */
+export async function parents(origin, q = {}) {
+    const page = whole(q.page, 1, 100000), pageSize = whole(q.limit, 200, PARENTS_PAGE);
+    const rows = await permitted(origin);
+    return { total: rows.length, page, pageSize, items: rows.slice((page - 1) * pageSize, page * pageSize) };
+}
+
+/** Which of these members are teens with an active permission (partnerSurveys.js gives nobody else under 18 a survey). */
+export async function teensAllowed(origin, ids) {
+    return new Set((await permitted(origin, ids)).map((r) => r.teenId));
+}

@@ -18,6 +18,7 @@ const DEFAULT_LIMIT = 200;
 export const MEMBER_FIELDS = [
     "_id", "respondentID", "category", "mail", "phone", "name.first", "name.last", "gender", "dob", "timezone",
     "address.country", "address.state", "address.city", "profilePicture", "isVerified", "qualityScore", "isActive", "isDeleted",
+    "device.kind", "device.os", "device.at", // phone, tablet or computer, and its system (member/device.js)
     "createdAt", "updatedAt", "consent", "terms",
     "parent.consent", "parent.consentAt", "parent.consentVersion",
     // MFR's account states: suspended / banned / archived / closed (Members module), and teen consent_pending
@@ -123,6 +124,7 @@ export function toMember(u = {}) {
         profilePicture: u.profilePicture || null,
         isVerified: u.isVerified,
         qualityScore: u.qualityScore,
+        device: u.device?.kind ? { kind: u.device.kind, os: u.device.os ?? null, at: u.device.at ?? null } : null,
         isActive: u.isActive !== false,
         isDeleted: u.isDeleted === true,
         isStaff: STAFF_ROLES.includes(String(u.role ?? "").trim().toLowerCase()),
