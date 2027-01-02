@@ -117,7 +117,7 @@ const tokenIn = (m) => m.content.match(/connect-parent\?t=([\w-]{43})/)[1];
 test("Connect stays hidden until MADP switches it on, and only for the chosen member types", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const { CONTRACT_VERSION, CAPABILITIES } = await import(CONTRACT_FILE);
-    assert.equal(CONTRACT_VERSION, "1.26.0");
+    assert.equal(CONTRACT_VERSION, "1.27.0");
     assert.ok(CAPABILITIES.includes("admin.connect"));
     const first = await call("GET", "/connect/settings");
     assert.equal(first.status, 200);
@@ -741,4 +741,49 @@ test("teens have a switch of their own and need their parent's yes", async (t) =
     assert.deepEqual((await panelNews(teenToken)).items.map((i) => [i.kind, i.count]), [["survey", 1]]);
     await parentGone();
     assert.deepEqual(await panelNews(teenToken), OFF);
+});
+
+test("the team can open the e-mails the panel sent, without their links and codes (contract 1.27.0)", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const { sendMail } = await import("../app/utils/index.js");
+    const { hideSecrets, forget } = await import("../app/member/sentMail.js");
+    const bodies = () => db.collection("SentMailBody"), rows = () => db.collection("SentMail");
+    const settle = async (n) => { for (let i = 0; i < 50 && (await rows().countDocuments({ subject: /^Demo/ })) < n; i++) await new Promise((r) => setTimeout(r, 20)); await new Promise((r) => setTimeout(r, 50)); };
+    const head = { origin: ORIGIN, "content-type": "application/json" };
+    const html = `<html><body><script>x()</script><h1>Hello Asha</h1><p>You have 1500 points.</p><img src="https://demo.invalid/logo.png?u=1" width="40"><img src="https://demo.invalid/o.gif" width="1" height="1"><a href="https://demo.invalid/verify?otp=abc123secret" onclick="y()">Verify</a><p>Or open https://demo.invalid/verify?otp=abc123secret</p><p>Your code is 482913</p></body></html>`;
+    await sendMail(head, "Asha@Example.invalid", "Demo one", html);
+    await sendMail(head, [PARENT], "Demo for the parent", "<p>About Tara</p>");
+    await sendMail(head, `support@${ORIGIN.replace("www.", "")}`, "Demo to our own team", "<p>x</p>");
+    mailWorks = false; await sendMail(head, "asha@example.invalid", "Demo failed", "<p>x</p>").catch(() => {}); mailWorks = true;
+    await settle(3);
+
+    const list = async (id, more = "") => (await call("GET", `/members/${id}/mails${more}`)).body.data;
+    const mine = await list(asha);
+    assert.deepEqual(mine.items.map((m) => [m.subject, m.ok]), [["Demo failed", false], ["Demo one", true]]);
+    assert.equal(mine.total, 2);
+    assert.ok(!JSON.stringify(mine).includes("asha@example.invalid"), "the address is masked");
+    const one = (await call("GET", `/members/${asha}/mails/${mine.items[1].id}`)).body.data;
+    assert.match(one.html, /Hello Asha/);
+    assert.match(one.html, /You have 1500 points\./);
+    assert.match(one.html, /logo\.png"/);
+    for (const gone of ["abc123secret", "482913", "<script", "onclick", "o.gif", "u=1"]) assert.ok(!one.html.includes(gone), gone);
+    assert.ok(!JSON.stringify(await rows().find().toArray()).includes("example.invalid"), "no address is saved");
+
+    // somebody else's mail, or another panel's member, opens nothing
+    assert.equal((await call("GET", `/members/${ravi}/mails/${mine.items[1].id}`)).status, 404);
+    assert.equal((await list(ravi)).items.filter((m) => /^Demo/.test(m.subject)).length, 0);
+    assert.equal((await call("GET", `/members/${"a".repeat(24)}/mails`)).status, 404);
+    await parentReady().catch((e) => assert.equal(e.code, 11000, "the parent is there from the tests before"));
+    await db.collection("TeenRegistration").updateOne({ teen: tara }, { $set: { status: "active" } });
+    const theirs = (await list(tara, "?who=parent")).items.filter((m) => /^Demo/.test(m.subject));
+    assert.deepEqual(theirs.map((m) => m.subject), ["Demo for the parent"]);
+
+    // the content goes after 180 days, the line stays
+    await bodies().deleteOne({ _id: new mongoose.Types.ObjectId(mine.items[1].id) });
+    assert.equal((await call("GET", `/members/${asha}/mails/${mine.items[1].id}`)).body.data.html, null);
+    const ttl = (await bodies().indexes()).find((i) => i.expireAfterSeconds);
+    assert.equal(ttl?.expireAfterSeconds, 180 * 86400);
+    await forget(ORIGIN, "asha@example.invalid");
+    assert.equal((await list(asha)).total, 0);
+    assert.equal(hideSecrets("<p>Plain words, 3 surveys and 2500 points</p>"), "<p>Plain words, 3 surveys and 2500 points</p>");
 });

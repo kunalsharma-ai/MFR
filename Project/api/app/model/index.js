@@ -77,4 +77,6 @@ export { default as SocialRewardSetting } from "./SocialRewardSetting.js";
 export { default as EventThemes } from "./EventThemes.js";
 export { default as EventThemePref } from "./EventThemePref.js";
 export { default as ConnectAnswer } from "./ConnectAnswer.js";
+export { default as SentMail } from "./SentMail.js";
+export { default as SentMailBody } from "./SentMailBody.js";
 export { default as ConnectSetting } from "./ConnectSetting.js";

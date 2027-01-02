@@ -10,6 +10,7 @@ import * as qb from "./qb.js";
 import * as versions from "./versions.js";
 import * as socialFollows from "./socialfollows.js";
 import * as ratings from "./ratings.js";
+import * as sentMail from "../member/sentMail.js";
 import * as partnerSurveys from "./partnerSurveys.js";
 import * as profilePrompt from "../member/profilePrompt.js";
 import * as eventThemes from "../member/eventThemes.js";
@@ -55,6 +56,9 @@ router.post("/members/merge", handle((req) => merge.merge(req.adminOrigin, req.b
 router.get("/members/merges", handle((req) => merge.listMerges(req.adminOrigin, req.query)));
 router.post("/members/merges/:id/undo", handle((req) => merge.undo(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
 router.get("/members/:id", handle((req) => members.detail(req.adminOrigin, req.params.id, req.query)));
+// The e-mails the panel itself sent to this member or, with ?who=parent, to the teen's parent (member/sentMail.js)
+router.get("/members/:id/mails", handle((req) => sentMail.list(req.adminOrigin, req.params.id, req.query)));
+router.get("/members/:id/mails/:mailId", handle((req) => sentMail.open(req.adminOrigin, req.params.id, req.params.mailId, req.query)));
 router.get("/members/:id/ledger", handle((req) => members.ledger(req.adminOrigin, req.params.id)));
 router.put("/members/:id", handle((req) => members.update(req.adminOrigin, req.params.id, req.body || {})));
 // E-mail, phone, date of birth and address on the member's request (admin.members.contact, contract 1.9.0)
